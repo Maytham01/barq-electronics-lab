@@ -1,0 +1,1158 @@
+/* ==========================================================================
+   BARQ | بَرْق — UI Component Kit
+   Owner: A11 (Identity)
+   Requires: ./theme.css
+   Class prefix: .bq-*
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. Icons
+   -------------------------------------------------------------------------- */
+
+.bq-icon {
+  display: inline-block;
+  inline-size: 18px;
+  block-size: 18px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vertical-align: middle;
+}
+
+.bq-icon--sm {
+  inline-size: 15px;
+  block-size: 15px;
+}
+
+.bq-icon--lg {
+  inline-size: 22px;
+  block-size: 22px;
+}
+
+/* --------------------------------------------------------------------------
+   2. Panels, Cards, Dividers & Empty States
+   -------------------------------------------------------------------------- */
+
+.bq-panel {
+  background-color: var(--sky-1);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  color: var(--ink);
+  box-shadow: var(--shadow-panel);
+}
+
+.bq-panel--brass {
+  border-color: var(--line-brass);
+}
+
+.bq-card {
+  background-color: var(--sky-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: var(--space-4);
+  color: var(--ink);
+  transition: border-color var(--dur-fast) var(--ease-out),
+              background-color var(--dur-fast) var(--ease-out);
+}
+
+.bq-card--interactive {
+  cursor: pointer;
+}
+
+.bq-card--interactive:hover {
+  border-color: var(--line-brass);
+  background-color: var(--sky-3);
+}
+
+.bq-divider {
+  border: 0;
+  block-size: 1px;
+  background-color: var(--line);
+  margin-block: var(--space-3);
+  margin-inline: 0;
+}
+
+.bq-divider--v {
+  display: inline-block;
+  inline-size: 1px;
+  block-size: 20px;
+  background-color: var(--line);
+  margin-block: 0;
+  margin-inline: var(--space-1);
+  vertical-align: middle;
+}
+
+.bq-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: var(--space-3);
+  padding: var(--space-8) var(--space-6);
+  color: var(--ink-2);
+}
+
+.bq-empty-figure {
+  inline-size: 56px;
+  block-size: 56px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--line-brass);
+  color: var(--brass);
+  background: var(--brass-glow);
+}
+
+.bq-empty-title {
+  font-size: var(--text-base);
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.bq-empty-desc {
+  font-size: var(--text-sm);
+  color: var(--ink-2);
+  max-inline-size: 32ch;
+}
+
+/* --------------------------------------------------------------------------
+   3. Buttons & Icon Buttons
+   -------------------------------------------------------------------------- */
+
+.bq-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  block-size: 32px;
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line-2);
+  background-color: var(--sky-2);
+  color: var(--ink);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  text-decoration: none;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-spring);
+}
+
+.bq-btn:hover:not(:disabled) {
+  background-color: var(--sky-3);
+  border-color: var(--line-brass);
+  text-decoration: none;
+}
+
+.bq-btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.bq-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.bq-btn--sm {
+  block-size: 26px;
+  padding-inline: var(--space-2);
+  font-size: var(--text-xs);
+  gap: var(--space-1);
+}
+
+.bq-btn--lg {
+  block-size: 40px;
+  padding-inline: var(--space-5);
+  font-size: var(--text-base);
+  border-radius: var(--radius);
+}
+
+.bq-btn--primary,
+.bq-btn--brass {
+  background-color: var(--brass);
+  border-color: var(--brass);
+  color: var(--brass-ink);
+  font-weight: 600;
+}
+
+.bq-btn--primary:hover:not(:disabled),
+.bq-btn--brass:hover:not(:disabled) {
+  background-color: var(--brass-2);
+  border-color: var(--brass-2);
+}
+
+.bq-btn--ghost {
+  background-color: transparent;
+  border-color: transparent;
+  color: var(--ink-2);
+}
+
+.bq-btn--ghost:hover:not(:disabled) {
+  background-color: var(--hover-tint);
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+.bq-btn--outline {
+  background-color: transparent;
+  border-color: var(--line-brass);
+  color: var(--brass-2);
+}
+
+.bq-btn--outline:hover:not(:disabled) {
+  background-color: var(--brass-glow);
+  border-color: var(--brass);
+}
+
+.bq-btn--danger {
+  background-color: var(--error-bg);
+  border-color: rgba(255, 93, 115, 0.35);
+  color: var(--error);
+}
+
+.bq-btn--danger:hover:not(:disabled) {
+  background-color: rgba(255, 93, 115, 0.22);
+  border-color: var(--error);
+}
+
+.bq-btn[aria-pressed="true"],
+.bq-btn.is-active {
+  background-color: var(--active-tint);
+  border-color: var(--brass);
+  color: var(--brass-2);
+}
+
+.bq-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 30px;
+  block-size: 30px;
+  padding: 0;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  background-color: transparent;
+  color: var(--ink-2);
+  cursor: pointer;
+  user-select: none;
+  flex-shrink: 0;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-spring);
+}
+
+.bq-icon-btn:hover:not(:disabled) {
+  background-color: var(--hover-tint);
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+.bq-icon-btn:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.bq-icon-btn:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+.bq-icon-btn[aria-pressed="true"],
+.bq-icon-btn.is-active {
+  background-color: var(--active-tint);
+  border-color: var(--line-brass);
+  color: var(--brass-2);
+}
+
+.bq-icon-btn--sm {
+  inline-size: 24px;
+  block-size: 24px;
+}
+
+.bq-icon-btn--lg {
+  inline-size: 36px;
+  block-size: 36px;
+}
+
+/* --------------------------------------------------------------------------
+   4. Segmented Controls
+   -------------------------------------------------------------------------- */
+
+.bq-seg {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  gap: 2px;
+  background-color: var(--sky-0);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+
+.bq-seg-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  block-size: 26px;
+  padding-inline: var(--space-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--ink-2);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
+}
+
+.bq-seg-btn:hover:not(:disabled) {
+  color: var(--ink);
+}
+
+.bq-seg-btn[aria-pressed="true"],
+.bq-seg-btn[aria-selected="true"],
+.bq-seg-btn.is-active {
+  background-color: var(--sky-2);
+  border-color: var(--line-brass);
+  color: var(--brass-2);
+}
+
+/* --------------------------------------------------------------------------
+   5. Inputs, Engineering Unit Inputs & Selects
+   -------------------------------------------------------------------------- */
+
+.bq-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.bq-field-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.bq-input {
+  inline-size: 100%;
+  block-size: 32px;
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line-2);
+  background-color: var(--sky-0);
+  color: var(--ink);
+  font-size: var(--text-sm);
+  outline: none;
+  transition:
+    border-color var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out);
+}
+
+.bq-input::placeholder {
+  color: var(--ink-3);
+}
+
+.bq-input:hover:not(:disabled) {
+  border-color: var(--line-brass);
+}
+
+.bq-input:focus {
+  border-color: var(--brass);
+  box-shadow: 0 0 0 2px var(--brass-glow);
+}
+
+.bq-input:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.bq-input--sm {
+  block-size: 26px;
+  padding-inline: var(--space-2);
+  font-size: var(--text-xs);
+}
+
+/* Search Input with Icon Slot */
+.bq-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.bq-search .bq-icon {
+  position: absolute;
+  inset-inline-start: 10px;
+  color: var(--ink-3);
+  pointer-events: none;
+}
+
+.bq-search .bq-input {
+  padding-inline-start: 32px;
+}
+
+/* Input with Unit Suffix & Optional Drag-Scrub */
+.bq-unit-input {
+  display: inline-flex;
+  align-items: stretch;
+  inline-size: 100%;
+  block-size: 30px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line-2);
+  background-color: var(--sky-0);
+  overflow: hidden;
+  transition: border-color var(--dur-fast) var(--ease-out);
+}
+
+.bq-unit-input:hover {
+  border-color: var(--line-brass);
+}
+
+.bq-unit-input:focus-within {
+  border-color: var(--brass);
+  box-shadow: 0 0 0 2px var(--brass-glow);
+}
+
+.bq-unit-input input {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  border: 0;
+  background: transparent;
+  padding-inline: var(--space-2);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  direction: ltr;
+  text-align: start;
+  outline: none;
+  box-shadow: none;
+}
+
+.bq-unit-input input:focus-visible {
+  box-shadow: none;
+}
+
+.bq-unit-suffix {
+  display: inline-flex;
+  align-items: center;
+  padding-inline: var(--space-2);
+  border-inline-start: 1px solid var(--line);
+  background-color: var(--sky-1);
+  color: var(--brass);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  direction: ltr;
+  user-select: none;
+}
+
+.bq-unit-input.is-scrubbing,
+.bq-scrub-handle {
+  cursor: ew-resize;
+}
+
+.bq-unit-input.is-scrubbing {
+  border-color: var(--brass);
+  background-color: var(--sky-2);
+}
+
+.bq-unit-input.is-invalid {
+  border-color: var(--error);
+}
+
+/* Custom Select (no native chrome) */
+.bq-select {
+  appearance: none;
+  -webkit-appearance: none;
+  inline-size: 100%;
+  block-size: 32px;
+  padding-block: 0;
+  padding-inline-start: var(--space-3);
+  padding-inline-end: 30px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line-2);
+  background-color: var(--sky-0);
+  color: var(--ink);
+  font-size: var(--text-sm);
+  cursor: pointer;
+  outline: none;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--ink-2) 50%),
+    linear-gradient(135deg, var(--ink-2) 50%, transparent 50%);
+  background-position:
+    calc(100% - 15px) 50%,
+    calc(100% - 10px) 50%;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+  transition: border-color var(--dur-fast) var(--ease-out);
+}
+
+[dir="rtl"] .bq-select,
+.bq-select:dir(rtl) {
+  background-position:
+    10px 50%,
+    15px 50%;
+}
+
+.bq-select:hover:not(:disabled) {
+  border-color: var(--line-brass);
+}
+
+.bq-select:focus {
+  border-color: var(--brass);
+  box-shadow: 0 0 0 2px var(--brass-glow);
+}
+
+.bq-select--sm {
+  block-size: 26px;
+  font-size: var(--text-xs);
+  padding-inline-start: var(--space-2);
+}
+
+/* --------------------------------------------------------------------------
+   6. Toggles, Sliders & Astrolabe Rotary Knob
+   -------------------------------------------------------------------------- */
+
+.bq-toggle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  cursor: pointer;
+  user-select: none;
+  font-size: var(--text-sm);
+  color: var(--ink);
+}
+
+.bq-toggle input {
+  position: absolute;
+  opacity: 0;
+  inline-size: 1px;
+  block-size: 1px;
+}
+
+.bq-toggle-track {
+  position: relative;
+  inline-size: 34px;
+  block-size: 18px;
+  border-radius: var(--radius-pill);
+  background-color: var(--sky-0);
+  border: 1px solid var(--line-2);
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
+  flex-shrink: 0;
+}
+
+.bq-toggle-track::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 2px;
+  inset-inline-start: 2px;
+  inline-size: 12px;
+  block-size: 12px;
+  border-radius: 50%;
+  background-color: var(--ink-2);
+  transition:
+    transform var(--dur-mid) var(--ease-spring),
+    background-color var(--dur-fast) var(--ease-out);
+}
+
+.bq-toggle input:checked + .bq-toggle-track {
+  background-color: var(--brass-glow);
+  border-color: var(--brass);
+}
+
+.bq-toggle input:checked + .bq-toggle-track::after {
+  background-color: var(--brass-2);
+  transform: translateX(16px);
+}
+
+[dir="rtl"] .bq-toggle input:checked + .bq-toggle-track::after {
+  transform: translateX(-16px);
+}
+
+.bq-toggle input:focus-visible + .bq-toggle-track {
+  box-shadow: var(--focus-ring);
+}
+
+/* Custom Range Slider */
+.bq-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  inline-size: 100%;
+  block-size: 20px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.bq-slider:focus-visible {
+  box-shadow: none;
+}
+
+.bq-slider::-webkit-slider-runnable-track {
+  block-size: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--line-2);
+}
+
+.bq-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  inline-size: 14px;
+  block-size: 14px;
+  margin-block-start: -5.5px;
+  border-radius: 50%;
+  background: var(--brass);
+  border: 2px solid var(--sky-0);
+  box-shadow: 0 0 0 1px var(--brass);
+  transition: transform var(--dur-fast) var(--ease-spring),
+              background-color var(--dur-fast) var(--ease-out);
+}
+
+.bq-slider:hover::-webkit-slider-thumb {
+  background: var(--brass-2);
+  transform: scale(1.12);
+}
+
+.bq-slider:focus-visible::-webkit-slider-thumb {
+  box-shadow: var(--focus-ring);
+}
+
+.bq-slider::-moz-range-track {
+  block-size: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--line-2);
+}
+
+.bq-slider::-moz-range-thumb {
+  inline-size: 14px;
+  block-size: 14px;
+  border-radius: 50%;
+  background: var(--brass);
+  border: 2px solid var(--sky-0);
+  box-shadow: 0 0 0 1px var(--brass);
+}
+
+/* Astrolabe Rotary Knob (paired with kit.js createKnob) */
+.bq-knob {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  user-select: none;
+  touch-action: none;
+}
+
+.bq-knob-dial {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: var(--knob-size, 36px);
+  block-size: var(--knob-size, 36px);
+  border-radius: 50%;
+  cursor: grab;
+  outline: none;
+}
+
+.bq-knob-dial:active {
+  cursor: grabbing;
+}
+
+.bq-knob-svg {
+  inline-size: 100%;
+  block-size: 100%;
+  display: block;
+}
+
+.bq-knob-value {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
+  direction: ltr;
+  line-height: 1.1;
+}
+
+/* --------------------------------------------------------------------------
+   7. Tabs
+   -------------------------------------------------------------------------- */
+
+.bq-tabs {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  border-block-end: 1px solid var(--line);
+}
+
+.bq-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  background: transparent;
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color var(--dur-fast) var(--ease-out);
+}
+
+.bq-tab:hover {
+  color: var(--ink);
+}
+
+.bq-tab[aria-selected="true"],
+.bq-tab.is-active {
+  color: var(--brass-2);
+}
+
+.bq-tab[aria-selected="true"]::after,
+.bq-tab.is-active::after {
+  content: "";
+  position: absolute;
+  inset-inline: var(--space-2);
+  inset-block-end: -1px;
+  block-size: 2px;
+  background-color: var(--brass);
+  border-radius: var(--radius-pill);
+}
+
+/* --------------------------------------------------------------------------
+   8. Tooltips
+   -------------------------------------------------------------------------- */
+
+.bq-tooltip {
+  position: fixed;
+  z-index: var(--z-tooltip);
+  max-inline-size: 260px;
+  padding: 5px 9px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line-brass);
+  background-color: var(--sky-2);
+  color: var(--ink);
+  font-size: var(--text-xs);
+  line-height: 1.4;
+  box-shadow: var(--shadow-float);
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(4px);
+  transition:
+    opacity var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-spring);
+}
+
+.bq-tooltip.is-open {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Lightweight attribute tooltip */
+[data-tip] {
+  position: relative;
+}
+
+[data-tip]:hover::after,
+[data-tip]:focus-visible::after {
+  content: attr(data-tip);
+  position: absolute;
+  inset-block-start: calc(100% + 6px);
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  z-index: var(--z-tooltip);
+  padding: 4px 8px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--line-brass);
+  background-color: var(--sky-2);
+  color: var(--ink);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: var(--shadow-float);
+}
+
+/* --------------------------------------------------------------------------
+   9. Menus & Dropdowns
+   -------------------------------------------------------------------------- */
+
+.bq-menu {
+  position: fixed;
+  z-index: var(--z-dropdown);
+  min-inline-size: 196px;
+  max-inline-size: 300px;
+  padding: var(--space-1);
+  border-radius: var(--radius);
+  border: 1px solid var(--line-brass);
+  background-color: var(--sky-1);
+  color: var(--ink);
+  box-shadow: var(--shadow-float);
+  transform-origin: top start;
+  animation: bq-pop var(--dur-fast) var(--ease-spring);
+}
+
+.bq-menu-header {
+  padding: var(--space-1) var(--space-2);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ink-3);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+[dir="rtl"] .bq-menu-header {
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.bq-menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  inline-size: 100%;
+  padding: 6px var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--text-sm);
+  text-align: start;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+.bq-menu-item-main {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.bq-menu-item:hover:not(:disabled),
+.bq-menu-item.is-active {
+  background-color: var(--active-tint);
+  color: var(--brass-2);
+}
+
+.bq-menu-item:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.bq-menu-item--danger {
+  color: var(--error);
+}
+
+.bq-menu-sep {
+  block-size: 1px;
+  margin-block: var(--space-1);
+  background-color: var(--line);
+}
+
+/* --------------------------------------------------------------------------
+   10. Sheets (Side & Bottom)
+   -------------------------------------------------------------------------- */
+
+.bq-sheet {
+  position: fixed;
+  z-index: var(--z-panels);
+  background-color: var(--sky-1);
+  border: 1px solid var(--line-brass);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  box-shadow: var(--shadow-float);
+  transition: transform var(--dur-slow) var(--ease-spring),
+              opacity var(--dur-mid) var(--ease-out);
+}
+
+.bq-sheet--end {
+  inset-block: var(--topbar-h) 0;
+  inset-inline-end: 0;
+  inline-size: min(420px, 92vw);
+  border-inline-end: 0;
+  border-start-start-radius: var(--radius);
+  border-end-start-radius: var(--radius);
+}
+
+.bq-sheet--start {
+  inset-block: var(--topbar-h) 0;
+  inset-inline-start: 0;
+  inline-size: min(360px, 90vw);
+  border-inline-start: 0;
+  border-start-end-radius: var(--radius);
+  border-end-end-radius: var(--radius);
+}
+
+.bq-sheet--bottom {
+  inset-inline: 0;
+  inset-block-end: 0;
+  block-size: min(320px, 60vh);
+  border-block-end: 0;
+  border-start-start-radius: var(--radius);
+  border-start-end-radius: var(--radius);
+}
+
+.bq-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-block-end: 1px solid var(--line);
+}
+
+.bq-sheet-body {
+  flex: 1 1 auto;
+  overflow: auto;
+  padding: var(--space-4);
+}
+
+/* --------------------------------------------------------------------------
+   11. Modals & Command Palette
+   -------------------------------------------------------------------------- */
+
+.bq-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+  background-color: var(--scrim);
+  animation: bq-fade var(--dur-fast) var(--ease-out);
+}
+
+.bq-modal {
+  inline-size: min(520px, 100%);
+  max-block-size: 86vh;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--line-brass);
+  background-color: var(--sky-1);
+  color: var(--ink);
+  box-shadow: var(--shadow-float);
+  overflow: hidden;
+  animation: bq-pop var(--dur-mid) var(--ease-spring);
+}
+
+.bq-modal--lg {
+  inline-size: min(740px, 100%);
+}
+
+.bq-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-block-end: 1px solid var(--line);
+}
+
+.bq-modal-title {
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+
+.bq-modal-body {
+  flex: 1 1 auto;
+  overflow: auto;
+  padding: var(--space-4);
+}
+
+.bq-modal-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-block-start: 1px solid var(--line);
+  background-color: var(--sky-0);
+}
+
+/* --------------------------------------------------------------------------
+   12. Toasts
+   -------------------------------------------------------------------------- */
+
+.bq-toasts {
+  position: fixed;
+  inset-block-end: var(--space-4);
+  inset-inline-end: var(--space-4);
+  z-index: var(--z-toast);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-inline-size: min(380px, calc(100vw - 32px));
+  pointer-events: none;
+}
+
+.bq-toast {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius);
+  border: 1px solid var(--line-2);
+  background-color: var(--sky-2);
+  color: var(--ink);
+  font-size: var(--text-sm);
+  box-shadow: var(--shadow-float);
+  pointer-events: auto;
+  animation: bq-slide-up var(--dur-mid) var(--ease-spring);
+}
+
+.bq-toast-dot {
+  inline-size: 8px;
+  block-size: 8px;
+  margin-block-start: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background-color: var(--info);
+}
+
+.bq-toast[data-kind="ok"] { border-color: rgba(87, 217, 163, 0.35); }
+.bq-toast[data-kind="ok"] .bq-toast-dot { background-color: var(--ok); }
+
+.bq-toast[data-kind="warn"] { border-color: rgba(242, 193, 78, 0.38); }
+.bq-toast[data-kind="warn"] .bq-toast-dot { background-color: var(--warn); }
+
+.bq-toast[data-kind="error"] { border-color: rgba(255, 93, 115, 0.42); }
+.bq-toast[data-kind="error"] .bq-toast-dot { background-color: var(--error); }
+
+.bq-toast[data-kind="info"] { border-color: rgba(127, 179, 255, 0.35); }
+.bq-toast[data-kind="info"] .bq-toast-dot { background-color: var(--info); }
+
+.bq-toast.is-leaving {
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity var(--dur-fast) var(--ease-out),
+              transform var(--dur-fast) var(--ease-out);
+}
+
+/* --------------------------------------------------------------------------
+   13. Badges, Status Dots & Keyboard Hints
+   -------------------------------------------------------------------------- */
+
+.bq-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  block-size: 22px;
+  padding-inline: var(--space-2);
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--line-2);
+  background-color: var(--sky-2);
+  color: var(--ink-2);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.bq-badge--brass {
+  background-color: var(--brass-glow);
+  border-color: var(--line-brass);
+  color: var(--brass-2);
+}
+
+.bq-badge--ok {
+  background-color: var(--ok-bg);
+  border-color: transparent;
+  color: var(--ok);
+}
+
+.bq-badge--warn {
+  background-color: var(--warn-bg);
+  border-color: transparent;
+  color: var(--warn);
+}
+
+.bq-badge--error {
+  background-color: var(--error-bg);
+  border-color: transparent;
+  color: var(--error);
+}
+
+.bq-badge--info {
+  background-color: var(--info-bg);
+  border-color: transparent;
+  color: var(--info);
+}
+
+.bq-dot {
+  display: inline-block;
+  inline-size: 7px;
+  block-size: 7px;
+  border-radius: 50%;
+  background-color: currentColor;
+}
+
+.bq-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 20px;
+  block-size: 20px;
+  padding-inline: 5px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--line-2);
+  border-block-end-width: 2px;
+  background-color: var(--sky-0);
+  color: var(--ink-2);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1;
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+/* --------------------------------------------------------------------------
+   14. Animations
+   -------------------------------------------------------------------------- */
+
+@keyframes bq-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes bq-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes bq-slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

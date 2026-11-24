@@ -353,4 +353,26 @@ Open the PNG to look at it. Use it to check your UI is beautiful, readable in Ar
 ---------------------------------------------------------------------------------------------------
 ## 99. Addenda (orchestrator only)
 
-(none yet)
+### A1 (01:55) — answers to the first round of requests
+1. **Pin transform.** world = part.xy + R(rot) · M(mirror) · pin.xy. `mirror:true` negates the local x **first**, then `rot`
+   rotates **clockwise on screen** (y points down): rot 90 → (x, y) ↦ (−y, x); rot 180 → (−x, −y); rot 270 → (y, −x).
+   A05 exports `pinWorld(part, pinId)` and `transformPoint(part, [x,y])` from `app/model/geometry.js`; everyone uses them
+   (the editor's `app.editor.pinWorld` delegates to it).
+2. **Mount table** (A01 calls exactly these; each module mounts its own sub-panels):
+   `editor/index.js` → `#barq-ink` (it also mounts its palette into `#barq-palette` and inspector into `#barq-inspector`) ·
+   `flow/index.js` → `#barq-flow` · `instruments/index.js` → `#barq-lenses` (it also owns `#barq-deck`) ·
+   `runtime/session.js` `createSession(app)` (no DOM) and `runtime/river.js` → `#barq-river` · `labs/index.js` → `#barq-labs`.
+   `#barq-ink`, `#barq-flow`, `#barq-lenses` are `<div>`s with `position:absolute; inset:0` inside `#barq-stage`; each module
+   creates its own `<canvas>` inside.
+3. **Store defaults:** `view {x:-24, y:-14, zoom:1}` (editor calls `fit()` on `doc:loaded`), `symbols 'iec'`, `tool 'select'`,
+   `theme 'night'`, `panels` all true except `labs`. URL overrides for screenshots/testing: `?lang=ar|en`, `?theme=night|day`,
+   `?example=<slug>` (A01 loads that example on start).
+4. **Topology pins** = every `[partId, pinId]` of every part in document order, pins in catalog order — including meta parts
+   (`VCC1.n`, `POT1.a|w|b`, `GND1.g`, `LABEL1.n`). `pinI` = current flowing **into the part** through that pin (A).
+   `GND` and `LABEL` pins get `NaN` = "free terminal": the flow solver lets them absorb the net's imbalance.
+5. **Frame `display[partId]`** is always an object: `{ light?:0..1, color?:'red'|'green'|'blue'|'yellow'|'white'|css,
+   value?:0|1|2|3, segments?:int /* bit0=a … bit6=g, bit7=dp */, over?:{ code, msg:{ar,en} } }`.
+   LED/LAMP use `light` (+`color`), LOGICOUT uses `value`, SEG7 uses `segments`, any part beyond its rating gets `over`.
+6. **Share codec names:** `app/model/share.js` exports `encodeShare(doc) → string` and `decodeShare(str) → doc`.
+7. **One units module:** everyone imports `app/model/units.js` (A05). No private copies (A09: replace `app/labs/units.js` by
+   a re-export of `../model/units.js`).
