@@ -740,9 +740,10 @@ export function stubCreateCircuit(analogNetlist, opts = {}) {
       },
       pnjlim(vnew, vold, vt, vcrit) {
         if (vnew > vcrit && Math.abs(vnew - vold) > 2 * vt) {
+          nonconRef.flag = true;
           if (vold > 0) {
             const arg = 1 + (vnew - vold) / vt;
-            return arg > 0 ? vold + vt * Math.log(arg) : vcrit;
+            if (arg > 0) return vold + vt * Math.log(arg);
           }
           return vt * Math.log(Math.max(1e-12, vnew / vt));
         }
@@ -795,6 +796,18 @@ export function stubCreateCircuit(analogNetlist, opts = {}) {
       }
       x = sol.x;
       if (!hasNL || (!nonconRef.flag && maxDiff < 1e-6)) {
+        if (dt > 0) {
+          // Refresh state0 (s0) at converged solution x and notify device accept() hooks
+          const sAccept = makeStampContext(
+            mode, t, dt, x, xoVec, s0, s1,
+            new Float64Array(size * size), new Float64Array(size),
+            gmin, 1, false, { flag: false }
+          );
+          for (const el of elements) {
+            el.dev.load?.(el, sAccept);
+            el.dev.accept?.(el, sAccept);
+          }
+        }
         return { ok: true, x, iters: iter + 1, method: 'newton' };
       }
     }

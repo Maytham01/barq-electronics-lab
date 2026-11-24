@@ -11,20 +11,6 @@ const DEFAULT_TPD = 10e-9;
 const DEFAULT_MAX_DELTA = 100000;
 const EXTRA_INPUT_LETTERS = ['c', 'd', 'e', 'f', 'g', 'h'];
 
-function isSourceOrSequential(type) {
-  return (
-    type === 'CLOCK' ||
-    type === 'LOGICIN' ||
-    type === 'DFF' ||
-    type === 'JKFF' ||
-    type === 'TFF' ||
-    type === 'SRLATCH' ||
-    type === 'COUNTER4' ||
-    type === 'SHIFT8' ||
-    type === 'REG4'
-  );
-}
-
 /**
  * Create a 4-state event-driven digital simulation instance.
  * @param {{ signals?: string[], gates?: Array<object> }} digitalNetlist
@@ -132,10 +118,17 @@ export function createDigital(digitalNetlist = {}, options = {}) {
 
     const inSigs = new Int32Array(totalInSlots);
     const inDefaults = new Uint8Array(totalInSlots);
+    const inHasDefault = new Uint8Array(totalInSlots);
     const reqCount = spec.inputs ? spec.inputs.length : 0;
     const optList = spec.optionalInputs || [];
 
     for (let i = 0; i < totalInSlots; i++) {
+      const optIdx = i - reqCount;
+      const hasDef = Boolean(i >= reqCount && optIdx < optList.length && spec.defaults && spec.defaults[optList[optIdx]] !== undefined);
+      const defVal = hasDef ? spec.defaults[optList[optIdx]] : X;
+      inDefaults[i] = defVal;
+      inHasDefault[i] = hasDef ? 1 : 0;
+
       const sigName = inNames[i];
       if (sigName !== null && sigName !== undefined && sigName !== '') {
         const sId = ensureSignal(sigName);
@@ -146,11 +139,6 @@ export function createDigital(digitalNetlist = {}, options = {}) {
         }
       } else {
         inSigs[i] = -1;
-        if (i >= reqCount && (i - reqCount) < optList.length && spec.defaults) {
-          inDefaults[i] = spec.defaults[optList[i - reqCount]] ?? X;
-        } else {
-          inDefaults[i] = X;
-        }
       }
     }
 
@@ -186,12 +174,15 @@ export function createDigital(digitalNetlist = {}, options = {}) {
       inCount: totalInSlots,
       inSigs,
       inDefaults,
+      inHasDefault,
       outDrivers,
       state: null,
       _sigVal: null, // linked once signal arrays are allocated
       readIn(i) {
         const s = this.inSigs[i];
-        return s >= 0 ? this._sigVal[s] : this.inDefaults[i];
+        if (s < 0) return this.inDefaults[i];
+        const v = this._sigVal[s];
+        return (v === Z && this.inHasDefault[i] && sigDrivers[s].length === 0) ? this.inDefaults[i] : v;
       },
       initDrive(outIdx, val) {
         const drvId = this.outDrivers[outIdx];
@@ -203,7 +194,9 @@ export function createDigital(digitalNetlist = {}, options = {}) {
         scheduleDriver(drvId, val, simTime + (delay >= 0 ? delay : 0), this.transport);
       },
       scheduleSelf(targetTime, val) {
-        const gen = ++gateGen[this.gIdx];
+        let gen = (gateGen[this.gIdx] + 1) >>> 0;
+        if (gen === 0) gen = 1;
+        gateGen[this.gIdx] = gen;
         queue.push(targetTime, 2, this.gIdx, val, gen);
         stats.eventsScheduled++;
       },
@@ -305,14 +298,15 @@ export function createDigital(digitalNetlist = {}, options = {}) {
     if (!transport) {
       if (drvHasPending[drvId]) {
         if (drvPendingVal[drvId] === val) return;
-        drvGen[drvId]++;
+        drvGen[drvId] = ((drvGen[drvId] + 1) >>> 0) || 1;
         drvHasPending[drvId] = 0;
         stats.eventsCancelled++;
       }
       if (val === drvCurrent[drvId]) return;
       drvHasPending[drvId] = 1;
       drvPendingVal[drvId] = val;
-      const gen = ++drvGen[drvId];
+      const gen = ((drvGen[drvId] + 1) >>> 0) || 1;
+      drvGen[drvId] = gen;
       queue.push(targetTime, 0, drvId, val, gen);
       stats.eventsScheduled++;
     } else {
@@ -374,12 +368,7 @@ export function createDigital(digitalNetlist = {}, options = {}) {
 
     // Phase 1: initialize sources & sequential elements
     for (let i = 0; i < gateContexts.length; i++) {
-      const ctx = gateContexts[i];
-      if (isSourceOrSequential(ctx.type)) {
-        ctx.behaviour.init?.(ctx);
-      } else {
-        ctx.behaviour.init?.(ctx);
-      }
+      gateContexts[i].behaviour.init?.(gateContexts[i]);
     }
 
     // Sync transport initial tracking to drvCurrent
@@ -423,7 +412,7 @@ export function createDigital(digitalNetlist = {}, options = {}) {
   function advanceTo(targetTime, opts) {
     const collect = opts?.collect !== false;
     const outEvents = collect ? [] : null;
-    if (targetTime < simTime) return outEvents || [];
+    if (typeof targetTime !== 'number' || Number.isNaN(targetTime) || targetTime < simTime) return outEvents || [];
 
     while (true) {
       const nextT = queue.peekTime(drvGen, gateGen);
@@ -473,7 +462,8 @@ export function createDigital(digitalNetlist = {}, options = {}) {
   function set(signal, value, t) {
     const sId = ensureRuntimeSignalCapacity(signal);
     const v = parseLogic(value);
-    const eventTime = t === undefined ? simTime : Math.max(simTime, Number(t));
+    const parsedT = (t === undefined || t === null) ? simTime : Number(t);
+    const eventTime = Number.isFinite(parsedT) ? Math.max(simTime, parsedT) : simTime;
     queue.push(eventTime, 1, sId, v, 0);
     stats.eventsScheduled++;
   }

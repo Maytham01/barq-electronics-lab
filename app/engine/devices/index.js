@@ -11,6 +11,9 @@ import {
 import { D, ZD, LED, LAMP } from './diode.js';
 import { Q, NPN, PNP } from './bjt.js';
 import { M, NMOS, PMOS } from './mosfet.js';
+import { OPAMP, OA } from './opamp.js';
+import { DOUT, DIN } from './digital_bridge.js';
+import { TIMER555 } from './timer555.js';
 
 export { models, LED_COLOR_MODEL } from './models.js';
 
@@ -52,4 +55,9 @@ export const devices = {
   M,
   NMOS,
   PMOS,
+  OPAMP,
+  OA,
+  DOUT,
+  DIN,
+  TIMER555,
 };

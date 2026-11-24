@@ -69,4 +69,5 @@ Runs once per element during `createCircuit()`. `el` is a shallow clone with `el
   - `s.noncon()` — mark current Newton iteration as not yet converged.
 - **Limiting hook & live parameters:**
   - If `dev.limit(el, s)` is defined, it is called immediately before `dev.load(el, s)` on every Newton iteration. Devices may also call `pnjlim`/`fetlim` directly inside `load(el, s)`.
+  - **`probe(el, s)` must be read-only:** never call `s.integrate()` inside `probe()` (that mutates `state0`/`ccap0`). Save the companion current `i` returned by `s.integrate()` during `load(el, s)` on `el` and read it in `probe(el, s)`.
   - `rt.setParam(elemId, key, value)` updates `el.params[key] = value` **before** calling `dev.set?.(el, key, value)`, then resets the transient order to `1` and trims `dt` for a clean transition.

@@ -6,11 +6,11 @@ Pure ES-module, zero-dependency, deterministic event-driven 4-state (`0`, `1`, `
 
 | File | Purpose |
 |---|---|
-| `index.js` | Public exports (`createDigital`, `parts`, `PIN_SPECS`, logic constants & primitives). |
+| `index.js` | Public exports (`createDigital`, `toVCD`, `parts`, `PIN_SPECS`, logic constants & primitives). |
 | `values.js` | 4-state values (`ZERO=0`, `ONE=1`, `X=2`, `Z=3`), multi-driver resolution, and 4-state gate primitives (`and4`, `or4`, `xor4`, `tristate4`, etc.). |
 | `queue.js` | Typed-array binary min-heap `EventQueue` ordered stably by `(time, seq)` with O(1) lazy cancellation. |
 | `parts.js` | Behaviour definitions and `PIN_SPECS` for all 26 digital part types. |
-| `vcd.js` | Growable typed-array `VcdRecorder` and IEEE 1364 `.vcd` formatter. |
+| `vcd.js` | Growable typed-array `VcdRecorder` and standalone IEEE 1364 `toVCD()` exporter. |
 | `engine.js` | `createDigital(netlist, options)` simulation kernel, driver resolution, fanout propagation, and statistics. |
 
 ## API (`createDigital`)
@@ -35,6 +35,15 @@ const d = createDigital(digitalNetlist, {
 - `d.stats()` — Timing & activity counters (`time`, `eventsProcessed`, `eventsScheduled`, `eventsCancelled`, `signalChanges`, `gateEvaluations`, `setupViolations`, `maxDeltaCycles`).
 - `d.toVCD(opts?)` — Export IEEE 1364 VCD waveform text (`{ timescale: '1ps'|'1ns'|..., module }`).
 - `d.reset()` — Deterministically resets time to `0`, clears queues/stats, re-initializes sources/flip-flops, and snapshots VCD `$dumpvars`.
+
+### Standalone `toVCD(source, opts?)`
+
+Exported from `app/engine/digital/index.js` for instruments (Logic Analyzer) and scripts:
+
+- `toVCD(digitalInstance, opts)` — Delegates to `digitalInstance.toVCD(opts)`.
+- `toVCD({ signals, timescale?, moduleName?, module?, date?, version? }, opts?)` — Exports from captured signal map `{ [name]: { t, y } }`.
+- `toVCD(signalsMap, opts?)` — Accepts a `{ [name]: { t, y } }` object or `Map<string, { t, y }>` (deduplicates consecutive equal samples and sorts chronologically).
+- `toVCD(transitionsArray, opts?)` — Accepts `[{ t, signal, value }]` (the array returned by `d.advanceTo()`).
 
 ## Delay & 4-State Semantics
 

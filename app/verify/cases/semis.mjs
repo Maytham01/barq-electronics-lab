@@ -335,6 +335,9 @@ export const semiCases = [
       const BF = m.BF ?? 255.9;
       const NF = m.NF ?? 1.0;
       const VAF = m.VAF ?? 74.03;
+      const IKF = m.IKF ?? Infinity;
+      const ISE = m.ISE ?? 0;
+      const NE = m.NE ?? 1.5;
       const RB_INT = m.RB ?? 0;
       const RE_INT = m.RE ?? 0;
       const RC_INT = m.RC ?? 0;
@@ -343,35 +346,40 @@ export const semiCases = [
       const Vth = VCC * (R2 / (R1 + R2));
       const Rth = (R1 * R2) / (R1 + R2);
 
-      // Solve exact active-mode Ebers-Moll + Early bias point via Newton on Vbe
+      // Solve active-mode Gummel-Poon DC bias point (incl. VAF, IKF, ISE, RB, RC, RE) via Newton on vbe_int
+      const evalStage = (vbe) => {
+        const ibf = IS * (Math.exp(vbe / (NF * VT_300)) - 1);
+        const ibeRec = ISE > 0 ? ISE * (Math.exp(vbe / (NE * VT_300)) - 1) : 0;
+        const ib = ibf / BF + ibeRec;
+        const q2 = Number.isFinite(IKF) && IKF > 0 ? ibf / IKF : 0;
+        const sq = Math.sqrt(1 + 4 * q2);
+        // Self-consistent Vbc with 2 fixed-point steps (vbc < 0 in active mode)
+        let ic = ibf / (0.5 * (1 + sq));
+        let vbInt = Vth - ib * (Rth + RB_INT);
+        let veInt = (ic + ib) * (RE + RE_INT);
+        let vcInt = VCC - ic * (RC + RC_INT);
+        for (let k = 0; k < 4; k++) {
+          const vbc = vbInt - vcInt;
+          const q1 = Number.isFinite(VAF) && VAF > 0 ? 1 / Math.max(0.1, 1 - vbc / VAF) : 1;
+          const qb = 0.5 * q1 * (1 + sq);
+          ic = ibf / qb;
+          veInt = (ic + ib) * (RE + RE_INT);
+          vcInt = VCC - ic * (RC + RC_INT);
+        }
+        const vbExt = Vth - ib * Rth;
+        const veExt = (ic + ib) * RE;
+        const vcExt = VCC - ic * RC;
+        return { f: vbInt - veInt - vbe, ic, vbExt, veExt, vcExt };
+      };
+
       let vbe = 0.65;
-      for (let it = 0; it < 50; it++) {
-        const ic0 = IS * (Math.exp(vbe / (NF * VT_300)) - 1);
-        const ib = ic0 / BF;
-        const ie = ic0 + ib;
-        const vb = Vth - ib * Rth;
-        const ve = ie * (RE + RE_INT);
-        const vc = VCC - ic0 * (RC + RC_INT);
-        const vce = Math.max(0.2, vc - ve);
-        const ic = ic0 * (1 + vce / VAF);
-        const ib2 = ic0 / BF;
-        const ie2 = ic + ib2;
-        const f = (Vth - ib2 * (Rth + RB_INT)) - ie2 * (RE + RE_INT) - vbe;
-        // Numerical derivative
+      for (let it = 0; it < 40; it++) {
+        const r = evalStage(vbe);
         const dv = 1e-6;
-        const ic0d = IS * (Math.exp((vbe + dv) / (NF * VT_300)) - 1);
-        const icd = ic0d * (1 + vce / VAF);
-        const ibd = ic0d / BF;
-        const fd = (Vth - ibd * (Rth + RB_INT)) - (icd + ibd) * (RE + RE_INT) - (vbe + dv);
-        vbe -= (f * dv) / (fd - f);
+        const rd = evalStage(vbe + dv);
+        vbe -= (r.f * dv) / (rd.f - r.f);
       }
-      const ic0 = IS * (Math.exp(vbe / (NF * VT_300)) - 1);
-      const ib = ic0 / BF;
-      const vceApprox = VCC - ic0 * (RC + RC_INT) - (ic0 + ib) * (RE + RE_INT);
-      const expIC = ic0 * (1 + vceApprox / VAF);
-      const expVB = Vth - ib * Rth;
-      const expVE = (expIC + ib) * RE;
-      const expVC = VCC - expIC * RC;
+      const { ic: expIC, vbExt: expVB, veExt: expVE, vcExt: expVC } = evalStage(vbe);
 
       const spec = {
         title: { ar: 'انحياز BJT', en: '2N2222 Divider Bias' },
@@ -429,6 +437,8 @@ export const semiCases = [
       const VTO = m.VTO ?? 2.1;
       const KP = m.KP ?? 0.15;
       const LAMBDA = m.LAMBDA ?? 0.01;
+      const RD = m.RD ?? 0;
+      const RS = m.RS ?? 0;
       const WL = (m.W ?? 1) / (m.L ?? 1);
       const VDS = 8.0;
 
@@ -457,9 +467,18 @@ export const semiCases = [
       const gotIds = vgsArr.map((_, k) => (dcRes.i?.VDS ? -dcRes.i.VDS[k] : (idSource ? idSource[k] : 0)));
       const expIds = vgsArr.map((vgs) => {
         if (vgs <= VTO) return 0;
-        const vov = vgs - VTO;
-        // Saturation check: VDS >= Vov (true since Vov <= 2.5 and VDS = 8)
-        return 0.5 * KP * WL * vov * vov * (1 + LAMBDA * VDS);
+        // Solve Level-1 Shichman-Hodges with internal source/drain resistances RS, RD
+        let id = 0;
+        for (let it = 0; it < 30; it++) {
+          const vov = Math.max(0, vgs - id * RS - VTO);
+          const vdsEff = Math.max(0, VDS - id * (RD + RS));
+          const idNext = vdsEff < vov
+            ? KP * WL * (vov - 0.5 * vdsEff) * vdsEff * (1 + LAMBDA * vdsEff)
+            : 0.5 * KP * WL * vov * vov * (1 + LAMBDA * vdsEff);
+          // Damped update for stability
+          id = 0.5 * id + 0.5 * idNext;
+        }
+        return id;
       });
 
       const items = [];

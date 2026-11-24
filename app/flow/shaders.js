@@ -282,17 +282,17 @@ void main() {
 
   if (t == 0) {
     // Resistor / Potentiometer ember heat (#FF6A3D -> #FFB36B, never pure red)
-    float body = exp(-v_local.x * v_local.x * 2.6 - v_local.y * v_local.y * 3.4);
-    float core = exp(-v_local.x * v_local.x * 6.5 - v_local.y * v_local.y * 8.0);
-    float ripple = 0.90 + 0.10 * sin(v_local.x * 18.0);
+    float body = exp(-v_local.x * v_local.x * 2.3 - v_local.y * v_local.y * 3.0);
+    float core = exp(-v_local.x * v_local.x * 5.8 - v_local.y * v_local.y * 7.2);
+    float ripple = 0.92 + 0.08 * sin(v_local.x * 18.0);
     vec3 emberLow = vec3(1.0, 0.415, 0.239);   // #FF6A3D
     vec3 emberHigh = vec3(1.0, 0.702, 0.420);  // #FFB36B
-    vec3 col = mix(emberLow, emberHigh, clamp(inten * 0.75 + core * 0.35, 0.0, 1.0));
-    float f = (body * 0.72 + core * 0.45) * inten * ripple;
-    nightLin = srgbToLin(col) * f * 1.15;
-    nightA = clamp(f * 0.42, 0.0, 0.85);
+    vec3 col = mix(emberLow, emberHigh, clamp(inten * 0.78 + core * 0.35, 0.0, 1.0));
+    float f = (body * 0.92 + core * 0.52) * inten * ripple;
+    nightLin = srgbToLin(col) * f * 1.25;
+    nightA = clamp(f * 0.48, 0.0, 0.82);
     dayCol = mix(vec3(0.79, 0.27, 0.11), vec3(0.90, 0.52, 0.20), core);
-    dayA = clamp(f * 0.34, 0.0, 0.48);
+    dayA = clamp(f * 0.36, 0.0, 0.48);
   } else if (t == 1) {
     // Capacitor luminous plates + dielectric field shimmer
     float dA = sdBox(v_local - vec2(-0.22, 0.0), vec2(0.055, 0.58));
@@ -334,26 +334,26 @@ void main() {
     dayCol = colD;
     dayA = clamp(f * 0.38, 0.0, 0.52);
   } else if (t == 3) {
-    // LED coloured bloom
+    // LED coloured bloom (keeps core translucent enough so engraved brass diode shows inside)
     if (r > 1.0) discard;
-    float core = exp(-r2 * 15.0);
-    float mid = exp(-r2 * 4.5);
-    float outer = exp(-r2 * 1.8) * smoothstep(1.0, 0.45, r);
-    vec3 coreCol = mix(v_color, vec3(1.0, 0.97, 0.92), 0.65);
-    nightLin = (srgbToLin(coreCol) * core * 1.8 + srgbToLin(v_color) * (mid * 0.85 + outer * 0.42)) * inten;
-    nightA = clamp((core * 0.95 + mid * 0.52 + outer * 0.22) * inten, 0.0, 1.0);
-    dayCol = mix(v_color, coreCol, core * 0.5);
-    dayA = clamp((core * 0.72 + mid * 0.35 + outer * 0.14) * inten, 0.0, 0.85);
+    float core = exp(-r2 * 14.0);
+    float mid = exp(-r2 * 4.2);
+    float outer = exp(-r2 * 1.7) * smoothstep(1.0, 0.42, r);
+    vec3 coreCol = mix(v_color, vec3(1.0, 0.97, 0.92), 0.48);
+    nightLin = (srgbToLin(coreCol) * core * 1.15 + srgbToLin(v_color) * (mid * 0.72 + outer * 0.38)) * inten;
+    nightA = clamp((core * 0.62 + mid * 0.44 + outer * 0.20) * inten, 0.0, 0.82);
+    dayCol = mix(v_color, coreCol, core * 0.35);
+    dayA = clamp((core * 0.45 + mid * 0.28 + outer * 0.12) * inten, 0.0, 0.62);
   } else if (t == 4) {
     // Lamp blackbody warmth
     if (r > 1.0) discard;
-    float core = exp(-r2 * 13.0);
-    float halo = exp(-r2 * 2.6) * smoothstep(1.0, 0.4, r);
-    vec3 warmCore = mix(v_color, vec3(1.0, 0.96, 0.88), 0.72 * min(1.0, inten));
-    nightLin = (srgbToLin(warmCore) * core * 1.65 + srgbToLin(v_color) * halo * 0.75) * inten;
-    nightA = clamp((core * 0.92 + halo * 0.45) * inten, 0.0, 1.0);
-    dayCol = mix(v_color, vec3(1.0, 0.95, 0.82), core * 0.45);
-    dayA = clamp((core * 0.68 + halo * 0.28) * inten, 0.0, 0.82);
+    float core = exp(-r2 * 12.5);
+    float halo = exp(-r2 * 2.5) * smoothstep(1.0, 0.38, r);
+    vec3 warmCore = mix(v_color, vec3(1.0, 0.96, 0.88), 0.58 * min(1.0, inten));
+    nightLin = (srgbToLin(warmCore) * core * 1.18 + srgbToLin(v_color) * halo * 0.68) * inten;
+    nightA = clamp((core * 0.64 + halo * 0.38) * inten, 0.0, 0.84);
+    dayCol = mix(v_color, vec3(1.0, 0.95, 0.82), core * 0.38);
+    dayA = clamp((core * 0.48 + halo * 0.24) * inten, 0.0, 0.65);
   } else if (t == 5) {
     // Junction pulse where current splits
     if (r > 1.0) discard;
@@ -482,15 +482,15 @@ void main() {
   if (v_alpha <= 0.004) discard;
 
   float headD = length(vec2(v_along, v_perp)) / max(1e-5, v_headR);
-  float headCore = exp(-headD * headD * 2.4);
-  float headHalo = 0.42 * exp(-headD * headD * 0.72);
+  float headCore = exp(-headD * headD * 3.4);
+  float headHalo = 0.34 * exp(-headD * headD * 0.95);
 
   float tail = 0.0;
   float tailU = clamp(v_along / max(1e-5, v_tailLen), 0.0, 1.0);
   if (v_along >= 0.0 && v_along <= v_tailLen) {
-    float width = v_headR * mix(0.86, 0.16, pow(tailU, 0.72));
-    float lat = exp(-(v_perp * v_perp) / max(1e-8, width * width * 0.58));
-    float lon = pow(1.0 - tailU, 1.75);
+    float width = v_headR * mix(0.76, 0.14, pow(tailU, 0.72));
+    float lat = exp(-(v_perp * v_perp) / max(1e-8, width * width * 0.52));
+    float lon = pow(1.0 - tailU, 1.85);
     tail = lat * lon;
   }
 
@@ -501,18 +501,18 @@ void main() {
   vec3 warmCore = vec3(1.0, 0.965, 0.878); // #FFF6E0
 
   // Night chart: warm white core + tail tinted by voltage colour
-  vec3 tailTint = mix(warmCore, vCol, smoothstep(0.0, 0.35, tailU));
-  vec3 nightLin = (srgbToLin(warmCore) * (headCore * 1.55 + headHalo * 0.75)
-                 + srgbToLin(tailTint) * (tail * 1.05)) * v_alpha;
-  float nightA = clamp((headCore * 0.96 + headHalo * 0.42 + tail * 0.68) * v_alpha, 0.0, 1.0);
+  vec3 tailTint = mix(warmCore, vCol, smoothstep(0.0, 0.32, tailU));
+  vec3 nightLin = (srgbToLin(warmCore) * (headCore * 1.45 + headHalo * 0.65)
+                 + srgbToLin(tailTint) * (tail * 0.95)) * v_alpha;
+  float nightA = clamp((headCore * 0.92 + headHalo * 0.36 + tail * 0.65) * v_alpha, 0.0, 1.0);
 
-  // Day chart: crisp ink-brass bead with jewel highlight and saturated voltage-ink tail
-  vec3 dayHeadInk = mix(vec3(0.11, 0.10, 0.09), warmCore, exp(-headD * headD * 7.0) * 0.72);
-  vec3 dayTailInk = mix(vCol * 0.78, vCol, tailU);
-  float wHead = headCore + headHalo * 0.4;
-  float wTail = tail * 0.9;
+  // Day chart: crisp ink bead with fine gilded highlight and rich voltage-ink tail
+  vec3 dayHeadInk = mix(vec3(0.11, 0.10, 0.09), vec3(0.95, 0.85, 0.62), exp(-headD * headD * 9.0) * 0.75);
+  vec3 dayTailInk = mix(vec3(0.18, 0.16, 0.14), vCol, smoothstep(0.0, 0.35, tailU));
+  float wHead = headCore + headHalo * 0.35;
+  float wTail = tail * 0.95;
   vec3 dayCol = (dayHeadInk * wHead + dayTailInk * wTail) / max(1e-4, wHead + wTail);
-  float dayA = clamp((headCore * 0.95 + headHalo * 0.3 + tail * 0.78) * v_alpha, 0.0, 0.98);
+  float dayA = clamp((headCore * 0.92 + headHalo * 0.24 + tail * 0.72) * v_alpha, 0.0, 0.96);
 
   vec3 outRgb = mix(nightLin, dayCol * dayA, u_themeMix);
   float outA = mix(nightA, dayA, u_themeMix);

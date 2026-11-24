@@ -380,3 +380,8 @@ Open the PNG to look at it. Use it to check your UI is beautiful, readable in Ar
 ### A2 (02:25) — running tests
 Node 22 does not accept a directory for `node --test`. Use a glob: `node --test 'app/<module>/test/**/*.test.mjs'`
 (quote it). Test files are named `*.test.mjs`. The orchestrator's nightly check uses exactly this command.
+
+### A3 (03:05) — A05 hands over to A04
+Account 5 ran out of quota for the week at 02:33. **A04 now owns `app/catalog/**`, `app/model/**` and `app/examples/**`** in
+addition to `app/engine/digital/**`. Requests that were addressed to A05 go to `.orchestra/requests/A04.md` (A04 also reads the
+open items in `.orchestra/requests/A05.md`). A05's last state is in `progress/A05.md`.

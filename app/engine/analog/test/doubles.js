@@ -59,11 +59,13 @@ export const testDevices = {
         s.G(b, b, gic);
         s.I(a, gic * vic);
         s.I(b, -gic * vic);
+        el._iCap = 1e6 * (s.x(a) - s.x(b) - vic);
         s.integrate(el, el.qSlot, C * vic, C);
         return;
       }
       const v = s.x(a) - s.x(b);
-      const { geq, ceq } = s.integrate(el, el.qSlot, C * v, C);
+      const { geq, ceq, i } = s.integrate(el, el.qSlot, C * v, C);
+      el._iCap = i;
       if (geq !== 0 || ceq !== 0) {
         s.G(a, a, geq);
         s.G(a, b, -geq);
@@ -87,13 +89,11 @@ export const testDevices = {
       if (s.mode === 'dcop' || s.mode === 'dcsweep') {
         return { i: [0, 0], p: 0 };
       }
-      const C = el.params.C;
       if (s.uic && s.t === 0) {
         const i = 1e6 * (v - (el.params.ic ?? 0));
         return { i: [i, -i], p: v * i };
       }
-      const { geq, ceq } = s.integrate(el, el.qSlot, C * v, C);
-      const i = geq * v + ceq;
+      const i = el._iCap ?? 0;
       return { i: [i, -i], p: v * i };
     }
   },
@@ -412,28 +412,40 @@ export const testDevices = {
   },
 
   /**
-   * Nonlinear torture device whose convergence is forced through gmin or source stepping.
-   * mode: 'steep-threshold' (non-monotonic latch that trips direct Newton without gmin/source continuation)
+   * Nonlinear torture device: smooth atan/tanh cliff where raw Newton overshoots wildly
+   * from x=0, requiring gmin stepping or source stepping continuation.
    */
   TORTURE_LATCH: {
     type: 'TORTURE_LATCH',
     pins: ['a', 'b'],
     nonlinear: true,
     branches: 0,
-    states: 1,
+    states: 0,
     setup(el, c) {
       el.n = el.nodes.map(c.node);
-      el.vSlot = c.state(el, 0);
     },
     load(el, s) {
       const [a, b] = el.n;
       const v = s.x(a) - s.x(b);
-      // Cubic / sharp tanh negative-resistance region:
-      // i(v) = g0 * v + a * (v - 2*v^2 + v^3) -> has local dip near v=1.33 unless gmin/source stepping smooths it!
-      const g0 = el.params.g0 ?? 1e-3;
-      const k = el.params.k ?? 50;
-      const i = g0 * v + k * v * (1 - 2.4 * v + v * v) + s.gmin * v;
-      const g = g0 + k * (1 - 4.8 * v + 3 * v * v) + s.gmin;
+      const mode = el.params.mode ?? 'cliff';
+      let i, g;
+      if (mode === 'cliff') {
+        // Steep step at v = vth: at v=0 slope is tiny, so Newton from v=0 shoots to infinity
+        const vth = el.params.vth ?? 2.0;
+        const k = el.params.k ?? 20;
+        const amp = el.params.amp ?? 0.02;
+        const u = k * (v - vth);
+        const th = Math.tanh(u);
+        const sech2 = 1 - th * th;
+        i = amp * (1 + th) + s.gmin * v;
+        g = amp * k * sech2 + s.gmin;
+      } else {
+        // Non-monotonic fold whose equilibrium from 0 must be tracked by source stepping
+        const k = el.params.k ?? 8;
+        const bump = Math.exp(-Math.pow(v - 1.2, 2) * k);
+        i = 1e-3 * v + 0.02 * Math.tanh(10 * (v - 2.5)) + 0.02 + 0.015 * bump + s.gmin * v;
+        g = 1e-3 + 0.2 * (1 - Math.pow(Math.tanh(10 * (v - 2.5)), 2)) - 0.03 * k * (v - 1.2) * bump + s.gmin;
+      }
       const ieq = i - g * v;
       s.G(a, a, g);
       s.G(a, b, -g);
@@ -445,9 +457,18 @@ export const testDevices = {
     probe(el, s) {
       const [a, b] = el.n;
       const v = s.x(a) - s.x(b);
-      const g0 = el.params.g0 ?? 1e-3;
-      const k = el.params.k ?? 50;
-      const i = g0 * v + k * v * (1 - 2.4 * v + v * v);
+      const mode = el.params.mode ?? 'cliff';
+      let i;
+      if (mode === 'cliff') {
+        const vth = el.params.vth ?? 2.0;
+        const k = el.params.k ?? 20;
+        const amp = el.params.amp ?? 0.02;
+        i = amp * (1 + Math.tanh(k * (v - vth))) + s.gmin * v;
+      } else {
+        const k = el.params.k ?? 8;
+        const bump = Math.exp(-Math.pow(v - 1.2, 2) * k);
+        i = 1e-3 * v + 0.02 * Math.tanh(10 * (v - 2.5)) + 0.02 + 0.015 * bump + s.gmin * v;
+      }
       return { i: [i, -i], p: v * i };
     }
   }

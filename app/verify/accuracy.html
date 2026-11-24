@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="night">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BARQ | بَرْق — Analytic Accuracy Report</title>
+  <link rel="icon" href="../ui/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../ui/theme.css">
+  <link rel="stylesheet" href="../ui/kit.css">
+  <link rel="stylesheet" href="../vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="./accuracy.css">
+  <script src="../vendor/katex/katex.min.js" defer></script>
+</head>
+<body>
+  <header class="acc-horizon">
+    <div class="acc-brand">
+      <a class="acc-brand-mark" href="../index.html" id="brand-link" aria-label="BARQ Observatory">
+        <img src="../ui/logo.svg" alt="BARQ">
+      </a>
+      <div class="acc-title-group">
+        <h1 class="acc-page-title" id="hdr-title">مرصد الدقة والتحقق التحليلي</h1>
+        <span class="acc-page-sub" id="hdr-sub">مقارنة مباشرة بين محركات بَرْق والحلول الرياضية المغلقة</span>
+      </div>
+    </div>
+
+    <div class="acc-actions">
+      <a class="bq-btn bq-btn--sm bq-btn--ghost" href="../index.html" id="nav-lab-btn">
+        <span id="nav-lab-lbl">المختبر</span>
+      </a>
+      <div class="bq-seg" role="group" aria-label="Language">
+        <button type="button" class="bq-seg-btn" id="lang-ar" data-lang="ar" aria-pressed="true">ع</button>
+        <button type="button" class="bq-seg-btn" id="lang-en" data-lang="en" aria-pressed="false">EN</button>
+      </div>
+      <button type="button" class="bq-icon-btn" id="theme-btn" aria-label="Toggle theme"></button>
+    </div>
+  </header>
+
+  <main class="acc-main" id="acc-main">
+    <section class="acc-hero" aria-labelledby="hero-heading">
+      <div>
+        <div class="acc-eyebrow" id="hero-eyebrow">VERIFIED AGAINST CLOSED-FORM PHYSICS · results.json</div>
+        <h2 id="hero-heading">الأدلة القياسية لمحركات بَرْق</h2>
+        <p id="hero-desc">
+          كل رقم في هذا التقرير مُقاس آلياً عبر تشغيل الدوائر عبر المصرّف والمحركات الحقيقية (A05 → A02 / A03 / A04).
+          الحالات التي تعتمد على وحدات لم تكتمل بعد تُسجَّل بصدق كـ «مؤجَّلة» مع ذكر السبب، ولا تُحتسب ناجحة أبداً.
+        </p>
+      </div>
+      <div class="acc-meta-box" id="hero-meta">
+        <span class="mono" id="meta-schema">barq-verify-results-v1</span>
+        <span class="mono" id="meta-time">—</span>
+        <span class="mono" id="meta-node">—</span>
+      </div>
+    </section>
+
+    <section aria-label="Summary metrics">
+      <div class="acc-kpis" id="kpi-grid"></div>
+    </section>
+
+    <section aria-labelledby="sec-modules-title">
+      <div class="acc-sec-head">
+        <h3 id="sec-modules-title"></h3>
+        <span class="acc-sec-sub" id="sec-modules-sub"></span>
+      </div>
+      <div class="acc-modules" id="modules-grid"></div>
+    </section>
+
+    <section aria-labelledby="sec-plots-title">
+      <div class="acc-sec-head">
+        <h3 id="sec-plots-title"></h3>
+        <span class="acc-sec-sub" id="sec-plots-sub"></span>
+      </div>
+      <div class="acc-plots" id="plots-grid"></div>
+    </section>
+
+    <section aria-labelledby="sec-table-title">
+      <div class="acc-sec-head">
+        <h3 id="sec-table-title"></h3>
+        <span class="acc-sec-sub" id="sec-table-sub"></span>
+      </div>
+
+      <div class="acc-toolbar">
+        <div class="acc-filters" id="cat-filters" role="group"></div>
+        <div class="acc-filters" id="status-filters" role="group"></div>
+        <div class="acc-search-wrap bq-search" id="search-wrap">
+          <input type="search" class="bq-input bq-input--sm" id="search-input" autocomplete="off">
+        </div>
+      </div>
+
+      <div class="acc-table-wrap" style="margin-block-start: var(--space-3);">
+        <table class="acc-table" id="cases-table">
+          <thead>
+            <tr id="cases-thead-row"></tr>
+          </thead>
+          <tbody id="cases-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer class="acc-footer">
+      <span id="footer-note"></span>
+      <span class="mono">
+        <a href="./results.json" target="_blank" rel="noopener">results.json</a>
+        ·
+        <a href="../../docs/ACCURACY.md" target="_blank" rel="noopener">docs/ACCURACY.md</a>
+      </span>
+    </footer>
+  </main>
+
+  <script type="module" src="./accuracy.js"></script>
+</body>
+</html>

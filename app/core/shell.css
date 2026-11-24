@@ -380,7 +380,8 @@ body {
    -------------------------------------------------------------------------- */
 
 #barq-deck {
-  block-size: min(var(--deck-h), 34vh);
+  block-size: auto;
+  max-block-size: min(var(--deck-h), 36vh);
   min-height: 0;
   overflow: auto;
   background-color: var(--sky-1);

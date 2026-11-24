@@ -2,7 +2,7 @@
  * VCD (Value Change Dump, IEEE 1364) recorder and exporter.
  * Stores transitions in growable typed arrays for minimal overhead.
  */
-import { toVcdChar } from './values.js';
+import { parseLogic, toVcdChar, X } from './values.js';
 
 const TIMESCALE_SECONDS = Object.freeze({
   '1s': 1,
@@ -130,11 +130,9 @@ export class VcdRecorder {
     let lastTick = 0;
     let firstChange = true;
     for (let i = 0; i < this._len; i++) {
-      const tick = Math.round(this._t[i] / unitSec);
+      const tick = Math.max(0, Math.round(this._t[i] / unitSec));
       if (firstChange || tick !== lastTick) {
-        if (tick !== 0 || !firstChange) {
-          lines.push(`#${tick}`);
-        }
+        lines.push(`#${tick}`);
         lastTick = tick;
         firstChange = false;
       }
@@ -143,4 +141,128 @@ export class VcdRecorder {
 
     return lines.join('\n') + '\n';
   }
+}
+
+function isWaveformObj(obj) {
+  return Boolean(obj && typeof obj === 'object' && obj.t !== undefined && (obj.y !== undefined || obj.values !== undefined));
+}
+
+/**
+ * Standalone IEEE 1364 VCD exporter for A04 digital instances and A08 Logic Analyzer captures.
+ *
+ * Supported signatures:
+ *   1. `toVCD(digitalInstance, opts)` -> delegates to `digitalInstance.toVCD(opts)`
+ *   2. `toVCD({ signals, timescale?, moduleName?, module?, date?, version? }, opts?)`
+ *   3. `toVCD(signalsMap, opts?)` where `signalsMap` is `{ [name]: { t, y } }` or `Map<string, { t, y }>`
+ *   4. `toVCD(transitionsArray, opts?)` where elements are `{ t, signal, value }`
+ *
+ * @param {object|Array|Map} source
+ * @param {{ timescale?: string, module?: string, moduleName?: string, date?: string, version?: string }} [opts]
+ * @returns {string}
+ */
+export function toVCD(source, opts = {}) {
+  if (source && typeof source.toVCD === 'function') {
+    return source.toVCD(opts);
+  }
+
+  let mergedOpts = opts;
+  let sigSource = source;
+
+  if (
+    source &&
+    typeof source === 'object' &&
+    !Array.isArray(source) &&
+    !(source instanceof Map) &&
+    source.signals &&
+    typeof source.signals === 'object' &&
+    !isWaveformObj(source.signals)
+  ) {
+    sigSource = source.signals;
+    mergedOpts = {
+      timescale: source.timescale,
+      module: source.moduleName || source.module,
+      date: source.date,
+      version: source.version,
+      ...opts,
+    };
+  }
+
+  const fmtOpts = {
+    ...mergedOpts,
+    module: mergedOpts?.moduleName || mergedOpts?.module || 'barq',
+  };
+
+  // Array of transition records: [{ t, signal, value }]
+  if (Array.isArray(sigSource)) {
+    const names = [];
+    const nameToIdx = new Map();
+    for (let i = 0; i < sigSource.length; i++) {
+      const s = sigSource[i]?.signal;
+      if (s !== undefined && !nameToIdx.has(s)) {
+        nameToIdx.set(s, names.length);
+        names.push(s);
+      }
+    }
+    const rec = new VcdRecorder(names.length, Math.max(64, sigSource.length));
+    const initial = new Uint8Array(names.length);
+    initial.fill(X);
+    rec.reset(initial);
+
+    const events = [];
+    for (let i = 0; i < sigSource.length; i++) {
+      const item = sigSource[i];
+      if (!item || item.signal === undefined) continue;
+      const t = Number(item.t);
+      if (!Number.isFinite(t)) continue;
+      events.push({ t, sIdx: nameToIdx.get(item.signal), val: parseLogic(item.value), seq: i });
+    }
+    events.sort((a, b) => (a.t - b.t) || (a.seq - b.seq));
+    for (let i = 0; i < events.length; i++) {
+      const e = events[i];
+      rec.record(e.t, e.sIdx, e.val);
+    }
+    return rec.format(names, fmtOpts);
+  }
+
+  const entries = sigSource instanceof Map
+    ? Array.from(sigSource.entries())
+    : (sigSource && typeof sigSource === 'object' ? Object.entries(sigSource) : []);
+
+  const names = [];
+  const initial = new Uint8Array(entries.length);
+  const events = [];
+
+  for (let sIdx = 0; sIdx < entries.length; sIdx++) {
+    const [name, wf] = entries[sIdx];
+    names.push(name);
+    const tArr = wf?.t;
+    const yArr = wf?.y ?? wf?.values;
+    const len = Math.min(tArr?.length ?? 0, yArr?.length ?? 0);
+    if (len === 0) {
+      initial[sIdx] = X;
+      continue;
+    }
+
+    let curVal = parseLogic(yArr[0]);
+    initial[sIdx] = curVal;
+
+    for (let k = 1; k < len; k++) {
+      const tk = Number(tArr[k]);
+      if (!Number.isFinite(tk)) continue;
+      const v = parseLogic(yArr[k]);
+      if (v !== curVal) {
+        curVal = v;
+        events.push({ t: tk, sIdx, val: v, seq: events.length });
+      }
+    }
+  }
+
+  events.sort((a, b) => (a.t - b.t) || (a.seq - b.seq));
+  const rec = new VcdRecorder(names.length, Math.max(64, events.length));
+  rec.reset(initial);
+  for (let i = 0; i < events.length; i++) {
+    const e = events[i];
+    rec.record(e.t, e.sIdx, e.val);
+  }
+  return rec.format(names, fmtOpts);
 }

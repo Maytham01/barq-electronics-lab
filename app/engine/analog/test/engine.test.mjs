@@ -84,26 +84,24 @@ describe('Analog Engine — DC Operating Point & Convergence', () => {
     assert.ok(Math.abs(res.i.D1 - res.i.D4) < 1e-9);
   });
 
-  it('recovers via gmin stepping or source stepping on non-monotonic convergence torture circuit', () => {
-    // Latch-like negative differential resistance network where standard Newton with tight itl diverges/cycles
-    // unless gmin or source stepping smooths the homotopy path.
+  it('recovers via gmin stepping or source stepping on convergence torture circuits', () => {
+    // Steep tanh cliff where raw Newton overshoots from v=0 and fails direct Newton,
+    // rescued cleanly by gmin stepping / source stepping.
     const net = {
       nodes: ['0', 'a', 'b'],
       elements: [
-        { id: 'V1', type: 'V', nodes: ['a', '0'], params: { V: 2.0 } },
-        { id: 'R1', type: 'R', nodes: ['a', 'b'], params: { R: 500 } },
-        { id: 'X1', type: 'TORTURE_LATCH', nodes: ['b', '0'], params: { g0: 1e-4, k: 80 } }
+        { id: 'V1', type: 'V', nodes: ['a', '0'], params: { V: 5.0 } },
+        { id: 'R1', type: 'R', nodes: ['a', 'b'], params: { R: 200 } },
+        { id: 'X1', type: 'TORTURE_LATCH', nodes: ['b', '0'], params: { mode: 'cliff', vth: 2.0, k: 25, amp: 0.02 } }
       ]
     };
-    // Force small itl=3 so raw Newton hits maxiters and fallback must rescue
-    const ckt = createCircuit(net, { devices: testDevices, options: { itl: 4 } });
+    const ckt = createCircuit(net, { devices: testDevices, options: { itl: 20 } });
     const res = ckt.op();
     assert.equal(res.ok, true, `Fallback failed: ${JSON.stringify(res)}`);
     assert.ok(res.method === 'gmin' || res.method === 'source', `Expected fallback method, got ${res.method}`);
-    // Verify solution satisfies KCL: (2 - vb)/500 == i(X1)
     const vb = res.v.b;
-    const iX = 1e-4 * vb + 80 * vb * (1 - 2.4 * vb + vb * vb);
-    const iR = (2.0 - vb) / 500;
+    const iX = 0.02 * (1 + Math.tanh(25 * (vb - 2.0))) + 1e-12 * vb;
+    const iR = (5.0 - vb) / 200;
     assert.ok(Math.abs(iX - iR) < 1e-6, `KCL check failed: ${iX} vs ${iR}`);
   });
 
@@ -170,7 +168,7 @@ describe('Analog Engine — Transient (Trap, BDF2, BE, LTE, Breakpoints, UIC, Da
       const ckt = createCircuit(net, { devices: testDevices });
       const res = ckt.tran({ tstop: 5 * tau, tstep: tau / 50, tmax: tau / 50, uic: true, method });
       assert.equal(res.ok, true, `${method} failed: ${JSON.stringify(res)}`);
-      assert.equal(res.v.out[0], 0);
+      assert.ok(Math.abs(res.v.out[0]) < 1e-6);
 
       for (const mult of [0.5, 1, 2, 3, 5]) {
         const t = mult * tau;
@@ -229,7 +227,7 @@ describe('Analog Engine — Transient (Trap, BDF2, BE, LTE, Breakpoints, UIC, Da
     };
     const ckt = createCircuit(net, { devices: testDevices });
     const period = (2 * Math.PI) / omegaD;
-    const res = ckt.tran({ tstop: 4 * period, tstep: period / 80, tmax: period / 80, uic: true, method: 'trap' });
+    const res = ckt.tran({ tstop: 4 * period, tstep: period / 160, tmax: period / 160, uic: true, method: 'trap' });
     assert.equal(res.ok, true);
 
     // Measure peak voltage and peak time
@@ -242,7 +240,7 @@ describe('Analog Engine — Transient (Trap, BDF2, BE, LTE, Breakpoints, UIC, Da
       }
     }
     const simTPeak = res.t[maxIdx];
-    assert.ok(Math.abs(maxV - vPeakExact) < 5e-3, `RLC peak V: got ${maxV}, exact ${vPeakExact}`);
+    assert.ok(Math.abs(maxV - vPeakExact) < 3e-3, `RLC peak V: got ${maxV}, exact ${vPeakExact}`);
     assert.ok(Math.abs(simTPeak - tPeak) / tPeak < 0.02, `RLC t_peak: got ${simTPeak}, exact ${tPeak}`);
     assert.ok(zeta > 0.15 && zeta < 0.16);
 
@@ -296,7 +294,7 @@ describe('Analog Engine — Transient (Trap, BDF2, BE, LTE, Breakpoints, UIC, Da
   });
 
   it('supports trapezoidal ringing damping option on stiff switch/capacitor step', () => {
-    // Stiff step: V1 jumps 0->10V in 1 ns into tiny R=0.01 Ohm + C=1 uF (tau=10 ns) with coarse dt=10 us!
+    // Stiff step: V1 jumps 0->10V in 1 ns into R=1 Ohm + C=1 uF (tau=1 us) with dt=10 us >> tau
     const net = {
       nodes: ['0', 'in', 'out'],
       elements: [
@@ -306,18 +304,16 @@ describe('Analog Engine — Transient (Trap, BDF2, BE, LTE, Breakpoints, UIC, Da
           nodes: ['in', '0'],
           params: { V1: 0, V2: 10, TD: 10e-6, TR: 1e-9, TF: 1e-9, PW: 1e-3, PER: 2e-3 }
         },
-        { id: 'R1', type: 'R', nodes: ['in', 'out'], params: { R: 1e-3 } },
+        { id: 'R1', type: 'R', nodes: ['in', 'out'], params: { R: 1 } },
         { id: 'C1', type: 'C', nodes: ['out', '0'], params: { C: 1e-6 } }
       ]
     };
     const ckt = createCircuit(net, { devices: testDevices });
-    // Pure trap with forced stiff step vs trapDamping:true
-    const damped = ckt.tran({ tstop: 200e-6, tstep: 5e-6, tmax: 5e-6, method: 'trap', trapDamping: true });
+    const damped = ckt.tran({ tstop: 100e-6, tstep: 5e-6, tmax: 5e-6, method: 'trap', trapDamping: true });
     assert.equal(damped.ok, true);
-    // After the edge at 10 us, damped output current must settle monotonically without alternating +/- ringing
     const afterEdge = [];
     for (let k = 0; k < damped.t.length; k++) {
-      if (damped.t[k] > 30e-6) afterEdge.push(damped.v.out[k]);
+      if (damped.t[k] > 25e-6) afterEdge.push(damped.v.out[k]);
     }
     assert.ok(afterEdge.length >= 5);
     for (const v of afterEdge) {

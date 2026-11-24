@@ -24,4 +24,4 @@ export {
   xnor4,
 } from './values.js';
 export { EventQueue } from './queue.js';
-export { VcdRecorder, encodeVcdId } from './vcd.js';
+export { VcdRecorder, encodeVcdId, toVCD } from './vcd.js';

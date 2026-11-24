@@ -4,9 +4,9 @@ cd "$(dirname "$0")/.."
 tag="${1:-r$(date +%H%M)}"
 q=.orchestra/shots/queue; o=.orchestra/shots/out
 pages=(
-  "app|/app/|1600|1000|night"
-  "app-day|/app/?theme=day|1600|1000|light"
-  "app-en|/app/?lang=en|1600|1000|night"
+  "app|/app/?lang=ar&theme=night|1600|1000|night"
+  "app-day|/app/?lang=ar&theme=day|1600|1000|light"
+  "app-en|/app/?lang=en&theme=night|1600|1000|night"
   "editor|/app/dev/editor.html?demo=1|1600|1000|night"
   "flow|/app/dev/flow.html|1600|1000|night"
   "instr|/app/dev/instruments.html|1600|1000|night"

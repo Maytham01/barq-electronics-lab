@@ -318,9 +318,9 @@ export function solveNewton(ctx, { maxIters = ctx.opts.itl, diagGmin = 0, warnin
     x.set(xNext);
     // Update device integration states (q_n, ccap_n) at the newly solved x
     if (ctx.numStates > 0) {
-      s.first = false;
+      ctx.s.first = false;
       for (let i = 0; i < ctx.elements.length; i++) {
-        ctx.elemDevices[i].load(ctx.elements[i], s);
+        ctx.elemDevices[i].load(ctx.elements[i], ctx.s);
       }
     }
     return { ok: true, iters: 1 };
@@ -1077,8 +1077,9 @@ export class TransientStepper {
           continue;
         }
 
-        // Advance midpoint state for BDF2 substep
+        // Advance midpoint state for BDF2 substep (preserve q_{n-1} in state3)
         ctx.xo.set(ctx.x);
+        ctx.state3.set(ctx.state2);
         ctx.state2.set(ctx.state1);
         ctx.state1.set(ctx.state0);
         ctx.ccap1.set(ctx.ccap0);
@@ -1133,12 +1134,9 @@ export class TransientStepper {
         ctx.state3.set(this._outerS2);
       }
 
-      // Notify point recorder before shifting state1 <- state0 so state1 still holds previous step
+      // Accept step & shift state history
       this.t += dtTry;
       this.steps++;
-      if (onPoint) onPoint(this.t);
-
-      // Accept step & shift state history
       if (!this.useTRBDF2 || this.order === 1) {
         ctx.state3.set(ctx.state2);
         ctx.state2.set(ctx.state1);
@@ -1156,6 +1154,8 @@ export class TransientStepper {
       for (let i = 0; i < elements.length; i++) {
         if (elemDevices[i].accept) elemDevices[i].accept(elements[i], s);
       }
+
+      if (onPoint) onPoint(this.t);
 
       if (hittingBp) {
         this._peekBreakpoint(); // advance pointer past hit breakpoint

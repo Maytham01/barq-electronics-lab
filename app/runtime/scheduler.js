@@ -780,13 +780,13 @@ export function createScheduler(opts = {}) {
 
       simTime = tStep;
 
-      if (digital && nextDig <= simTime + 1e-15) {
+      if (digital && (nextDig <= simTime + 1e-15 || simTime >= tTarget - 1e-15)) {
         try {
           digital.advanceTo(simTime);
         } catch (err) {
           return { ok: false, error: mapEngineError(err, 'E_DIGITAL_LOOP') };
         }
-        syncD2A(false);
+        if (nextDig <= simTime + 1e-15) syncD2A(false);
       }
 
       const subFrame = buildFrame(simTime);
@@ -820,6 +820,11 @@ export function createScheduler(opts = {}) {
 
     const eIds = topo.partMap[partId] || [partId];
     if (digital && partObj && getCatalogPart(partObj.type)?.domain === 'digital') {
+      try {
+        digital.advanceTo(simTime);
+      } catch {
+        // Ignore
+      }
       digital.setParam(partId, key, value);
       try {
         digital.advanceTo(simTime);

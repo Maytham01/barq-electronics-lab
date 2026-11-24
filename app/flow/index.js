@@ -43,18 +43,24 @@ export function mount(el, app = {}) {
   registerFlowStrings(app.i18n);
 
   const isCanvasEl = el.tagName === 'CANVAS';
-  const canvas = isCanvasEl ? el : document.createElement('canvas');
   el.style.pointerEvents = 'none';
-  if (!isCanvasEl) {
-    canvas.style.position = 'absolute';
-    canvas.style.inset = '0';
-    canvas.style.width = '100%';
-    canvas.style.height = '100%';
-    canvas.style.display = 'block';
-    canvas.style.pointerEvents = 'none';
-    el.appendChild(canvas);
-  }
-  canvas.setAttribute('aria-hidden', 'true');
+
+  const makeManagedCanvas = () => {
+    const c = isCanvasEl ? el : document.createElement('canvas');
+    if (!isCanvasEl) {
+      c.style.position = 'absolute';
+      c.style.inset = '0';
+      c.style.width = '100%';
+      c.style.height = '100%';
+      c.style.display = 'block';
+      c.style.pointerEvents = 'none';
+      el.appendChild(c);
+    }
+    c.setAttribute('aria-hidden', 'true');
+    return c;
+  };
+
+  let canvas = makeManagedCanvas();
 
   let userOpts = {
     quality: 'auto', // 'auto' | 1 | 0.75 | 0.5
@@ -66,7 +72,21 @@ export function mount(el, app = {}) {
     paused: false,
   };
 
-  let renderer = createWebGL2Renderer(canvas) || createCanvas2DRenderer(canvas);
+  const createBackendRenderer = (force2D) => {
+    if (!force2D) {
+      const gl2 = createWebGL2Renderer(canvas);
+      if (gl2) return gl2;
+    }
+    if (!isCanvasEl) {
+      // Fresh canvas ensures getContext('2d') never returns null after a failed/previous WebGL2 probe
+      const nextCanvas = makeManagedCanvas();
+      if (canvas.parentElement === el) el.removeChild(canvas);
+      canvas = nextCanvas;
+    }
+    return createCanvas2DRenderer(canvas);
+  };
+
+  let renderer = createBackendRenderer(false);
 
   // State tracked from store & bus
   const store = app.store;
@@ -631,10 +651,8 @@ export function mount(el, app = {}) {
     unsubs.push(bus.on('sim:frame', (frame) => {
       latestFrame = frame;
       if (explicitIdle && simStatus === 'idle' && !store) {
-        // Standalone harness emitting sim:frame directly without sim:status
+        // Standalone harness emitting sim:frame directly without store
         simStatus = 'running';
-        explicitIdle = false;
-      } else if (simStatus === 'idle' && frame) {
         explicitIdle = false;
       }
       frameDirty = true;
@@ -732,9 +750,13 @@ export function mount(el, app = {}) {
       if ('forceCanvas2D' in opts && Boolean(opts.forceCanvas2D) !== userOpts.forceCanvas2D) {
         userOpts.forceCanvas2D = Boolean(opts.forceCanvas2D);
         renderer?.dispose();
-        renderer = userOpts.forceCanvas2D
-          ? createCanvas2DRenderer(canvas)
-          : (createWebGL2Renderer(canvas) || createCanvas2DRenderer(canvas));
+        if (!isCanvasEl && !userOpts.forceCanvas2D) {
+          const nextCanvas = makeManagedCanvas();
+          if (canvas.parentElement === el) el.removeChild(canvas);
+          canvas = nextCanvas;
+        }
+        renderer = createBackendRenderer(userOpts.forceCanvas2D);
+        updateBlendCss();
         geomDirty = true;
         syncCanvasSize();
       }

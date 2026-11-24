@@ -138,7 +138,7 @@ export function compile(rawDoc) {
       const isConnected = Boolean(info && (info.nonMetaCount > 1 || info.hasLabel || nid === '0'));
       if (isConnected) {
         connectedPins += 1;
-      } else {
+      } else if (!pinDef.optional) {
         openPins.push(pinDef.id);
       }
     }
@@ -243,6 +243,13 @@ export function compile(rawDoc) {
       const outputs = [];
       for (const pinDef of def.pins) {
         const sig = pinNet[`${part.id}.${pinDef.id}`];
+        const info = netInfo.get(sig);
+        const isConnected = Boolean(info && (info.nonMetaCount > 1 || info.hasLabel || sig === '0'));
+        if (pinDef.optional && !isConnected) {
+          pinsObj[pinDef.id] = null;
+          if (pinDef.dir !== 'out') inputs.push(null);
+          continue;
+        }
         pinsObj[pinDef.id] = sig;
         digitalSignalSet.add(sig);
         if (pinDef.dir === 'out') outputs.push(sig);
@@ -304,12 +311,13 @@ export function compile(rawDoc) {
   };
 
   for (const info of netInfo.values()) {
-    if (info.digitalOuts.length > 1) {
+    const nonTristateOuts = info.digitalOuts.filter((d) => d.part.type !== 'TRIBUF');
+    if (nonTristateOuts.length > 1) {
       pushWarn(
         'W_MULTI_DRIVER',
-        `العقدة الرقمية ${info.id} موصولة بأكثر من مخرج منطقي (${info.digitalOuts.map((d) => d.part.id).join('، ')}).`,
-        `Digital net ${info.id} has multiple driving outputs (${info.digitalOuts.map((d) => d.part.id).join(', ')}).`,
-        { nets: [info.id], parts: info.digitalOuts.map((d) => d.part.id) },
+        `العقدة الرقمية ${info.id} موصولة بأكثر من مخرج منطقي (${nonTristateOuts.map((d) => d.part.id).join('، ')}).`,
+        `Digital net ${info.id} has multiple driving outputs (${nonTristateOuts.map((d) => d.part.id).join(', ')}).`,
+        { nets: [info.id], parts: nonTristateOuts.map((d) => d.part.id) },
       );
     }
 

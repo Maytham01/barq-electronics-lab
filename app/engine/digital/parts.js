@@ -236,11 +236,12 @@ export const parts = {
 
       if (!handleAsyncSetReset(ctx, 2, 3)) {
         const thold = Number(ctx.params.thold ?? 0);
-        if (dataChanged && thold > 0 && s.lastClkRise > -Infinity && t > s.lastClkRise && (t - s.lastClkRise) < thold - 1e-15) {
+        const isRisingEdge = s.prevClk === ZERO && clk === ONE;
+        if (dataChanged && !isRisingEdge && thold > 0 && s.lastClkRise > -Infinity && (t - s.lastClkRise) < thold - 1e-15) {
           s.q = X;
           s.qn = X;
           ctx.recordSetupViolation(t);
-        } else if (s.prevClk === ZERO && clk === ONE) {
+        } else if (isRisingEdge) {
           s.lastClkRise = t;
           const tsetup = Number(ctx.params.tsetup ?? 0);
           if (tsetup > 0 && s.lastDataTime > -Infinity && (t - s.lastDataTime) < tsetup - 1e-15) {
