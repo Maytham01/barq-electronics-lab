@@ -423,10 +423,11 @@ kbd {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum" 1;
+  direction: ltr;
+  unicode-bidi: isolate;
 }
 
-/* Engineering numbers & units remain LTR even inside RTL Arabic chrome */
-.bq-num,
+/* Engineering numbers & blocks stay LTR inside RTL Arabic chrome */
 .bq-ltr {
   direction: ltr;
   unicode-bidi: isolate;

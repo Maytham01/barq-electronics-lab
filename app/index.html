@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" data-theme="night">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#070A12">
+  <meta name="description" content="BARQ | بَرْق — Open browser-based electronics laboratory: SPICE-grade analog, event-driven digital, live probe lenses, and guided university labs.">
+  <title>BARQ | بَرْق</title>
+  <link rel="icon" href="./ui/favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./ui/theme.css">
+  <link rel="stylesheet" href="./ui/kit.css">
+  <link rel="stylesheet" href="./vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="./core/shell.css">
+</head>
+<body>
+  <div id="barq-app">
+    <header id="barq-topbar" role="banner"></header>
+
+    <div id="barq-workspace">
+      <aside id="barq-palette" aria-label="Parts Palette"></aside>
+
+      <main id="barq-stage" dir="ltr" aria-label="Schematic Stage">
+        <div id="barq-ink"></div>
+        <div id="barq-flow" aria-hidden="true"></div>
+        <div id="barq-lenses"></div>
+        <div id="barq-stage-standby" class="bq-stage-standby">
+          <div class="bq-empty">
+            <div class="bq-empty-figure" aria-hidden="true">
+              <svg class="bq-icon bq-icon--lg" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="9"/>
+                <path d="M13 6 L8.5 13 H12 L11 18 L15.5 11 H12 Z"/>
+              </svg>
+            </div>
+            <div class="bq-empty-title" id="barq-standby-title">The Sky Is Ready</div>
+            <div class="bq-empty-desc" id="barq-standby-desc">Pick a component from the palette or open an example to begin.</div>
+            <button type="button" class="bq-btn bq-btn--outline bq-btn--sm" id="barq-standby-btn">Browse Examples</button>
+          </div>
+        </div>
+      </main>
+
+      <aside id="barq-inspector" aria-label="Inspector"></aside>
+    </div>
+
+    <section id="barq-deck" aria-label="Instrument Deck"></section>
+    <footer id="barq-river" aria-label="Time River"></footer>
+
+    <nav id="barq-mobile-bar" aria-label="Workspace Panels"></nav>
+    <aside id="barq-labs" class="bq-sheet bq-sheet--end" hidden aria-label="Labs"></aside>
+    <div id="barq-modal"></div>
+    <div id="barq-coach"></div>
+    <div id="barq-toasts" class="bq-toasts" aria-live="polite" aria-atomic="true"></div>
+    <div id="barq-module-notice" class="bq-module-notice" hidden role="status"></div>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

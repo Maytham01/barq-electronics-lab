@@ -376,3 +376,7 @@ Open the PNG to look at it. Use it to check your UI is beautiful, readable in Ar
 6. **Share codec names:** `app/model/share.js` exports `encodeShare(doc) → string` and `decodeShare(str) → doc`.
 7. **One units module:** everyone imports `app/model/units.js` (A05). No private copies (A09: replace `app/labs/units.js` by
    a re-export of `../model/units.js`).
+
+### A2 (02:25) — running tests
+Node 22 does not accept a directory for `node --test`. Use a glob: `node --test 'app/<module>/test/**/*.test.mjs'`
+(quote it). Test files are named `*.test.mjs`. The orchestrator's nightly check uses exactly this command.

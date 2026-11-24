@@ -6,7 +6,7 @@
 export function defaultState() {
   return {
     selection: [],
-    view: { x: 0, y: 0, zoom: 1 },
+    view: { x: -24, y: -14, zoom: 1 },
     sim: { status: 'idle', t: 0, speed: 1 },
     lang: 'en',
     theme: 'night',

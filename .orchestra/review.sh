@@ -17,7 +17,7 @@ if [ "${1:-}" = "tests" ]; then
   echo "=== tests"
   for d in app/core app/engine/analog app/engine/devices app/engine/digital app/catalog app/model app/editor app/flow app/instruments app/labs app/verify app/runtime; do
     [ -d "$d/test" ] || continue
-    out=$(timeout 120 node --test "$d/test/" 2>&1 | tail -12)
+    out=$(timeout 180 node --test "$d/test/**/*.test.mjs" "$d/test/**/*.test.js" 2>&1 | tail -12)
     pass=$(echo "$out" | grep -E '^# pass' | awk '{print $3}'); fail=$(echo "$out" | grep -E '^# fail' | awk '{print $3}')
     printf '%-22s pass=%s fail=%s\n' "$d" "${pass:-?}" "${fail:-?}"
   done

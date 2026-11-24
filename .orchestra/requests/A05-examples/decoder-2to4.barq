@@ -1,0 +1,36 @@
+{
+  "format": "barq",
+  "version": 1,
+  "meta": {
+    "title": { "ar": "مفكّك شيفرة 2 إلى 4 خطوط", "en": "2-to-4 Line Decoder" },
+    "description": {
+      "ar": "مفكّك شيفرة ثنائي بمدخلَي عنوان (A0، A1) ومدخل تمكين (EN) لتفعيل أحد المخارج الأربعة.",
+      "en": "Binary 2-to-4 decoder with two address inputs (A0, A1) and an active-high enable (EN)."
+    },
+    "author": "BARQ",
+    "created": "2026-11-25T00:00:00Z",
+    "modified": "2026-11-25T00:00:00Z",
+    "tags": ["digital", "combinational", "decoder"]
+  },
+  "parts": [
+    { "id": "IN_A0", "type": "LOGICIN", "x": 2, "y": 8, "rot": 0, "mirror": false, "params": { "value": 1, "family": "cmos5" } },
+    { "id": "IN_A1", "type": "LOGICIN", "x": 2, "y": 10, "rot": 0, "mirror": false, "params": { "value": 0, "family": "cmos5" } },
+    { "id": "IN_EN", "type": "LOGICIN", "x": 2, "y": 12, "rot": 0, "mirror": false, "params": { "value": 1, "family": "cmos5" } },
+    { "id": "U1", "type": "DEC2TO4", "x": 12, "y": 10, "rot": 0, "mirror": false, "params": { "tpd": 1e-8, "activeLow": false, "family": "cmos5" } },
+    { "id": "OUT_0", "type": "LOGICOUT", "x": 20, "y": 7, "rot": 0, "mirror": false, "params": { "family": "cmos5" } },
+    { "id": "OUT_1", "type": "LOGICOUT", "x": 20, "y": 9, "rot": 0, "mirror": false, "params": { "family": "cmos5" } },
+    { "id": "OUT_2", "type": "LOGICOUT", "x": 20, "y": 11, "rot": 0, "mirror": false, "params": { "family": "cmos5" } },
+    { "id": "OUT_3", "type": "LOGICOUT", "x": 20, "y": 13, "rot": 0, "mirror": false, "params": { "family": "cmos5" } }
+  ],
+  "wires": [
+    { "id": "w_a0", "points": [[4, 8], [9, 8]] },
+    { "id": "w_a1", "points": [[4, 10], [9, 10]] },
+    { "id": "w_en", "points": [[4, 12], [9, 12]] },
+    { "id": "w_y0", "points": [[15, 7], [18, 7]] },
+    { "id": "w_y1", "points": [[15, 9], [18, 9]] },
+    { "id": "w_y2", "points": [[15, 11], [18, 11]] },
+    { "id": "w_y3", "points": [[15, 13], [18, 13]] }
+  ],
+  "probes": [],
+  "sim": { "mode": "realtime", "speed": 1e-6 }
+}

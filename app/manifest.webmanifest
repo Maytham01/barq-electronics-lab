@@ -1,0 +1,19 @@
+{
+  "name": "BARQ | بَرْق — Electronics Laboratory",
+  "short_name": "BARQ · بَرْق",
+  "description": "Open, offline-first browser electronics laboratory: SPICE-grade analog, event-driven digital, probe lenses, and guided university labs.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#070A12",
+  "theme_color": "#070A12",
+  "icons": [
+    {
+      "src": "./ui/logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

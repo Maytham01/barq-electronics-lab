@@ -1,0 +1,1163 @@
+/* ==========================================================================
+   BARQ Instruments (A08) — "The Observatory of Charge · مرصد الشحنة"
+   Uses A11 tokens from app/ui/theme.css with safe fallbacks.
+   ========================================================================== */
+
+#barq-lenses,
+.bi-lenses-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: var(--z-lenses, 10);
+}
+
+.bi-lens-anchor {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.bi-lens-leader {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.bi-leader-line {
+  stroke: var(--brass, #C8A15A);
+  stroke-width: 1.35;
+  stroke-dasharray: 3 2;
+  opacity: 0.88;
+}
+
+.bi-leader-joint {
+  fill: var(--brass-2, #E6C887);
+  stroke: var(--sky-0, #070A12);
+  stroke-width: 1;
+}
+
+.bi-reticle {
+  position: absolute;
+  inline-size: 16px;
+  block-size: 16px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 1.5px solid var(--brass, #C8A15A);
+  background: radial-gradient(circle, var(--ch-1, #2FD3C6) 0 28%, transparent 34%);
+  padding: 0;
+  cursor: crosshair;
+  pointer-events: auto;
+  transition: transform var(--dur-fast, 120ms) var(--ease-out);
+}
+
+.bi-reticle:hover {
+  transform: translate(-50%, -50%) scale(1.25);
+  border-color: var(--brass-2, #E6C887);
+}
+
+.bi-reticle--dmm {
+  background: radial-gradient(circle, var(--ch-2, #F2C14E) 0 30%, transparent 36%);
+}
+
+/* ── Astrolabe Scope Probe Lens ────────────────────────────────────────── */
+
+.bi-scope-lens {
+  position: absolute;
+  inline-size: 196px;
+  block-size: 196px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: var(--sky-1, #0C1120);
+  border: 1px solid var(--line-brass, rgba(200, 161, 90, 0.35));
+  pointer-events: auto;
+  user-select: none;
+  cursor: grab;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+.bi-scope-lens:active {
+  cursor: grabbing;
+}
+
+.bi-lens-canvas {
+  position: absolute;
+  inline-size: 136px;
+  block-size: 136px;
+  border-radius: 50%;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.bi-bezel-svg {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.bi-bezel-rim {
+  fill: none;
+  stroke: var(--brass, #C8A15A);
+  stroke-width: 1.1;
+  opacity: 0.72;
+}
+
+.bi-bezel-mid {
+  fill: none;
+  stroke: var(--line, rgba(233, 228, 216, 0.14));
+  stroke-width: 1;
+}
+
+.bi-bezel-aperture {
+  fill: none;
+  stroke: var(--line-brass, rgba(200, 161, 90, 0.4));
+  stroke-width: 1.25;
+}
+
+.bi-bezel-tick-v {
+  stroke: var(--brass, #C8A15A);
+  stroke-width: 1.1;
+  opacity: 0.52;
+}
+.bi-bezel-tick-v.major {
+  stroke-width: 1.6;
+  opacity: 0.92;
+}
+
+.bi-bezel-tick-t {
+  stroke: var(--ch-1, #2FD3C6);
+  stroke-width: 1;
+  opacity: 0.45;
+}
+.bi-bezel-tick-t.major {
+  stroke-width: 1.5;
+  opacity: 0.9;
+}
+
+.bi-bezel-pip-v polygon {
+  fill: var(--brass-2, #E6C887);
+}
+.bi-bezel-pip-t polygon {
+  fill: var(--ch-1, #2FD3C6);
+}
+
+.bi-ring-hit {
+  position: absolute;
+  border-radius: 50%;
+  cursor: ns-resize;
+}
+
+.bi-ring-outer {
+  inset: 0;
+  z-index: 2;
+}
+
+.bi-ring-inner {
+  inset: 14px;
+  z-index: 3;
+}
+
+.bi-lens-face {
+  position: absolute;
+  inset: 28px;
+  border-radius: 50%;
+  z-index: 4;
+  background: transparent;
+}
+
+.bi-ring-hit:focus-visible,
+.bi-scope-lens:focus-visible,
+.bi-dmm-crescent:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring, 0 0 0 2px #070A12, 0 0 0 3.5px #C8A15A);
+}
+
+.bi-lens-hud-top,
+.bi-lens-hud-bot {
+  position: absolute;
+  z-index: 5;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 10px;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.bi-lens-hud-top {
+  inset-block-start: 33px;
+}
+
+.bi-lens-hud-bot {
+  inset-block-end: 34px;
+  color: var(--ink-2, #A9A69C);
+}
+
+.bi-lens-net {
+  color: var(--ch-1, #2FD3C6);
+  font-weight: 600;
+  font-size: 10.5px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--sky-1, #0C1120);
+  border: 1px solid var(--line, rgba(233, 228, 216, 0.14));
+}
+
+.bi-lens-scale {
+  color: var(--ink, #E9E4D8);
+  font-size: 9.5px;
+}
+
+.bi-lens-meas {
+  color: var(--brass-2, #E6C887);
+  font-size: 9.5px;
+}
+
+.bi-lens-actions {
+  position: absolute;
+  inset-block-end: 6px;
+  z-index: 6;
+  display: flex;
+  gap: 6px;
+}
+
+.bi-lens-btn {
+  inline-size: 22px;
+  block-size: 22px;
+  border-radius: 50%;
+  border: 1px solid var(--line-brass, rgba(200, 161, 90, 0.4));
+  background: var(--sky-2, #141B2E);
+  color: var(--ink, #E9E4D8);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+  font-size: 10px;
+}
+
+.bi-lens-btn:hover,
+.bi-lens-btn.is-active {
+  border-color: var(--brass-2, #E6C887);
+  background: var(--active-tint, rgba(200, 161, 90, 0.18));
+  color: var(--brass-2, #E6C887);
+}
+
+/* ── Crescent DMM Lens ─────────────────────────────────────────────────── */
+
+.bi-dmm-crescent {
+  position: absolute;
+  inline-size: 220px;
+  block-size: 132px;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  user-select: none;
+  cursor: grab;
+}
+
+.bi-crescent-svg {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  pointer-events: none;
+}
+
+.bi-crescent-shell {
+  fill: var(--sky-1, #0C1120);
+  stroke: var(--line-brass, rgba(200, 161, 90, 0.45));
+  stroke-width: 1.25;
+}
+
+.bi-crescent-track {
+  fill: none;
+  stroke: var(--line, rgba(233, 228, 216, 0.14));
+  stroke-width: 1.2;
+}
+
+.bi-crescent-tick {
+  stroke: var(--brass, #C8A15A);
+  stroke-width: 1;
+  opacity: 0.55;
+}
+.bi-crescent-tick.major {
+  stroke-width: 1.6;
+  opacity: 0.95;
+}
+
+.bi-needle-shaft {
+  stroke: var(--ch-2, #F2C14E);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+.bi-needle-tip {
+  fill: var(--ch-1, #2FD3C6);
+}
+
+.bi-crescent-pivot {
+  fill: var(--brass, #C8A15A);
+  stroke: var(--sky-0, #070A12);
+  stroke-width: 1.2;
+}
+
+.bi-crescent-body {
+  position: absolute;
+  inset-block-end: 2px;
+  inset-inline: 18px;
+  background: var(--sky-1, #0C1120);
+  border: 1px solid var(--line-brass, rgba(200, 161, 90, 0.4));
+  border-radius: 10px;
+  padding: 6px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.bi-crescent-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.bi-crescent-mode {
+  border: 1px solid var(--line-brass, rgba(200, 161, 90, 0.35));
+  background: var(--sky-2, #141B2E);
+  color: var(--brass-2, #E6C887);
+  border-radius: 5px;
+  padding: 1px 6px;
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.bi-crescent-target {
+  font-size: 10px;
+  color: var(--ink-2, #A9A69C);
+}
+
+.bi-crescent-btns {
+  display: flex;
+  gap: 3px;
+}
+
+.bi-crescent-val {
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--ch-1, #2FD3C6);
+  text-align: center;
+  line-height: 1.2;
+  padding-block: 2px;
+}
+
+/* ── 450 ms Spring Flight Ghost ────────────────────────────────────────── */
+
+.bi-fly-ghost {
+  position: fixed;
+  inline-size: 180px;
+  block-size: 180px;
+  border-radius: 50%;
+  border: 2px solid var(--brass-2, #E6C887);
+  background: var(--brass-glow, rgba(200, 161, 90, 0.16));
+  pointer-events: none;
+  z-index: 95;
+  transform: translate(-50%, -50%);
+}
+
+/* ── Observatory Deck (#barq-deck) ─────────────────────────────────────── */
+
+.bi-deck {
+  display: flex;
+  flex-direction: column;
+  background: var(--sky-1, #0C1120);
+  border-top: 1px solid var(--line-brass, rgba(200, 161, 90, 0.3));
+  color: var(--ink, #E9E4D8);
+  font-family: var(--font-sans, sans-serif);
+  min-block-size: 256px;
+  max-block-size: 360px;
+  overflow: hidden;
+}
+
+.bi-deck.is-collapsed {
+  min-block-size: 38px;
+  max-block-size: 38px;
+}
+
+.bi-deck.is-collapsed .bi-deck-stage {
+  display: none;
+}
+
+.bi-deck-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  background: var(--sky-2, #141B2E);
+  border-bottom: 1px solid var(--line, rgba(233, 228, 216, 0.1));
+  flex-shrink: 0;
+  overflow-x: auto;
+}
+
+.bi-deck-title-wrap {
+  padding-inline-end: 6px;
+  border-inline-end: 1px solid var(--line, rgba(233, 228, 216, 0.12));
+  flex-shrink: 0;
+}
+
+.bi-deck-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  overflow-x: auto;
+}
+
+.bi-deck-tab {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--line, rgba(233, 228, 216, 0.12));
+  border-radius: var(--radius-sm, 6px);
+  background: var(--sky-1, #0C1120);
+  color: var(--ink-2, #A9A69C);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.bi-deck-tab.is-active {
+  border-color: var(--brass, #C8A15A);
+  color: var(--ink, #E9E4D8);
+  background: var(--active-tint, rgba(200, 161, 90, 0.14));
+}
+
+.bi-deck-tab.is-split {
+  border-color: var(--ch-2, #F2C14E);
+  color: var(--ink, #E9E4D8);
+}
+
+.bi-tab-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: transparent;
+  border: 0;
+  padding: 4px 8px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.bi-tab-tag {
+  font-size: 10.5px;
+  color: var(--ch-1, #2FD3C6);
+  background: transparent;
+}
+
+.bi-tab-act {
+  background: transparent;
+  border: 0;
+  border-inline-start: 1px solid var(--line, rgba(233, 228, 216, 0.1));
+  padding: 4px 5px;
+  cursor: pointer;
+  color: var(--ink-2, #A9A69C);
+  display: inline-grid;
+  place-items: center;
+}
+
+.bi-tab-act:hover {
+  color: var(--ink, #E9E4D8);
+  background: var(--hover-tint, rgba(233, 228, 216, 0.06));
+}
+
+.bi-deck-tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.bi-launcher {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.bi-add-kind span {
+  font-size: 11.5px;
+}
+
+@media (max-width: 1180px) {
+  .bi-add-kind span {
+    display: none;
+  }
+}
+
+.bi-deck-stage {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.bi-deck-slots {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1px;
+  background: var(--line, rgba(233, 228, 216, 0.1));
+}
+
+.bi-deck-slots.is-split {
+  grid-template-columns: 1fr 1fr;
+}
+
+.bi-deck-slot {
+  background: var(--sky-1, #0C1120);
+  min-block-size: 0;
+  min-inline-size: 0;
+  display: flex;
+  overflow: hidden;
+}
+
+/* ── Shared Controls & Brass Rotary Knobs ──────────────────────────────── */
+
+.bi-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  font-size: 11.5px;
+  border-radius: var(--radius-sm, 6px);
+  border: 1px solid var(--line-2, rgba(233, 228, 216, 0.18));
+  background: var(--sky-2, #141B2E);
+  color: var(--ink, #E9E4D8);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.bi-btn:hover {
+  border-color: var(--brass, #C8A15A);
+  background: var(--sky-3, #1D2640);
+}
+
+.bi-btn.is-active {
+  border-color: var(--brass-2, #E6C887);
+  background: var(--active-tint, rgba(200, 161, 90, 0.18));
+  color: var(--brass-2, #E6C887);
+}
+
+.bi-btn--brass {
+  border-color: var(--brass, #C8A15A);
+  color: var(--brass-2, #E6C887);
+}
+
+.bi-seg {
+  display: inline-flex;
+  border: 1px solid var(--line-2, rgba(233, 228, 216, 0.16));
+  border-radius: var(--radius-sm, 6px);
+  overflow: hidden;
+  background: var(--sky-0, #070A12);
+}
+
+.bi-seg-btn {
+  border: 0;
+  border-inline-end: 1px solid var(--line, rgba(233, 228, 216, 0.1));
+  background: transparent;
+  padding: 3px 8px;
+  font-size: 11px;
+  color: var(--ink-2, #A9A69C);
+  cursor: pointer;
+}
+
+.bi-seg-btn:last-child {
+  border-inline-end: 0;
+}
+
+.bi-seg-btn.is-active {
+  background: var(--active-tint, rgba(200, 161, 90, 0.18));
+  color: var(--brass-2, #E6C887);
+  font-weight: 500;
+}
+
+.bi-select,
+.bi-input {
+  background: var(--sky-0, #070A12);
+  border: 1px solid var(--line-2, rgba(233, 228, 216, 0.18));
+  border-radius: var(--radius-sm, 6px);
+  padding: 3px 7px;
+  font-size: 12px;
+  color: var(--ink, #E9E4D8);
+}
+
+.bi-field-label {
+  font-size: 11px;
+  color: var(--ink-2, #A9A69C);
+}
+
+.bi-knob-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  user-select: none;
+}
+
+.bi-knob {
+  cursor: ns-resize;
+  border-radius: 50%;
+}
+
+.bi-knob-svg {
+  inline-size: 100%;
+  block-size: 100%;
+  display: block;
+}
+
+.bi-knob-tick {
+  stroke: var(--brass, #C8A15A);
+  stroke-width: 1.1;
+  opacity: 0.65;
+}
+
+.bi-knob-body {
+  fill: var(--sky-2, #141B2E);
+  stroke: var(--line-brass, rgba(200, 161, 90, 0.45));
+  stroke-width: 1.25;
+}
+
+.bi-knob-inner {
+  fill: var(--sky-1, #0C1120);
+  stroke: var(--line, rgba(233, 228, 216, 0.14));
+  stroke-width: 0.9;
+}
+
+.bi-knob-needle {
+  stroke: var(--knob-accent, var(--brass-2, #E6C887));
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+.bi-knob-pip {
+  fill: var(--knob-accent, var(--brass-2, #E6C887));
+}
+
+.bi-knob-val {
+  font-size: 11px;
+  color: var(--ink, #E9E4D8);
+  line-height: 1.15;
+}
+
+.bi-knob-label {
+  font-size: 10px;
+  color: var(--ink-2, #A9A69C);
+  line-height: 1.15;
+}
+
+/* ── Oscilloscope Deck Panel ───────────────────────────────────────────── */
+
+.bi-scope-panel {
+  display: grid;
+  grid-template-columns: 1fr 296px;
+  inline-size: 100%;
+  block-size: 100%;
+  min-block-size: 0;
+}
+
+.bi-scope-main {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+  min-inline-size: 0;
+  border-inline-end: 1px solid var(--line, rgba(233, 228, 216, 0.1));
+}
+
+.bi-scope-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--line, rgba(233, 228, 216, 0.1));
+}
+
+.bi-trig-badge {
+  margin-inline-start: auto;
+  font-size: 10.5px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--line, rgba(233, 228, 216, 0.15));
+}
+
+.bi-trig-badge.is-trig {
+  color: var(--ok, #57D9A3);
+  border-color: var(--ok, #57D9A3);
+  background: var(--ok-bg, rgba(87, 217, 163, 0.12));
+}
+.bi-trig-badge.is-wait {
+  color: var(--warn, #F2C14E);
+  border-color: var(--warn, #F2C14E);
+}
+
+.bi-scope-screen-wrap {
+  position: relative;
+  flex: 1 1 auto;
+  min-block-size: 110px;
+  overflow: hidden;
+  background: var(--sky-0, #070A12);
+}
+
+.bi-scope-canvas {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.bi-cursor-hud {
+  position: absolute;
+  inset-block-start: 6px;
+  inset-inline-start: 8px;
+  font-size: 11px;
+  color: var(--brass-2, #E6C887);
+  pointer-events: none;
+  background: rgba(7, 10, 18, 0.55);
+  padding: 1px 6px;
+  border-radius: 4px;
+}
+
+:root[data-theme="day"] .bi-cursor-hud {
+  background: rgba(244, 239, 228, 0.85);
+}
+
+.bi-meas-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 4px 10px;
+  font-size: 11px;
+  color: var(--ink-2, #A9A69C);
+  border-top: 1px solid var(--line, rgba(233, 228, 216, 0.1));
+  background: var(--sky-2, #141B2E);
+}
+
+.bi-meas-strip b {
+  color: var(--ink, #E9E4D8);
+  font-weight: 500;
+}
+
+.bi-scope-side {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px 8px;
+  overflow-y: auto;
+}
+
+.bi-ch-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+
+.bi-ch-tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 3px;
+  font-size: 11px;
+  border-radius: 5px;
+  border: 1px solid var(--line, rgba(233, 228, 216, 0.14));
+  background: var(--sky-0, #070A12);
+  cursor: pointer;
+}
+
+.bi-ch-tab.is-active {
+  border-color: var(--brass-2, #E6C887);
+  background: var(--sky-2, #141B2E);
+}
+.bi-ch-tab.is-disabled {
+  opacity: 0.45;
+}
+
+.bi-ch-dot {
+  inline-size: 7px;
+  block-size: 7px;
+  border-radius: 50%;
+}
+
+.bi-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.bi-knobs-pair,
+.bi-knobs-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-around;
+  gap: 8px;
+  flex: 1;
+}
+
+.bi-section-hdr {
+  font-size: 10.5px;
+  color: var(--brass, #C8A15A);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-block-end: 3px;
+}
+
+.bi-trig-box {
+  border-top: 1px solid var(--line, rgba(233, 228, 216, 0.1));
+  padding-top: 5px;
+}
+
+/* ── DMM Deck Panel ────────────────────────────────────────────────────── */
+
+.bi-dmm-panel {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 12px;
+  padding: 10px 14px;
+  inline-size: 100%;
+  overflow-y: auto;
+}
+
+.bi-dmm-readout-col,
+.bi-dmm-ctrl-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-inline-size: 0;
+}
+
+.bi-dmm-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.bi-dmm-screen {
+  background: var(--sky-0, #070A12);
+  border: 1px solid var(--line-brass, rgba(200, 161, 90, 0.36));
+  border-radius: var(--radius, 10px);
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bi-dmm-flags {
+  display: flex;
+  gap: 10px;
+  font-size: 11px;
+  color: var(--brass, #C8A15A);
+}
+
+.bi-flag-hold {
+  color: var(--warn, #F2C14E);
+}
+
+.bi-dmm-digits {
+  font-size: 28px;
+  font-weight: 600;
+  color: var(--ch-1, #2FD3C6);
+  letter-spacing: -0.02em;
+}
+
+.bi-dmm-bargraph {
+  block-size: 6px;
+  border-radius: 999px;
+  background: var(--sky-2, #141B2E);
+  overflow: hidden;
+}
+
+.bi-dmm-bar-fill {
+  block-size: 100%;
+  inline-size: 0%;
+  background: linear-gradient(90deg, var(--ch-1, #2FD3C6), var(--ch-2, #F2C14E));
+  transition: inline-size 80ms linear;
+}
+
+.bi-dmm-stats {
+  display: flex;
+  gap: 14px;
+  font-size: 11.5px;
+  color: var(--ink-2, #A9A69C);
+}
+.bi-dmm-stats b {
+  color: var(--ink, #E9E4D8);
+}
+
+.bi-dmm-inputs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.bi-field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.bi-field-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.bi-dmm-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.bi-dmm-spark-wrap {
+  flex: 1 1 auto;
+  min-block-size: 56px;
+  border: 1px solid var(--line, rgba(233, 228, 216, 0.12));
+  border-radius: var(--radius-sm, 6px);
+  overflow: hidden;
+}
+
+.bi-dmm-spark {
+  inline-size: 100%;
+  block-size: 100%;
+  display: block;
+}
+
+/* ── FGEN & PSU Panels ─────────────────────────────────────────────────── */
+
+.bi-fgen-panel {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  gap: 14px;
+  padding: 10px 14px;
+  inline-size: 100%;
+  overflow-y: auto;
+}
+
+.bi-fgen-left,
+.bi-fgen-knobs {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bi-fgen-preview-wrap {
+  flex: 1 1 auto;
+  min-block-size: 64px;
+  border: 1px solid var(--line-brass, rgba(200, 161, 90, 0.25));
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.bi-fgen-canvas {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.bi-psu-panel {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 14px;
+  inline-size: 100%;
+  overflow-y: auto;
+  align-items: stretch;
+}
+
+.bi-psu-rail {
+  flex: 1 1 250px;
+  max-inline-size: 340px;
+  background: var(--sky-0, #070A12);
+  border: 1px solid var(--line-brass, rgba(200, 161, 90, 0.34));
+  border-radius: var(--radius, 10px);
+  padding: 8px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bi-psu-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.bi-psu-id {
+  font-weight: 600;
+  color: var(--brass-2, #E6C887);
+}
+.bi-psu-id small {
+  color: var(--ink-2, #A9A69C);
+  font-weight: 400;
+}
+
+.bi-psu-body {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.bi-psu-meters {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 12px;
+  color: var(--ink-2, #A9A69C);
+}
+.bi-psu-meters b {
+  color: var(--ch-1, #2FD3C6);
+}
+
+.bi-psu-presets {
+  display: flex;
+  gap: 4px;
+}
+
+/* ── Bode Plotter & I-V Curve Tracer ───────────────────────────────────── */
+
+.bi-bode-panel,
+.bi-curve-panel {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  gap: 10px;
+  padding: 8px 12px;
+  inline-size: 100%;
+  block-size: 100%;
+  min-block-size: 0;
+}
+
+.bi-bode-controls,
+.bi-curve-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow-y: auto;
+}
+
+.bi-bode-metrics,
+.bi-curve-metrics {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 11.5px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: var(--sky-0, #070A12);
+  border: 1px solid var(--line, rgba(233, 228, 216, 0.12));
+  color: var(--ink-2, #A9A69C);
+}
+.bi-bode-metrics b,
+.bi-curve-metrics b {
+  color: var(--ch-1, #2FD3C6);
+}
+
+.bi-bode-plot-col {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-block-size: 0;
+}
+
+.bi-bode-markers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-size: 11px;
+  color: var(--brass-2, #E6C887);
+}
+
+.bi-bode-canvas-wrap,
+.bi-curve-plot-wrap {
+  flex: 1 1 auto;
+  min-block-size: 130px;
+  border: 1px solid var(--line, rgba(233, 228, 216, 0.12));
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.bi-bode-canvas,
+.bi-curve-canvas {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+/* ── Logic Analyzer ────────────────────────────────────────────────────── */
+
+.bi-logic-panel {
+  display: flex;
+  flex-direction: column;
+  inline-size: 100%;
+  block-size: 100%;
+  min-block-size: 0;
+}
+
+.bi-logic-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  border-bottom: 1px solid var(--line, rgba(233, 228, 216, 0.1));
+}
+
+.bi-logic-vcd {
+  margin-inline-start: auto;
+}
+
+.bi-logic-main {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.bi-logic-canvas-wrap {
+  flex: 1 1 auto;
+  min-block-size: 120px;
+  overflow: hidden;
+}
+
+.bi-logic-canvas {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.bi-logic-decoded {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 4px 10px;
+  border-top: 1px solid var(--line, rgba(233, 228, 216, 0.1));
+  background: var(--sky-2, #141B2E);
+  font-size: 11px;
+}
+
+.bi-dec-pill {
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--line-brass, rgba(200, 161, 90, 0.35));
+  background: var(--sky-0, #070A12);
+  color: var(--ch-2, #F2C14E);
+}
+
+.bi-dec-pill.is-err {
+  border-color: var(--error, #FF5D73);
+  color: var(--error, #FF5D73);
+}

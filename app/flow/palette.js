@@ -199,14 +199,18 @@ export function buildVoltageLutData() {
 }
 
 /**
- * Sample LED sRGB color [r, g, b] for a color name.
+ * Sample LED sRGB color [r, g, b] for a color name or #RRGGBB string.
  * @param {string} [color='red']
  * @param {'night'|'day'} [theme='night']
  * @returns {[number, number, number]}
  */
 export function sampleLedColor(color = 'red', theme = 'night') {
+  const raw = String(color || 'red').trim();
+  if (/^#[0-9a-f]{6}$/i.test(raw)) {
+    return hexToSrgb(raw);
+  }
   const table = LED_COLORS[theme === 'day' ? 'day' : 'night'];
-  const key = String(color || 'red').toLowerCase();
+  const key = raw.toLowerCase();
   return table[key] || table.red;
 }
 

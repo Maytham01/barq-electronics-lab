@@ -1,0 +1,39 @@
+{
+  "format": "barq",
+  "version": 1,
+  "meta": {
+    "title": { "ar": "عدّاد 4 بت مع شاشة سبع قطع", "en": "4-Bit Counter + 7-Segment Display" },
+    "description": {
+      "ar": "عدّاد ثنائي متزامن 4 بت يقود مفكّك BCD إلى 7 قطع لعرض الأرقام 0–F.",
+      "en": "Synchronous 4-bit binary counter driving a BCD-to-7-segment decoder and 7-segment display."
+    },
+    "author": "BARQ",
+    "created": "2026-11-25T00:00:00Z",
+    "modified": "2026-11-25T00:00:00Z",
+    "tags": ["digital", "counter", "display"]
+  },
+  "parts": [
+    { "id": "CLK1", "type": "CLOCK", "x": 2, "y": 7, "rot": 0, "mirror": false, "params": { "f": 2, "duty": 0.5, "family": "cmos5" } },
+    { "id": "IN_RST", "type": "LOGICIN", "x": 2, "y": 11, "rot": 0, "mirror": false, "params": { "value": 0, "family": "cmos5" } },
+    { "id": "U1", "type": "COUNTER4", "x": 10, "y": 8, "rot": 0, "mirror": false, "params": { "tpd": 2e-8, "family": "cmos5" } },
+    { "id": "U2", "type": "BCD7SEG", "x": 20, "y": 8, "rot": 0, "mirror": false, "params": { "tpd": 1e-8, "family": "cmos5" } },
+    { "id": "DISP1", "type": "SEG7", "x": 30, "y": 8, "rot": 0, "mirror": false, "params": { "common": "cathode", "family": "cmos5" } }
+  ],
+  "wires": [
+    { "id": "w_clk", "points": [[4, 7], [7, 7]] },
+    { "id": "w_rst", "points": [[4, 11], [5, 11], [5, 9], [7, 9]] },
+    { "id": "w_q0", "points": [[13, 5], [17, 5]] },
+    { "id": "w_q1", "points": [[13, 7], [17, 7]] },
+    { "id": "w_q2", "points": [[13, 9], [17, 9]] },
+    { "id": "w_q3", "points": [[13, 11], [17, 11]] },
+    { "id": "w_sa", "points": [[23, 5], [27, 5]] },
+    { "id": "w_sb", "points": [[23, 6], [27, 6]] },
+    { "id": "w_sc", "points": [[23, 7], [27, 7]] },
+    { "id": "w_sd", "points": [[23, 8], [27, 8]] },
+    { "id": "w_se", "points": [[23, 9], [27, 9]] },
+    { "id": "w_sf", "points": [[23, 10], [27, 10]] },
+    { "id": "w_sg", "points": [[23, 11], [27, 11]] }
+  ],
+  "probes": [],
+  "sim": { "mode": "realtime", "speed": 1 }
+}

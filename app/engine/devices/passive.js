@@ -1,0 +1,543 @@
+/**
+ * Passive linear devices & switches (CONTRACT §8.2).
+ * Pure ES module — zero DOM dependencies.
+ */
+
+const G_MIN_DEFAULT = 1e-12;
+const R_MIN = 1e-12;
+const SW_GON = 100;       // Ron = 0.01 Ω
+const SW_GOFF = 1e-9;     // Roff = 1 GΩ
+const SW_TAU = 5e-6;      // Smooth transition window (s)
+
+function clampR(val, fallback = 1000) {
+  const r = Number(val);
+  if (!Number.isFinite(r)) return r === Infinity ? Infinity : fallback;
+  return r <= 0 ? R_MIN : Math.max(r, R_MIN);
+}
+
+function stampConductance(s, a, b, g) {
+  if (g === 0) return;
+  s.G(a, a, g);
+  s.G(a, b, -g);
+  s.G(b, a, -g);
+  s.G(b, b, g);
+}
+
+function stampConductanceAC(s, a, b, re, im) {
+  if (re === 0 && im === 0) return;
+  s.Gc(a, a, re, im);
+  s.Gc(a, b, -re, -im);
+  s.Gc(b, a, -re, -im);
+  s.Gc(b, b, re, im);
+}
+
+function smoothStep(u) {
+  if (u <= 0) return 0;
+  if (u >= 1) return 1;
+  return u * u * (3 - 2 * u);
+}
+
+function switchConductance(el, s, targetClosed) {
+  const targetAlpha = targetClosed ? 1 : 0;
+  if (el._alpha === undefined || s.mode !== 'tran' || (s.first && (s.t ?? 0) === 0)) {
+    el._alpha = targetAlpha;
+    el._alphaStart = targetAlpha;
+    el._targetAlpha = targetAlpha;
+    el._tSwitch = s.t ?? 0;
+  } else if (el._targetAlpha !== targetAlpha) {
+    el._alphaStart = el._alpha;
+    el._targetAlpha = targetAlpha;
+    el._tSwitch = Math.max(0, (s.t ?? 0) - (s.dt ?? 0));
+  }
+
+  let alpha = targetAlpha;
+  if (s.mode === 'tran' && el._alphaStart !== targetAlpha) {
+    const dtElapsed = Math.max(0, (s.t ?? 0) - (el._tSwitch ?? 0));
+    const u = smoothStep(dtElapsed / SW_TAU);
+    alpha = el._alphaStart + (targetAlpha - el._alphaStart) * u;
+  }
+  el._alphaTrial = alpha;
+  const logG = Math.log(SW_GOFF) + alpha * (Math.log(SW_GON) - Math.log(SW_GOFF));
+  return Math.exp(logG);
+}
+
+export const R = {
+  type: 'R',
+  pins: ['a', 'b'],
+  nonlinear: false,
+  branches: 0,
+  states: 0,
+  setup(el, c) {
+    el.n = el.nodes.map(c.node);
+  },
+  load(el, s) {
+    const r = clampR(el.params?.R, 1000);
+    const g = r === Infinity ? 0 : 1 / r;
+    el._g = g;
+    stampConductance(s, el.n[0], el.n[1], g);
+  },
+  ac(el, s) {
+    const r = clampR(el.params?.R, 1000);
+    const g = r === Infinity ? 0 : 1 / r;
+    stampConductanceAC(s, el.n[0], el.n[1], g, 0);
+  },
+  probe(el, s) {
+    const [a, b] = el.n;
+    const v = s.x(a) - s.x(b);
+    const r = clampR(el.params?.R, 1000);
+    const g = r === Infinity ? 0 : 1 / r;
+    const i = v * g;
+    return { i: [i, -i], p: v * i };
+  },
+  set(el, key, value) {
+    if (key === 'R') {
+      el.params = el.params || {};
+      el.params.R = Number(value);
+    }
+  },
+};
+
+function potConductances(el) {
+  const Rtot = clampR(el.params?.R, 10000);
+  const rawPos = Number(el.params?.pos ?? 0.5);
+  const pos = Number.isFinite(rawPos) ? Math.min(1, Math.max(0, rawPos)) : 0.5;
+  const rFloor = Math.max(Rtot * 1e-6, 1e-6);
+  const raw = Math.max(pos * Rtot, rFloor);
+  const rwb = Math.max((1 - pos) * Rtot, rFloor);
+  return { gaw: 1 / raw, gwb: 1 / rwb };
+}
+
+export const POT = {
+  type: 'POT',
+  pins: ['a', 'w', 'b'],
+  nonlinear: false,
+  branches: 0,
+  states: 0,
+  setup(el, c) {
+    el.n = el.nodes.map(c.node);
+  },
+  load(el, s) {
+    const [a, w, b] = el.n;
+    const { gaw, gwb } = potConductances(el);
+    stampConductance(s, a, w, gaw);
+    stampConductance(s, w, b, gwb);
+  },
+  ac(el, s) {
+    const [a, w, b] = el.n;
+    const { gaw, gwb } = potConductances(el);
+    stampConductanceAC(s, a, w, gaw, 0);
+    stampConductanceAC(s, w, b, gwb, 0);
+  },
+  probe(el, s) {
+    const [a, w, b] = el.n;
+    const { gaw, gwb } = potConductances(el);
+    const vaw = s.x(a) - s.x(w);
+    const vbw = s.x(b) - s.x(w);
+    const ia = vaw * gaw;
+    const ib = vbw * gwb;
+    const iw = -(ia + ib);
+    return { i: [ia, iw, ib], p: vaw * ia + vbw * ib };
+  },
+  set(el, key, value) {
+    el.params = el.params || {};
+    if (key === 'pos' || key === 'R') {
+      el.params[key] = Number(value);
+    }
+  },
+};
+
+function makeCapacitor(type, pins, polarized) {
+  return {
+    type,
+    pins,
+    nonlinear: false,
+    branches: 0,
+    states: 1,
+    setup(el, c) {
+      el.n = el.nodes.map(c.node);
+      el.s0 = c.state(el, 0);
+      el._geq = 0;
+      el._ceq = 0;
+    },
+    load(el, s) {
+      const [a, b] = el.n;
+      const cap = Math.max(Number(el.params?.C ?? (polarized ? 10e-6 : 1e-6)), 0);
+      const va = s.x(a);
+      const vb = s.x(b);
+      const v = va - vb;
+
+      if (s.mode !== 'tran') {
+        el._mode = s.mode;
+        if (s.uic && el.params?.ic !== undefined && el.params?.ic !== null) {
+          const gIc = 1e3;
+          const ic = Number(el.params.ic) || 0;
+          el._geq = gIc;
+          el._ceq = -gIc * ic;
+          stampConductance(s, a, b, gIc);
+          s.I(a, gIc * ic);
+          s.I(b, -gIc * ic);
+        } else {
+          const gmin = s.gmin ?? G_MIN_DEFAULT;
+          el._geq = gmin;
+          el._ceq = 0;
+          stampConductance(s, a, b, gmin);
+        }
+        return;
+      }
+
+      el._mode = 'tran';
+      const q = cap * v;
+      const { geq, ceq } = s.integrate(el, el.s0, q, cap);
+      el._geq = geq;
+      el._ceq = ceq;
+      const g = geq + (s.gmin ?? G_MIN_DEFAULT);
+      stampConductance(s, a, b, g);
+      s.I(a, -ceq);
+      s.I(b, ceq);
+    },
+    ac(el, s) {
+      const [a, b] = el.n;
+      const cap = Math.max(Number(el.params?.C ?? (polarized ? 10e-6 : 1e-6)), 0);
+      const bCap = (s.omega ?? 0) * cap;
+      stampConductanceAC(s, a, b, 0, bCap);
+    },
+    probe(el, s) {
+      const [a, b] = el.n;
+      const v = s.x(a) - s.x(b);
+      const i = el._mode === 'tran' ? (el._geq ?? 0) * v + (el._ceq ?? 0) : v * (s.gmin ?? G_MIN_DEFAULT);
+      const res = { i: [i, -i], p: v * i };
+      if (polarized) {
+        const vmax = Math.max(Number(el.params?.vmax ?? 25), 0.1);
+        if (v < -0.5) {
+          res.over = {
+            code: 'REVERSE_POLARITY',
+            msg: {
+              ar: 'مكثّف مستقطَب موصول بقطبية معكوسة',
+              en: 'Electrolytic capacitor reverse-biased',
+            },
+          };
+        } else if (v > vmax) {
+          res.over = {
+            code: 'OVER_VOLTAGE',
+            msg: {
+              ar: 'تجاوز الجهد الأقصى للمكثّف المستقطَب',
+              en: 'Electrolytic capacitor exceeded max voltage rating',
+            },
+          };
+        }
+      }
+      return res;
+    },
+    set(el, key, value) {
+      el.params = el.params || {};
+      if (key === 'C' || key === 'ic' || key === 'vmax') {
+        el.params[key] = Number(value);
+      }
+    },
+  };
+}
+
+export const C = makeCapacitor('C', ['a', 'b'], false);
+export const CPOL = makeCapacitor('CPOL', ['p', 'n'], true);
+
+export const L = {
+  type: 'L',
+  pins: ['a', 'b'],
+  nonlinear: false,
+  branches: 1,
+  states: 1,
+  setup(el, c) {
+    el.n = el.nodes.map(c.node);
+    el.br = c.branch(el, 0);
+    el.s0 = c.state(el, 0);
+  },
+  load(el, s) {
+    const [a, b] = el.n;
+    const br = el.br;
+    const ind = Math.max(Number(el.params?.L ?? 1e-3), 1e-15);
+    const rs = Math.max(Number(el.params?.Rs ?? 0), 0);
+
+    s.G(a, br, 1);
+    s.G(b, br, -1);
+
+    if (s.mode !== 'tran') {
+      if (s.uic && el.params?.ic !== undefined && el.params?.ic !== null) {
+        const ic = Number(el.params.ic) || 0;
+        s.G(br, br, 1);
+        s.I(br, ic);
+      } else {
+        s.G(br, a, 1);
+        s.G(br, b, -1);
+        if (rs > 0) s.G(br, br, -rs);
+      }
+      return;
+    }
+
+    const iL = s.x(br);
+    const phi = ind * iL;
+    const { geq, ceq } = s.integrate(el, el.s0, phi, ind);
+    s.G(br, a, 1);
+    s.G(br, b, -1);
+    s.G(br, br, -(rs + geq));
+    s.I(br, ceq);
+  },
+  ac(el, s) {
+    const [a, b] = el.n;
+    const br = el.br;
+    const ind = Math.max(Number(el.params?.L ?? 1e-3), 1e-15);
+    const rs = Math.max(Number(el.params?.Rs ?? 0), 0);
+    s.Gc(a, br, 1, 0);
+    s.Gc(b, br, -1, 0);
+    s.Gc(br, a, 1, 0);
+    s.Gc(br, b, -1, 0);
+    s.Gc(br, br, -rs, -(s.omega ?? 0) * ind);
+  },
+  probe(el, s) {
+    const [a, b] = el.n;
+    const iL = s.x(el.br);
+    const v = s.x(a) - s.x(b);
+    return { i: [iL, -iL], p: v * iL };
+  },
+  set(el, key, value) {
+    el.params = el.params || {};
+    if (key === 'L' || key === 'Rs' || key === 'ic') {
+      el.params[key] = Number(value);
+    }
+  },
+};
+
+function xfmrParams(el) {
+  const Lp = Math.max(Number(el.params?.Lp ?? 10e-3), 1e-12);
+  const n = Math.max(Number(el.params?.n ?? 1), 1e-6);
+  const k = Math.min(0.999999, Math.max(0, Number(el.params?.k ?? 0.999)));
+  const Ls = n * n * Lp;
+  const M = k * n * Lp;
+  const Rp = Math.max(Number(el.params?.Rp ?? 0), 0);
+  const Rs = Math.max(Number(el.params?.Rs ?? 0), 0);
+  return { Lp, Ls, M, Rp, Rs };
+}
+
+export const XFMR = {
+  type: 'XFMR',
+  pins: ['p1', 'p2', 's1', 's2'],
+  nonlinear: false,
+  branches: 2,
+  states: 2,
+  setup(el, c) {
+    el.n = el.nodes.map(c.node);
+    el.br1 = c.branch(el, 0);
+    el.br2 = c.branch(el, 1);
+    el.s0 = c.state(el, 0);
+    el.s1 = c.state(el, 1);
+  },
+  load(el, s) {
+    const [p1, p2, s1, s2] = el.n;
+    const { br1, br2 } = el;
+    const { Lp, Ls, M, Rp, Rs } = xfmrParams(el);
+
+    s.G(p1, br1, 1);
+    s.G(p2, br1, -1);
+    s.G(s1, br2, 1);
+    s.G(s2, br2, -1);
+
+    s.G(br1, p1, 1);
+    s.G(br1, p2, -1);
+    s.G(br2, s1, 1);
+    s.G(br2, s2, -1);
+
+    if (s.mode !== 'tran') {
+      if (Rp > 0) s.G(br1, br1, -Rp);
+      if (Rs > 0) s.G(br2, br2, -Rs);
+      return;
+    }
+
+    const i1 = s.x(br1);
+    const i2 = s.x(br2);
+    const phi1 = Lp * i1 + M * i2;
+    const phi2 = M * i1 + Ls * i2;
+    const r1 = s.integrate(el, el.s0, phi1, Lp);
+    const r2 = s.integrate(el, el.s1, phi2, Ls);
+    const a0 = r1.ag0 ?? (Lp > 0 ? r1.geq / Lp : 0);
+    const gM = a0 * M;
+
+    s.G(br1, br1, -(Rp + r1.geq));
+    s.G(br1, br2, -gM);
+    s.I(br1, r1.ceq);
+
+    s.G(br2, br1, -gM);
+    s.G(br2, br2, -(Rs + r2.geq));
+    s.I(br2, r2.ceq);
+  },
+  ac(el, s) {
+    const [p1, p2, s1, s2] = el.n;
+    const { br1, br2 } = el;
+    const { Lp, Ls, M, Rp, Rs } = xfmrParams(el);
+    const w = s.omega ?? 0;
+
+    s.Gc(p1, br1, 1, 0);
+    s.Gc(p2, br1, -1, 0);
+    s.Gc(s1, br2, 1, 0);
+    s.Gc(s2, br2, -1, 0);
+
+    s.Gc(br1, p1, 1, 0);
+    s.Gc(br1, p2, -1, 0);
+    s.Gc(br2, s1, 1, 0);
+    s.Gc(br2, s2, -1, 0);
+
+    s.Gc(br1, br1, -Rp, -w * Lp);
+    s.Gc(br1, br2, 0, -w * M);
+    s.Gc(br2, br1, 0, -w * M);
+    s.Gc(br2, br2, -Rs, -w * Ls);
+  },
+  probe(el, s) {
+    const [p1, p2, s1, s2] = el.n;
+    const i1 = s.x(el.br1);
+    const i2 = s.x(el.br2);
+    const vp = s.x(p1) - s.x(p2);
+    const vs = s.x(s1) - s.x(s2);
+    return { i: [i1, -i1, i2, -i2], p: vp * i1 + vs * i2 };
+  },
+};
+
+function resolveCoupledInductors(el) {
+  const id1 = el.params?.L1 ?? el.params?.l1;
+  const id2 = el.params?.L2 ?? el.params?.l2;
+  const e1 = el._getEl?.(id1);
+  const e2 = el._getEl?.(id2);
+  if (!e1 || !e2 || e1.br === undefined || e2.br === undefined) return null;
+  const L1 = Math.max(Number(e1.params?.L ?? 1e-3), 1e-15);
+  const L2 = Math.max(Number(e2.params?.L ?? 1e-3), 1e-15);
+  const k = Math.min(0.999999, Math.max(-0.999999, Number(el.params?.k ?? 0.999)));
+  const M = k * Math.sqrt(L1 * L2);
+  return { br1: e1.br, br2: e2.br, M };
+}
+
+export const K = {
+  type: 'K',
+  pins: [],
+  nonlinear: false,
+  branches: 0,
+  states: 2,
+  setup(el, c) {
+    el.n = [];
+    el.s0 = c.state(el, 0);
+    el.s1 = c.state(el, 1);
+    el._getEl = c.element ? (id) => c.element(id) : null;
+  },
+  load(el, s) {
+    if (s.mode !== 'tran') return;
+    const info = resolveCoupledInductors(el);
+    if (!info) return;
+    const { br1, br2, M } = info;
+    const i1 = s.x(br1);
+    const i2 = s.x(br2);
+    const r1 = s.integrate(el, el.s0, M * i2, M);
+    const r2 = s.integrate(el, el.s1, M * i1, M);
+    s.G(br1, br2, -r1.geq);
+    s.I(br1, r1.ceq);
+    s.G(br2, br1, -r2.geq);
+    s.I(br2, r2.ceq);
+  },
+  ac(el, s) {
+    const info = resolveCoupledInductors(el);
+    if (!info) return;
+    const w = s.omega ?? 0;
+    s.Gc(info.br1, info.br2, 0, -w * info.M);
+    s.Gc(info.br2, info.br1, 0, -w * info.M);
+  },
+  probe() {
+    return { i: [], p: 0 };
+  },
+};
+
+function makeSwitch(type) {
+  return {
+    type,
+    pins: ['a', 'b'],
+    nonlinear: false,
+    branches: 0,
+    states: 0,
+    setup(el, c) {
+      el.n = el.nodes.map(c.node);
+    },
+    load(el, s) {
+      const closed = Boolean(el.params?.closed);
+      const g = switchConductance(el, s, closed);
+      el._g = g;
+      stampConductance(s, el.n[0], el.n[1], g);
+    },
+    ac(el, s) {
+      const g = el.params?.closed ? SW_GON : SW_GOFF;
+      stampConductanceAC(s, el.n[0], el.n[1], g, 0);
+    },
+    accept(el) {
+      if (el._alphaTrial !== undefined) el._alpha = el._alphaTrial;
+    },
+    probe(el, s) {
+      const [a, b] = el.n;
+      const v = s.x(a) - s.x(b);
+      const g = el._g ?? (el.params?.closed ? SW_GON : SW_GOFF);
+      const i = v * g;
+      return { i: [i, -i], p: v * i };
+    },
+    set(el, key, value) {
+      el.params = el.params || {};
+      if (key === 'closed' || key === 'press') {
+        el.params.closed = Boolean(value);
+      }
+    },
+  };
+}
+
+export const SW = makeSwitch('SW');
+export const PB = makeSwitch('PB');
+
+export const SPDT = {
+  type: 'SPDT',
+  pins: ['c', 'a', 'b'],
+  nonlinear: false,
+  branches: 0,
+  states: 0,
+  setup(el, c) {
+    el.n = el.nodes.map(c.node);
+    el._swA = {};
+    el._swB = {};
+  },
+  load(el, s) {
+    const [nc, na, nb] = el.n;
+    const posA = (el.params?.pos ?? 'a') === 'a';
+    const ga = switchConductance(el._swA, s, posA);
+    const gb = switchConductance(el._swB, s, !posA);
+    el._ga = ga;
+    el._gb = gb;
+    stampConductance(s, nc, na, ga);
+    stampConductance(s, nc, nb, gb);
+  },
+  ac(el, s) {
+    const [nc, na, nb] = el.n;
+    const posA = (el.params?.pos ?? 'a') === 'a';
+    stampConductanceAC(s, nc, na, posA ? SW_GON : SW_GOFF, 0);
+    stampConductanceAC(s, nc, nb, posA ? SW_GOFF : SW_GON, 0);
+  },
+  accept(el) {
+    if (el._swA?._alphaTrial !== undefined) el._swA._alpha = el._swA._alphaTrial;
+    if (el._swB?._alphaTrial !== undefined) el._swB._alpha = el._swB._alphaTrial;
+  },
+  probe(el, s) {
+    const [nc, na, nb] = el.n;
+    const posA = (el.params?.pos ?? 'a') === 'a';
+    const ga = el._ga ?? (posA ? SW_GON : SW_GOFF);
+    const gb = el._gb ?? (posA ? SW_GOFF : SW_GON);
+    const vca = s.x(nc) - s.x(na);
+    const vcb = s.x(nc) - s.x(nb);
+    const ica = vca * ga;
+    const icb = vcb * gb;
+    return { i: [ica + icb, -ica, -icb], p: vca * ica + vcb * icb };
+  },
+  set(el, key, value) {
+    el.params = el.params || {};
+    if (key === 'pos') {
+      el.params.pos = value === 'b' ? 'b' : 'a';
+    }
+  },
+};

@@ -1,0 +1,895 @@
+/* ==========================================================================
+   BARQ | بَرْق — Application Shell Layout & Chrome
+   Owner: A01 (Shell)
+   ========================================================================== */
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background-color: var(--sky-0);
+  color: var(--ink);
+}
+
+#barq-app {
+  display: grid;
+  grid-template-rows: var(--topbar-h) 1fr auto auto;
+  height: 100dvh;
+  width: 100%;
+  overflow: hidden;
+  background-color: var(--sky-0);
+}
+
+/* --------------------------------------------------------------------------
+   1. Top Bar ("Horizon")
+   -------------------------------------------------------------------------- */
+
+#barq-topbar {
+  position: relative;
+  z-index: var(--z-topbar);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  height: var(--topbar-h);
+  padding-inline: var(--space-3);
+  background-color: var(--sky-1);
+  border-block-end: 1px solid var(--line);
+  user-select: none;
+}
+
+.bq-top-group {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.bq-top-start {
+  flex: 1 1 0;
+}
+
+.bq-top-center {
+  flex: 0 0 auto;
+}
+
+.bq-top-end {
+  flex: 1 1 0;
+  justify-content: flex-end;
+}
+
+.bq-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 4px 6px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  flex-shrink: 0;
+  text-decoration: none;
+  transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
+}
+
+.bq-brand:hover {
+  background-color: var(--hover-tint);
+  border-color: var(--line);
+  text-decoration: none;
+}
+
+.bq-brand-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 24px;
+  block-size: 24px;
+  color: var(--brass);
+  flex-shrink: 0;
+}
+
+.bq-brand-mark img,
+.bq-brand-mark svg {
+  inline-size: 24px;
+  block-size: 24px;
+  display: block;
+}
+
+.bq-brand-word {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: var(--ink);
+}
+
+[dir="rtl"] .bq-brand-word {
+  letter-spacing: 0;
+  font-size: var(--text-base);
+}
+
+/* Editable document title */
+.bq-doc-title-wrap {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  max-inline-size: 260px;
+}
+
+.bq-doc-title {
+  display: inline-block;
+  max-inline-size: 100%;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: text;
+  transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
+}
+
+.bq-doc-title:hover {
+  background-color: var(--hover-tint);
+  border-color: var(--line);
+}
+
+.bq-doc-title-input {
+  inline-size: 200px;
+  max-inline-size: 36vw;
+  block-size: 28px;
+  padding-inline: 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--brass);
+  background-color: var(--sky-0);
+  color: var(--ink);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+/* Transport & Speed Dial */
+.bq-transport {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 4px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--line);
+  background-color: var(--sky-0);
+}
+
+.bq-play-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  block-size: 28px;
+  padding-inline: 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--line-brass);
+  background-color: var(--brass-glow);
+  color: var(--brass-2);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--dur-fast) var(--ease-out);
+}
+
+.bq-play-btn:hover {
+  background-color: var(--active-tint);
+  border-color: var(--brass);
+}
+
+.bq-play-btn[data-status="running"] {
+  background-color: var(--ok-bg);
+  border-color: var(--ok);
+  color: var(--ok);
+}
+
+.bq-play-btn[data-status="error"] {
+  background-color: var(--error-bg);
+  border-color: var(--error);
+  color: var(--error);
+}
+
+.bq-sim-time {
+  padding-inline: 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
+  min-inline-size: 62px;
+  text-align: center;
+  direction: ltr;
+}
+
+/* Astrolabe Speed Dial */
+.bq-speed-dial {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-inline: 6px 8px;
+  block-size: 28px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--line);
+  background-color: var(--sky-0);
+  cursor: ew-resize;
+  user-select: none;
+  touch-action: none;
+}
+
+.bq-speed-dial:hover {
+  border-color: var(--line-brass);
+}
+
+.bq-speed-dial-svg {
+  inline-size: 20px;
+  block-size: 20px;
+  flex-shrink: 0;
+}
+
+.bq-speed-dial-val {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  min-inline-size: 38px;
+  text-align: center;
+  direction: ltr;
+}
+
+/* Segmented Symbols Switch (IEC / ANSI) */
+.bq-seg {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background-color: var(--sky-0);
+  gap: 2px;
+}
+
+.bq-seg-btn {
+  block-size: 24px;
+  padding-inline: 8px;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+
+.bq-seg-btn:hover {
+  color: var(--ink);
+}
+
+.bq-seg-btn.is-active {
+  background-color: var(--active-tint);
+  color: var(--brass-2);
+}
+
+.bq-lang-btn {
+  font-size: 12px;
+  font-weight: 600;
+  min-inline-size: 34px;
+  padding-inline: 8px;
+}
+
+/* --------------------------------------------------------------------------
+   2. Workspace Grid (Palette | Stage | Inspector)
+   -------------------------------------------------------------------------- */
+
+#barq-workspace {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
+#barq-palette {
+  inline-size: var(--palette-w);
+  min-height: 0;
+  overflow: auto;
+  background-color: var(--sky-1);
+  border-inline-end: 1px solid var(--line);
+  z-index: var(--z-panels);
+}
+
+#barq-palette[hidden],
+#barq-inspector[hidden] {
+  display: none;
+}
+
+#barq-inspector {
+  inline-size: var(--inspector-w);
+  min-height: 0;
+  overflow: auto;
+  background-color: var(--sky-1);
+  border-inline-start: 1px solid var(--line);
+  z-index: var(--z-panels);
+}
+
+/* Stage: NEVER mirrors in RTL (CONTRACT §6 & DESIGN §2) */
+#barq-stage {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background-color: var(--sky-0);
+  direction: ltr;
+}
+
+#barq-ink,
+#barq-flow,
+#barq-lenses {
+  position: absolute;
+  inset: 0;
+}
+
+#barq-ink {
+  z-index: var(--z-canvas);
+}
+
+#barq-flow {
+  z-index: var(--z-flow);
+  pointer-events: none;
+}
+
+#barq-lenses {
+  z-index: var(--z-lenses);
+  pointer-events: none;
+}
+
+#barq-lenses > * {
+  pointer-events: auto;
+}
+
+/* Quiet standby starfield when editor canvas hasn't mounted */
+.bq-stage-standby {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  background-image: radial-gradient(circle, var(--line) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.bq-stage-standby[hidden] {
+  display: none;
+}
+
+.bq-stage-standby .bq-empty {
+  pointer-events: auto;
+  background: var(--sky-1);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+/* --------------------------------------------------------------------------
+   3. Deck, River & Labs Sheet
+   -------------------------------------------------------------------------- */
+
+#barq-deck {
+  block-size: min(var(--deck-h), 34vh);
+  min-height: 0;
+  overflow: auto;
+  background-color: var(--sky-1);
+  border-block-start: 1px solid var(--line);
+  z-index: var(--z-panels);
+}
+
+#barq-deck[hidden],
+#barq-deck:empty {
+  display: none;
+}
+
+#barq-river {
+  block-size: var(--river-h);
+  background-color: var(--sky-1);
+  border-block-start: 1px solid var(--line);
+  z-index: var(--z-panels);
+  overflow: hidden;
+}
+
+#barq-river[hidden],
+#barq-river:empty {
+  display: none;
+}
+
+#barq-labs {
+  z-index: var(--z-panels);
+  transform: translateX(0);
+}
+
+#barq-labs[hidden] {
+  display: none;
+}
+
+/* --------------------------------------------------------------------------
+   4. Command Palette, Modals, Examples, Settings, Recents
+   -------------------------------------------------------------------------- */
+
+.bq-cmd-modal {
+  inline-size: min(580px, 100%);
+  align-self: start;
+  margin-block-start: min(10vh, 72px);
+}
+
+.bq-cmd-search {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-block-end: 1px solid var(--line);
+}
+
+.bq-cmd-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--text-base);
+  outline: none;
+}
+
+.bq-cmd-input:focus-visible {
+  box-shadow: none;
+}
+
+.bq-cmd-list {
+  max-block-size: min(52vh, 420px);
+  overflow: auto;
+  padding: var(--space-2);
+}
+
+.bq-cmd-item {
+  padding: 8px var(--space-3);
+}
+
+.bq-cmd-label-wrap {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.bq-cmd-cat {
+  font-size: 11px;
+  color: var(--brass);
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.bq-cmd-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bq-cmd-empty {
+  padding: var(--space-6);
+  text-align: center;
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+}
+
+.bq-cmd-foot {
+  padding: var(--space-2) var(--space-4);
+  border-block-start: 1px solid var(--line);
+  background-color: var(--sky-0);
+  color: var(--ink-3);
+  font-size: var(--text-xs);
+}
+
+/* Examples Gallery */
+.bq-ex-sub {
+  margin-block-end: var(--space-3);
+  font-size: var(--text-sm);
+}
+
+.bq-ex-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-block-end: var(--space-4);
+}
+
+.bq-ex-search {
+  flex: 1 1 220px;
+}
+
+.bq-ex-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: var(--space-3);
+}
+
+.bq-ex-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  text-align: start;
+  gap: var(--space-2);
+  padding: var(--space-3);
+}
+
+.bq-ex-preview {
+  display: grid;
+  place-items: center;
+  block-size: 72px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background-color: var(--sky-0);
+  color: var(--brass);
+  padding: var(--space-2);
+}
+
+.bq-ex-svg {
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.bq-ex-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.bq-ex-title {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.bq-ex-desc {
+  font-size: var(--text-xs);
+  color: var(--ink-2);
+  line-height: 1.45;
+}
+
+/* Settings & Recents & SPICE */
+.bq-settings-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.bq-settings-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.bq-settings-heading {
+  padding-block-end: var(--space-1);
+  border-block-end: 1px solid var(--line);
+}
+
+.bq-settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-block: 4px;
+}
+
+.bq-settings-row--toggle {
+  cursor: pointer;
+}
+
+.bq-settings-label {
+  font-size: var(--text-sm);
+  color: var(--ink);
+}
+
+.bq-settings-foot {
+  justify-content: space-between;
+}
+
+/* Custom toggle switch (never default browser checkbox look) */
+.bq-switch {
+  appearance: none;
+  -webkit-appearance: none;
+  inline-size: 38px;
+  block-size: 22px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--line-2);
+  background-color: var(--sky-0);
+  position: relative;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
+}
+
+.bq-switch::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 2px;
+  inset-inline-start: 2px;
+  inline-size: 16px;
+  block-size: 16px;
+  border-radius: 50%;
+  background-color: var(--ink-2);
+  transition: transform var(--dur-fast) var(--ease-spring), background-color var(--dur-fast) var(--ease-out);
+}
+
+.bq-switch:checked {
+  background-color: var(--active-tint);
+  border-color: var(--brass);
+}
+
+.bq-switch:checked::after {
+  transform: translateX(16px);
+  background-color: var(--brass-2);
+}
+
+[dir="rtl"] .bq-switch:checked::after {
+  transform: translateX(-16px);
+}
+
+.bq-input {
+  inline-size: 100%;
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line-2);
+  background-color: var(--sky-0);
+  color: var(--ink);
+  font-size: var(--text-sm);
+}
+
+.bq-input:focus {
+  outline: none;
+  border-color: var(--brass);
+}
+
+.bq-spice-area {
+  resize: vertical;
+  min-block-size: 160px;
+  line-height: 1.5;
+}
+
+.bq-spice-err {
+  margin-block-start: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background-color: var(--error-bg);
+  color: var(--error);
+  font-size: var(--text-xs);
+}
+
+.bq-recents-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.bq-recent-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  text-align: start;
+}
+
+.bq-recent-info {
+  min-width: 0;
+}
+
+.bq-recent-title {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.bq-recent-sub {
+  font-size: 11px;
+  color: var(--ink-2);
+}
+
+/* Help shortcuts table */
+.bq-shortcuts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: var(--space-2);
+  margin-block-start: var(--space-3);
+}
+
+.bq-shortcut-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background-color: var(--sky-0);
+  font-size: var(--text-xs);
+}
+
+/* --------------------------------------------------------------------------
+   5. Onboarding Coach Marks
+   -------------------------------------------------------------------------- */
+
+.bq-coach-ring {
+  position: fixed;
+  z-index: var(--z-tooltip);
+  border: 1.5px solid var(--brass);
+  border-radius: var(--radius);
+  pointer-events: none;
+  box-shadow: 0 0 0 4px var(--brass-glow);
+}
+
+.bq-coach-card {
+  position: fixed;
+  z-index: var(--z-tooltip);
+  inline-size: min(310px, calc(100vw - 32px));
+  padding: var(--space-3) var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  box-shadow: var(--shadow-float);
+  animation: bq-pop var(--dur-mid) var(--ease-spring);
+}
+
+.bq-coach-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.bq-coach-title {
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.bq-coach-body {
+  font-size: var(--text-sm);
+  color: var(--ink-2);
+  line-height: 1.5;
+}
+
+.bq-coach-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-block-start: var(--space-1);
+}
+
+.bq-coach-dots {
+  display: flex;
+  gap: 5px;
+}
+
+.bq-coach-dot {
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: 50%;
+  background-color: var(--line-2);
+}
+
+.bq-coach-dot.is-active {
+  background-color: var(--brass);
+}
+
+/* --------------------------------------------------------------------------
+   6. Quiet Notice Pill & Mobile Sheet Dock
+   -------------------------------------------------------------------------- */
+
+.bq-module-notice {
+  position: fixed;
+  inset-block-end: calc(var(--river-h) + var(--space-3));
+  inset-inline-start: var(--space-3);
+  z-index: var(--z-toast);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 5px 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--line);
+  background-color: var(--sky-1);
+  color: var(--ink-2);
+  font-size: 11px;
+  max-inline-size: calc(100vw - 24px);
+}
+
+#barq-toasts.bq-toasts {
+  inset-block-end: calc(var(--river-h) + var(--space-3));
+}
+
+.bq-module-notice[hidden] {
+  display: none;
+}
+
+#barq-mobile-bar {
+  display: none;
+}
+
+/* Tablet breakpoint (720px – 1023px) */
+@media (max-width: 1023px) {
+  :root {
+    --palette-w: 212px;
+    --inspector-w: 244px;
+  }
+
+  .bq-brand-word {
+    display: none;
+  }
+
+  .bq-sim-time {
+    display: none;
+  }
+}
+
+/* Phone breakpoint (< 720px): Stage + Bottom Sheets */
+@media (max-width: 719px) {
+  #barq-app {
+    grid-template-rows: var(--topbar-h) 1fr auto;
+  }
+
+  #barq-topbar {
+    padding-inline: var(--space-2);
+    gap: var(--space-1);
+  }
+
+  .bq-doc-title-wrap,
+  .bq-hide-phone {
+    display: none;
+  }
+
+  #barq-workspace {
+    grid-template-columns: 1fr;
+  }
+
+  #barq-palette,
+  #barq-inspector,
+  #barq-deck,
+  #barq-labs {
+    position: fixed;
+    inset-inline: 0;
+    inset-block-end: 44px;
+    inset-block-start: auto;
+    inline-size: 100%;
+    block-size: min(56vh, 420px);
+    border: 0;
+    border-block-start: 1px solid var(--line-brass);
+    border-start-start-radius: var(--radius);
+    border-start-end-radius: var(--radius);
+    box-shadow: var(--shadow-float);
+    z-index: var(--z-panels);
+  }
+
+  #barq-river {
+    display: none;
+  }
+
+  #barq-toasts.bq-toasts,
+  .bq-module-notice {
+    inset-block-end: 56px;
+  }
+
+  #barq-mobile-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    block-size: 44px;
+    padding-inline: var(--space-2);
+    background-color: var(--sky-1);
+    border-block-start: 1px solid var(--line);
+    z-index: var(--z-topbar);
+  }
+}

@@ -1,0 +1,566 @@
+/* ==========================================================================
+   BARQ | بَرْق — Schematic Editor, Palette & Inspector Styles (A06)
+   Uses A11 theme tokens (--sky-*, --ink*, --brass*, --line*) with safe fallbacks.
+   ========================================================================== */
+
+.barq-ink-host {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  direction: ltr;
+  user-select: none;
+  touch-action: none;
+  background-color: var(--sky-0, #070A12);
+}
+
+.barq-ink-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  outline: none;
+  touch-action: none;
+}
+
+.barq-ink-canvas:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--brass, #C8A15A);
+}
+
+.barq-sr-only {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Subtle bottom HUD strip on the sky canvas */
+.barq-canvas-hud {
+  position: absolute;
+  inset-block-end: 10px;
+  inset-inline-start: 12px;
+  inset-inline-end: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.barq-hud-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line, rgba(233, 228, 216, 0.12));
+  background-color: var(--sky-1, #0C1120);
+  color: var(--ink-2, #A9A69C);
+  font-size: 11px;
+  line-height: 1.3;
+  pointer-events: auto;
+  max-inline-size: min(64vw, 560px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.barq-hud-mono {
+  font-family: var(--font-mono, monospace);
+  font-variant-numeric: tabular-nums;
+  direction: ltr;
+  color: var(--ink, #E9E4D8);
+}
+
+.barq-hud-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 22px;
+  block-size: 20px;
+  padding: 0 5px;
+  border-radius: 4px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-2, #A9A69C);
+  font-family: var(--font-mono, monospace);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.barq-hud-btn:hover {
+  color: var(--brass-2, #E6C887);
+  border-color: var(--line-brass, rgba(200, 161, 90, 0.34));
+  background-color: var(--brass-glow, rgba(200, 161, 90, 0.14));
+}
+
+/* Interactive live prompt pill */
+.barq-live-tip {
+  position: absolute;
+  inset-block-start: 10px;
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line-brass, rgba(200, 161, 90, 0.34));
+  background-color: var(--sky-1, #0C1120);
+  color: var(--brass-2, #E6C887);
+  font-size: 12px;
+  pointer-events: none;
+  z-index: 5;
+  opacity: 0;
+  transition: opacity 140ms ease;
+}
+
+.barq-live-tip.is-visible {
+  opacity: 1;
+}
+
+/* --------------------------------------------------------------------------
+   Palette Panel (#barq-palette)
+   -------------------------------------------------------------------------- */
+.barq-palette-root {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  color: var(--ink, #E9E4D8);
+  font-family: var(--font-sans, sans-serif);
+}
+
+.barq-palette-head {
+  padding: 10px 10px 8px;
+  border-block-end: 1px solid var(--line, rgba(233, 228, 216, 0.10));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.barq-toolstrip {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  flex-wrap: wrap;
+}
+
+.barq-toolbtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  block-size: 28px;
+  min-inline-size: 28px;
+  padding-inline: 6px;
+  border-radius: var(--radius-sm, 6px);
+  border: 1px solid var(--line, rgba(233, 228, 216, 0.10));
+  background-color: var(--sky-0, #070A12);
+  color: var(--ink-2, #A9A69C);
+  font-size: 11px;
+  cursor: pointer;
+  transition: border-color 120ms ease, color 120ms ease, background-color 120ms ease;
+}
+
+.barq-toolbtn:hover:not(:disabled) {
+  color: var(--ink, #E9E4D8);
+  border-color: var(--line-brass, rgba(200, 161, 90, 0.34));
+}
+
+.barq-toolbtn.is-active,
+.barq-toolbtn[aria-pressed="true"] {
+  background-color: var(--active-tint, rgba(200, 161, 90, 0.14));
+  border-color: var(--brass, #C8A15A);
+  color: var(--brass-2, #E6C887);
+}
+
+.barq-toolbtn:disabled {
+  opacity: 0.36;
+  cursor: not-allowed;
+}
+
+.barq-cat-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  overflow-x: auto;
+  padding-block-end: 2px;
+  scrollbar-width: none;
+}
+
+.barq-cat-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.barq-cat-chip {
+  flex: 0 0 auto;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line, rgba(233, 228, 216, 0.10));
+  background: transparent;
+  color: var(--ink-2, #A9A69C);
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.barq-cat-chip:hover {
+  color: var(--ink, #E9E4D8);
+  border-color: var(--line-2, rgba(233, 228, 216, 0.18));
+}
+
+.barq-cat-chip.is-active {
+  background-color: var(--brass-glow, rgba(200, 161, 90, 0.14));
+  border-color: var(--brass, #C8A15A);
+  color: var(--brass-2, #E6C887);
+}
+
+.barq-palette-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 8px 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.barq-cat-section-title {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-2, #A9A69C);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin-block-end: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+[dir="rtl"] .barq-cat-section-title {
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.barq-tile-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.barq-part-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 7px 6px 6px;
+  border-radius: var(--radius, 10px);
+  border: 1px solid var(--line, rgba(233, 228, 216, 0.10));
+  background-color: var(--sky-0, #070A12);
+  color: var(--ink, #E9E4D8);
+  cursor: grab;
+  text-align: center;
+  min-block-size: 68px;
+  transition: border-color 120ms ease, background-color 120ms ease, transform 120ms ease;
+}
+
+.barq-part-tile:hover {
+  border-color: var(--line-brass, rgba(200, 161, 90, 0.34));
+  background-color: var(--sky-2, #141B2E);
+}
+
+.barq-part-tile.is-active {
+  border-color: var(--brass, #C8A15A);
+  background-color: var(--active-tint, rgba(200, 161, 90, 0.14));
+}
+
+.barq-part-tile:active {
+  cursor: grabbing;
+  transform: scale(0.98);
+}
+
+.barq-part-glyph {
+  display: block;
+  pointer-events: none;
+}
+
+.barq-part-name {
+  font-size: 11px;
+  line-height: 1.25;
+  color: var(--ink, #E9E4D8);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  width: 100%;
+}
+
+.barq-part-kbd {
+  position: absolute;
+  inset-block-start: 4px;
+  inset-inline-end: 5px;
+  font-family: var(--font-mono, monospace);
+  font-size: 9.5px;
+  color: var(--ink-3, #6E6B64);
+  line-height: 1;
+}
+
+/* --------------------------------------------------------------------------
+   Inspector Panel (#barq-inspector)
+   -------------------------------------------------------------------------- */
+.barq-insp-root {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  color: var(--ink, #E9E4D8);
+  font-family: var(--font-sans, sans-serif);
+}
+
+.barq-insp-head {
+  padding: 12px 12px 10px;
+  border-block-end: 1px solid var(--line, rgba(233, 228, 216, 0.10));
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.barq-insp-glyph-box {
+  inline-size: 48px;
+  block-size: 40px;
+  border-radius: var(--radius-sm, 6px);
+  border: 1px solid var(--line-brass, rgba(200, 161, 90, 0.34));
+  background-color: var(--sky-0, #070A12);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.barq-insp-title-wrap {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.barq-insp-id-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-block-end: 2px;
+}
+
+.barq-insp-id {
+  font-family: var(--font-mono, monospace);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--brass-2, #E6C887);
+  direction: ltr;
+}
+
+.barq-insp-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink, #E9E4D8);
+  line-height: 1.3;
+}
+
+.barq-insp-subname {
+  font-size: 11px;
+  color: var(--ink-2, #A9A69C);
+  margin-block-start: 2px;
+}
+
+.barq-insp-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.barq-insp-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.barq-insp-sec-title {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-2, #A9A69C);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+[dir="rtl"] .barq-insp-sec-title {
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.barq-param-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--ink-2, #A9A69C);
+}
+
+.barq-param-scrub-lbl {
+  cursor: ew-resize;
+  user-select: none;
+  border-bottom: 1px dashed var(--line-brass, rgba(200, 161, 90, 0.34));
+  transition: color 120ms ease;
+}
+
+.barq-param-scrub-lbl:hover {
+  color: var(--brass-2, #E6C887);
+}
+
+.barq-validation-msg {
+  font-size: 11px;
+  color: var(--error, #FF5D73);
+  margin-block-start: 3px;
+  line-height: 1.35;
+}
+
+/* Custom dropdown trigger (no native <select> popup) */
+.barq-custom-select {
+  inline-size: 100%;
+  block-size: 32px;
+  padding-inline: 10px;
+  border-radius: var(--radius-sm, 6px);
+  border: 1px solid var(--line-2, rgba(233, 228, 216, 0.18));
+  background-color: var(--sky-0, #070A12);
+  color: var(--ink, #E9E4D8);
+  font-family: var(--font-mono, monospace);
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  text-align: start;
+}
+
+.barq-custom-select:hover {
+  border-color: var(--line-brass, rgba(200, 161, 90, 0.34));
+}
+
+.barq-custom-select:focus-visible {
+  border-color: var(--brass, #C8A15A);
+}
+
+/* Telemetry table */
+.barq-pin-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.barq-pin-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: var(--radius-sm, 6px);
+  border: 1px solid var(--line, rgba(233, 228, 216, 0.10));
+  background-color: var(--sky-0, #070A12);
+  font-size: 12px;
+}
+
+.barq-vdot {
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 50%;
+  background-color: var(--v-zero, #2B3A67);
+  flex-shrink: 0;
+}
+
+.barq-pin-meta {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.barq-pin-name {
+  font-size: 11.5px;
+  color: var(--ink, #E9E4D8);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.barq-pin-net {
+  font-family: var(--font-mono, monospace);
+  font-size: 10.5px;
+  color: var(--ink-3, #6E6B64);
+  direction: ltr;
+  text-align: start;
+}
+
+.barq-pin-vals {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-family: var(--font-mono, monospace);
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+  direction: ltr;
+  line-height: 1.3;
+}
+
+.barq-insp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.barq-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.barq-stat-card {
+  padding: 8px 6px;
+  border-radius: var(--radius-sm, 6px);
+  border: 1px solid var(--line, rgba(233, 228, 216, 0.10));
+  background-color: var(--sky-0, #070A12);
+  text-align: center;
+}
+
+.barq-stat-num {
+  font-family: var(--font-mono, monospace);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--brass-2, #E6C887);
+  font-variant-numeric: tabular-nums;
+}
+
+.barq-stat-lbl {
+  font-size: 10.5px;
+  color: var(--ink-2, #A9A69C);
+  margin-block-start: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .barq-part-tile,
+  .barq-toolbtn,
+  .barq-live-tip {
+    transition: none;
+  }
+}

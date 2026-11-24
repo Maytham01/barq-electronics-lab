@@ -661,9 +661,13 @@ export function buildNetGraphs(wires = [], pins = [], options = {}) {
 export function solveNetCurrents(compiled, pinCurrents) {
   const { netGraphs, edgeCurrents, _scratch } = compiled;
   edgeCurrents.fill(0);
-  const readI = typeof pinCurrents === 'function'
+  const readRaw = typeof pinCurrents === 'function'
     ? pinCurrents
-    : (k) => (pinCurrents && Number.isFinite(pinCurrents[k]) ? pinCurrents[k] : 0);
+    : (k) => (pinCurrents && k in pinCurrents ? pinCurrents[k] : 0);
+  const readI = (k) => {
+    const val = readRaw(k);
+    return Number.isFinite(val) ? val : 0;
+  };
 
   const { b, flow, phi, rhs, sol } = _scratch;
   const junctions = [];
@@ -675,15 +679,19 @@ export function solveNetCurrents(compiled, pinCurrents) {
     if (nV === 0) continue;
 
     // Injection INTO wire graph at vertex v = - sum(pinI into pins at v)
+    // Addendum A1: GND and LABEL pins get NaN = free terminal absorbing net imbalance.
+    const freeTermVerts = new Uint8Array(nV);
     for (let vi = 0; vi < nV; vi++) {
       let inj = 0;
       const mPins = verts[vi].monitoredPins;
       for (let pi = 0; pi < mPins.length; pi++) {
-        inj -= readI(mPins[pi].key);
+        const raw = readRaw(mPins[pi].key);
+        if (!Number.isFinite(raw)) freeTermVerts[vi] = 1;
+        else inj -= raw;
       }
-      // Also support test doubles where portal pins are explicitly given non-zero current
       const pPins = verts[vi].portalPins;
       for (let pi = 0; pi < pPins.length; pi++) {
+        freeTermVerts[vi] = 1;
         inj -= readI(pPins[pi].key);
       }
       b[vi] = inj;
@@ -693,15 +701,22 @@ export function solveNetCurrents(compiled, pinCurrents) {
       const comp = ng.components[ci];
       if (comp.edges.length === 0) continue;
 
-      // Balance residual KCL deficit across portal pins first (GND / LABEL),
+      // Collect free terminals (portal pins or NaN pinI) inside this component
+      const freeList = [];
+      for (let k = 0; k < comp.verts.length; k++) {
+        const vi = comp.verts[k];
+        if (freeTermVerts[vi]) freeList.push(vi);
+      }
+
+      // Balance residual KCL deficit across free terminals first (GND / LABEL),
       // else across monitored pins (tiny Float32 rounding drift), else all vertices.
       let sumB = 0;
       for (let k = 0; k < comp.verts.length; k++) {
         sumB += b[comp.verts[k]];
       }
       if (Math.abs(sumB) > 1e-13) {
-        const targets = comp.portalVerts.length > 0
-          ? comp.portalVerts
+        const targets = freeList.length > 0
+          ? freeList
           : (comp.monitoredVerts.length > 0 ? comp.monitoredVerts : comp.verts);
         const corr = sumB / targets.length;
         for (let k = 0; k < targets.length; k++) {

@@ -1,0 +1,1078 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BARQ Flow — Harness · مرصد الشحنة</title>
+<style>
+  @font-face {
+    font-family: 'IBM Plex Sans Arabic';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('../vendor/fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2') format('woff2');
+  }
+  @font-face {
+    font-family: 'IBM Plex Sans Arabic';
+    font-style: normal;
+    font-weight: 600;
+    font-display: swap;
+    src: url('../vendor/fonts/ibm-plex-sans-arabic-arabic-600-normal.woff2') format('woff2');
+  }
+  @font-face {
+    font-family: 'IBM Plex Sans Arabic';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('../vendor/fonts/ibm-plex-sans-arabic-latin-400-normal.woff2') format('woff2');
+  }
+  @font-face {
+    font-family: 'IBM Plex Sans Arabic';
+    font-style: normal;
+    font-weight: 600;
+    font-display: swap;
+    src: url('../vendor/fonts/ibm-plex-sans-arabic-latin-600-normal.woff2') format('woff2');
+  }
+  @font-face {
+    font-family: 'JetBrains Mono';
+    font-style: normal;
+    font-weight: 300 700;
+    font-display: swap;
+    src: url('../vendor/fonts/jetbrains-mono-latin-wght-normal.woff2') format('woff2');
+  }
+
+  :root {
+    --sky-0: #070A12;
+    --sky-1: #0C1120;
+    --sky-2: #141B2E;
+    --ink: #E9E4D8;
+    --ink-2: #A9A69C;
+    --brass: #C8A15A;
+    --brass-2: #E6C887;
+    --line: rgba(233, 228, 216, 0.12);
+    --panel-border: rgba(200, 161, 90, 0.24);
+    --err: #FF5D73;
+    --ok: #57D9A3;
+  }
+
+  html[data-theme="day"] {
+    --sky-0: #F4EFE4;
+    --sky-1: #EDE6D6;
+    --sky-2: #E3DAC6;
+    --ink: #1B1A17;
+    --ink-2: #5B574D;
+    --brass: #8A6424;
+    --brass-2: #A67B30;
+    --line: rgba(27, 26, 23, 0.13);
+    --panel-border: rgba(138, 100, 36, 0.28);
+    --err: #D92B48;
+    --ok: #188C61;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--sky-0);
+    color: var(--ink);
+    font-family: 'IBM Plex Sans Arabic', system-ui, sans-serif;
+    transition: background-color 600ms ease, color 600ms ease;
+  }
+
+  .app {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+  }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 16px;
+    background: var(--sky-1);
+    border-bottom: 1px solid var(--panel-border);
+    z-index: 10;
+    flex-wrap: wrap;
+    transition: background-color 600ms ease, border-color 600ms ease;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    font-size: 14px;
+  }
+  .brand .ar {
+    color: var(--brass-2);
+    letter-spacing: 0;
+    font-size: 16px;
+  }
+  .brand .sub {
+    color: var(--ink-2);
+    font-weight: 400;
+    font-size: 12px;
+  }
+
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  button, select {
+    background: var(--sky-2);
+    color: var(--ink);
+    border: 1px solid var(--panel-border);
+    border-radius: 8px;
+    padding: 5px 10px;
+    font-family: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    transition: border-color 140ms ease, background-color 140ms ease;
+  }
+  button:hover, select:hover { border-color: var(--brass); }
+  button[aria-pressed="true"] {
+    border-color: var(--brass-2);
+    background: rgba(200, 161, 90, 0.16);
+  }
+
+  #barq-stage {
+    position: relative;
+    flex: 1;
+    width: 100%;
+    overflow: hidden;
+    background: var(--sky-0);
+    direction: ltr; /* Circuit sky never mirrors in RTL (DESIGN.md §2) */
+    transition: background-color 600ms ease;
+    cursor: grab;
+  }
+  #barq-stage:active { cursor: grabbing; }
+
+  #barq-ink, #barq-flow {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  #barq-flow {
+    pointer-events: none;
+  }
+
+  .hud {
+    position: absolute;
+    bottom: 16px;
+    inset-inline-start: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    pointer-events: none;
+    z-index: 5;
+    max-width: 340px;
+  }
+
+  .card {
+    background: color-mix(in srgb, var(--sky-1) 86%, transparent);
+    border: 1px solid var(--panel-border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    pointer-events: auto;
+  }
+
+  .legend-title {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--ink-2);
+    margin-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .legend-bar {
+    height: 8px;
+    border-radius: 4px;
+    width: 240px;
+    border: 1px solid var(--line);
+  }
+
+  .legend-stops {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 5px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-2);
+    direction: ltr;
+  }
+
+  .telemetry {
+    position: absolute;
+    bottom: 16px;
+    inset-inline-end: 16px;
+    z-index: 5;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-2);
+    direction: ltr;
+    text-align: left;
+    min-width: 220px;
+  }
+
+  .telemetry-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 14px;
+    line-height: 1.55;
+  }
+  .telemetry-val { color: var(--ink); font-weight: 500; }
+
+  .fault-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 6px;
+    font-size: 12px;
+  }
+  .fault-item {
+    color: var(--err);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .fault-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--err);
+    flex-shrink: 0;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <span class="ar">بَرْق</span>
+      <span>BARQ FLOW</span>
+      <span class="sub" id="ui-sub">Observatory of Charge</span>
+    </div>
+    <div class="controls">
+      <select id="ctrl-mode" aria-label="Mode">
+        <option value="demo">Demo Circuit</option>
+        <option value="stress">300 Wires + 2000 Comets</option>
+        <option value="real">Real Runtime</option>
+      </select>
+      <button id="ctrl-play" aria-pressed="true">Running</button>
+      <button id="ctrl-idle" aria-pressed="false">Idle Sky</button>
+      <button id="ctrl-faults" aria-pressed="false">Over-rating Faults</button>
+      <button id="ctrl-spark">Snap Switch</button>
+      <button id="ctrl-motion" aria-pressed="false">Reduced Motion</button>
+      <button id="ctrl-backend" aria-pressed="false">Canvas2D Fallback</button>
+      <button id="ctrl-theme">Day Chart</button>
+      <button id="ctrl-lang">العربية</button>
+      <button id="ctrl-fit">Reset View</button>
+    </div>
+  </header>
+
+  <main id="barq-stage">
+    <canvas id="barq-ink"></canvas>
+    <div id="barq-flow"></div>
+
+    <aside class="hud">
+      <div class="card">
+        <div class="legend-title">
+          <span id="legend-title">VOLTAGE LIGHT</span>
+          <span id="legend-backend" style="font-family:'JetBrains Mono',monospace;">WebGL2</span>
+        </div>
+        <div class="legend-bar" id="legend-bar"></div>
+        <div class="legend-stops" id="legend-stops"></div>
+        <div class="fault-list" id="fault-list"></div>
+      </div>
+    </aside>
+
+    <aside class="card telemetry" id="telemetry"></aside>
+  </main>
+</div>
+
+<script type="module">
+import { mount } from '../flow/index.js';
+import { flowText } from '../flow/strings.js';
+
+// ---- Minimal local bus & store matching CONTRACT §7 ----
+function createBus() {
+  const map = new Map();
+  return {
+    on(evt, fn) {
+      let set = map.get(evt);
+      if (!set) { set = new Set(); map.set(evt, set); }
+      set.add(fn);
+      return () => set.delete(fn);
+    },
+    once(evt, fn) {
+      const off = this.on(evt, (p) => { off(); fn(p); });
+      return off;
+    },
+    emit(evt, payload) {
+      const set = map.get(evt);
+      if (set) for (const fn of [...set]) fn(payload);
+    },
+  };
+}
+
+function createStore(initial) {
+  const state = { ...initial };
+  const subs = new Map();
+  return {
+    get: (k) => state[k],
+    set(k, v) {
+      state[k] = v;
+      const set = subs.get(k);
+      if (set) for (const fn of [...set]) fn(v);
+    },
+    sub(k, fn) {
+      let set = subs.get(k);
+      if (!set) { set = new Set(); subs.set(k, set); }
+      set.add(fn);
+      return () => set.delete(fn);
+    },
+  };
+}
+
+// ---- Query params for headless screenshots ----
+const qs = new URLSearchParams(location.search);
+const initTheme = qs.get('theme') === 'day' ? 'day' : 'night';
+const initLang = qs.get('lang') === 'ar' ? 'ar' : 'en';
+const initMode = qs.get('mode') || 'demo';
+const initFaults = qs.get('faults') === '1';
+const initReduced = qs.get('reduced') === '1';
+const initCanvas2D = qs.get('canvas2d') === '1';
+const initIdle = qs.get('idle') === '1';
+
+// ---- Build Showcase Synthetic Circuit ----
+function createDemoCircuit(withFaults = false, switchClosed = true) {
+  const parts = [
+    // Bipolar rail sources on the left
+    { id: 'V1', type: 'VDC', x: 6, y: 11, rot: 90, params: { V: 9 } },          // p=(6,9), n=(6,13)
+    { id: 'V2', type: 'VDC', x: 6, y: 18, rot: 90, params: { V: 5 } },          // p=(6,16), n=(6,20)
+    { id: 'G1', type: 'GND', x: 6, y: 15, rot: 0 },
+
+    // Switch feeding main upper +9V rail
+    { id: 'SW1', type: 'SW', x: 11, y: 5, rot: 0, params: { closed: switchClosed } }, // a=(9,5), b=(13,5)
+
+    // Resistor ember heater (hot when fault enabled!)
+    { id: 'R1', type: 'R', x: 20, y: 9, rot: 90, params: { R: withFaults ? 80 : 330, Pmax: 0.25 } }, // a=(20,7), b=(20,11)
+
+    // Green LED + series resistor
+    { id: 'R2', type: 'R', x: 28, y: 5, rot: 0, params: { R: 220, Pmax: 0.25 } },     // a=(26,5), b=(30,5)
+    { id: 'D1', type: 'LED', x: 35, y: 9, rot: 90, params: { color: 'green', Imax: 0.035 } }, // a=(35,7), k=(35,11)
+
+    // Blue LED branch (overdriven when faults=1)
+    { id: 'D2', type: 'LED', x: 42, y: 9, rot: 90, params: { color: 'blue', Imax: 0.03 } },   // a=(42,7), k=(42,11)
+
+    // Lamp warmth branch
+    { id: 'X1', type: 'LAMP', x: 49, y: 9, rot: 90, params: { Pr: 1.0 } },            // a=(49,7), b=(49,11)
+
+    // Inductor with breathing magnetic rings
+    { id: 'L1', type: 'L', x: 24, y: 17, rot: 0, params: { L: 0.02 } },               // a=(22,17), b=(26,17)
+
+    // Capacitor with luminous plates + Electrolytic (reversed when faults=1)
+    { id: 'C1', type: 'C', x: 34, y: 17, rot: 90, params: { C: 10e-6 } },             // a=(34,15), b=(34,19)
+    { id: 'CP1', type: 'CPOL', x: 42, y: 17, rot: 90, params: { C: 47e-6, vmax: 16 } }, // p=(42,15), n=(42,19)
+
+    // Amber LED on negative-to-ground branch
+    { id: 'D3', type: 'LED', x: 14, y: 19, rot: 270, params: { color: 'amber', Imax: 0.035 } }, // a=(14,21), k=(14,17)
+
+    { id: 'G2', type: 'GND', x: 35, y: 14, rot: 0 },
+    { id: 'G3', type: 'GND', x: 14, y: 15, rot: 0 },
+  ];
+
+  const wires = [
+    // V1.p (6,9) up to (6,5) -> SW1.a (9,5)
+    { id: 'w1', points: [[6, 9], [6, 5], [9, 5]] },
+    // V1.n (6,13) to GND G1 (6,15), and V2.p (6,16) to G1 (6,15)
+    { id: 'w2', points: [[6, 13], [6, 15]] },
+    { id: 'w3', points: [[6, 16], [6, 15]] },
+
+    // Parallel diamond cycle after SW1.b (13,5) -> (20,5) -> T-junctions to R1, R2, D2, X1
+    { id: 'w4', points: [[13, 5], [16, 3], [20, 5]] },
+    { id: 'w5', points: [[13, 5], [16, 7], [20, 5]] },
+    { id: 'w6', points: [[20, 5], [26, 5]] },
+    { id: 'w7', points: [[20, 5], [20, 7]] }, // T-junction down to R1.a
+
+    // R2.b (30,5) -> (35,5) -> D1.a (35,7), plus feed to D2 and X1
+    { id: 'w8', points: [[30, 5], [35, 5], [35, 7]] },
+    { id: 'w9', points: [[20, 5], [20, 2], [42, 2], [42, 7]] },
+    { id: 'w10', points: [[42, 2], [49, 2], [49, 7]] },
+
+    // Return bus to GND G2 (35,14)
+    { id: 'w11', points: [[20, 11], [20, 13], [35, 13], [35, 11]] },
+    { id: 'w12', points: [[35, 13], [42, 13], [42, 11]] },
+    { id: 'w13', points: [[42, 13], [49, 13], [49, 11]] },
+    { id: 'w14', points: [[35, 13], [35, 14]] },
+
+    // Negative -5V rail from V2.n (6,20) -> (6,22) -> D3.a? No, V2.n is -5V so current flows OUT of G3 -> D3 -> V2.n
+    { id: 'w15', points: [[6, 20], [6, 22], [14, 22], [14, 21]] },
+    { id: 'w16', points: [[14, 17], [14, 15]] },
+
+    // LC / RC lower bridge fed from R1/L1: tap (20,7)->(18,7)->(18,17)->L1.a (22,17), L1.b (26,17)->C1.a(34,15) & CP1.p(42,15)
+    { id: 'w17', points: [[18, 7], [20, 7]] },
+    { id: 'w18', points: [[18, 7], [18, 17], [22, 17]] },
+    { id: 'w19', points: [[26, 17], [34, 17], [34, 15]] },
+    { id: 'w20', points: [[34, 17], [42, 17], [42, 15]] },
+    // C1.b (34,19) and CP1.n (42,19) to negative/ground return
+    { id: 'w21', points: [[34, 19], [34, 21], [42, 21], [42, 19]] },
+    { id: 'w22', points: [[34, 21], [14, 21]] }, // Connects C1.b & CP1.n to -5V rail when fault=1 or 0V!
+  ];
+
+  // Fix CP1 polarity in normal mode vs fault mode so normal mode has zero faults and fault mode triggers CP1 reverse!
+  if (!withFaults) {
+    // In normal mode tie C1.b & CP1.n to GND (35,14) instead of -5V, or keep CP1.p > CP1.n (+3.8V > 0V)
+    wires[wires.length - 1] = { id: 'w22', points: [[34, 21], [30, 21], [30, 13]] };
+  }
+
+  return { format: 'barq', version: 1, parts, wires };
+}
+
+function buildStressCircuit() {
+  const parts = [{ id: 'G0', type: 'GND', x: 4, y: 4, rot: 0 }];
+  const wires = [];
+  let wid = 1;
+  // 300 wires arranged as 15 rows x 20 columns with cyclic loops and part loads
+  const cols = 15;
+  const rows = 20;
+  for (let r = 0; r < rows; r++) {
+    const y = 3 + r * 3;
+    for (let c = 0; c < cols; c++) {
+      const x = 4 + c * 4;
+      if (c === 0) {
+        parts.push({ id: `VS${r}`, type: 'VDC', x: x - 2, y: y + 1, rot: 90, params: { V: 3 + (r % 5) * 1.5 } });
+        wires.push({ id: `w${wid++}`, points: [[x - 2, y - 1], [x - 2, y], [x, y]] });
+      }
+      wires.push({ id: `w${wid++}`, points: [[x, y], [x + 4, y]] });
+      if (r < rows - 1 && c % 3 === 1 && wires.length < 300) {
+        wires.push({ id: `w${wid++}`, points: [[x + 4, y], [x + 4, y + 3]] });
+      }
+    }
+    if (wires.length >= 300) break;
+  }
+  while (wires.length < 300) {
+    const idx = wires.length;
+    const x = 4 + (idx % 14) * 4;
+    const y = 3 + Math.floor(idx / 14) * 3;
+    wires.push({ id: `w${wid++}`, points: [[x, y], [x + 2, y], [x + 2, y + 1]] });
+  }
+  return { format: 'barq', version: 1, parts, wires: wires.slice(0, 300) };
+}
+
+// ---- Minimal fallback catalog & schematic ink renderer for dev harness ----
+const PIN_DEFS = {
+  GND: [{ id: 'g', x: 0, y: 0 }],
+  R: [{ id: 'a', x: -2, y: 0 }, { id: 'b', x: 2, y: 0 }],
+  C: [{ id: 'a', x: -2, y: 0 }, { id: 'b', x: 2, y: 0 }],
+  CPOL: [{ id: 'p', x: -2, y: 0 }, { id: 'n', x: 2, y: 0 }],
+  L: [{ id: 'a', x: -2, y: 0 }, { id: 'b', x: 2, y: 0 }],
+  VDC: [{ id: 'p', x: -2, y: 0 }, { id: 'n', x: 2, y: 0 }],
+  LED: [{ id: 'a', x: -2, y: 0 }, { id: 'k', x: 2, y: 0 }],
+  LAMP: [{ id: 'a', x: -2, y: 0 }, { id: 'b', x: 2, y: 0 }],
+  SW: [{ id: 'a', x: -2, y: 0 }, { id: 'b', x: 2, y: 0 }],
+};
+const devCatalog = {
+  part: (type) => (PIN_DEFS[type] ? { type, pins: PIN_DEFS[type] } : null),
+};
+
+// ---- Harness Controller ----
+const bus = createBus();
+const store = createStore({
+  view: { x: -2, y: -1, zoom: 1.25 },
+  theme: initTheme,
+  lang: initLang,
+  sim: { status: initIdle ? 'idle' : 'running', t: 0, speed: 1 },
+});
+const history = { doc: null };
+const app = { bus, store, history, catalog: devCatalog };
+
+const stage = document.getElementById('barq-stage');
+const inkCanvas = document.getElementById('barq-ink');
+const inkCtx = inkCanvas.getContext('2d');
+const flowEl = document.getElementById('barq-flow');
+
+let mode = initMode;
+let faultsOn = initFaults;
+let switchClosed = true;
+let isRunning = !initIdle;
+let isIdleMode = initIdle;
+let currentTheme = initTheme;
+let currentLang = initLang;
+
+function applyHtmlThemeAndLang() {
+  document.documentElement.dataset.theme = currentTheme;
+  document.documentElement.lang = currentLang;
+  document.documentElement.dir = currentLang === 'ar' ? 'rtl' : 'ltr';
+}
+applyHtmlThemeAndLang();
+
+const flowApi = mount(flowEl, app);
+app.flow = flowApi;
+if (initReduced) flowApi.setOptions({ reducedMotion: true });
+if (initCanvas2D) flowApi.setOptions({ forceCanvas2D: true });
+
+// ---- Draw #barq-ink (grid of stars + wire hairlines + engraved brass symbols) ----
+function drawInkLayer() {
+  const rect = stage.getBoundingClientRect();
+  const w = Math.max(1, rect.width);
+  const h = Math.max(1, rect.height);
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  if (inkCanvas.width !== Math.round(w * dpr) || inkCanvas.height !== Math.round(h * dpr)) {
+    inkCanvas.width = Math.round(w * dpr);
+    inkCanvas.height = Math.round(h * dpr);
+  }
+
+  const v = store.get('view');
+  const pxPerGrid = v.zoom * 20;
+  const isDay = currentTheme === 'day';
+  const brass = isDay ? '#8A6424' : '#C8A15A';
+  const ink2 = isDay ? '#5B574D' : '#A9A69C';
+  const starDot = isDay ? 'rgba(27,26,23,0.14)' : 'rgba(233,228,216,0.11)';
+  const wireInk = isDay ? 'rgba(27,26,23,0.22)' : 'rgba(233,228,216,0.14)';
+
+  inkCtx.save();
+  inkCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  inkCtx.clearRect(0, 0, w, h);
+
+  // Grid of stars (base unlit field)
+  const gx0 = Math.floor(v.x);
+  const gy0 = Math.floor(v.y);
+  const gx1 = Math.ceil(v.x + w / pxPerGrid);
+  const gy1 = Math.ceil(v.y + h / pxPerGrid);
+  if ((gx1 - gx0) * (gy1 - gy0) < 12000) {
+    inkCtx.fillStyle = starDot;
+    for (let gy = gy0; gy <= gy1; gy++) {
+      const sy = (gy - v.y) * pxPerGrid;
+      for (let gx = gx0; gx <= gx1; gx++) {
+        const sx = (gx - v.x) * pxPerGrid;
+        inkCtx.fillRect(sx - 0.5, sy - 0.5, 1.1, 1.1);
+      }
+    }
+  }
+
+  const doc = history.doc;
+  if (!doc) {
+    inkCtx.restore();
+    return;
+  }
+
+  // Ink wire hairlines
+  inkCtx.strokeStyle = wireInk;
+  inkCtx.lineWidth = 1.15;
+  inkCtx.beginPath();
+  for (const wire of doc.wires || []) {
+    const pts = wire.points || [];
+    if (pts.length < 2) continue;
+    inkCtx.moveTo((pts[0][0] - v.x) * pxPerGrid, (pts[0][1] - v.y) * pxPerGrid);
+    for (let i = 1; i < pts.length; i++) {
+      inkCtx.lineTo((pts[i][0] - v.x) * pxPerGrid, (pts[i][1] - v.y) * pxPerGrid);
+    }
+  }
+  inkCtx.stroke();
+
+  // Engraved brass IEC symbols (only in demo/small scenes for clarity)
+  if ((doc.parts || []).length <= 40) {
+    inkCtx.strokeStyle = brass;
+    inkCtx.fillStyle = ink2;
+    inkCtx.font = `500 ${Math.max(10, Math.round(11 * Math.sqrt(v.zoom)))}px "JetBrains Mono", monospace`;
+    inkCtx.textAlign = 'center';
+    inkCtx.textBaseline = 'middle';
+
+    for (const part of doc.parts || []) {
+      const sx = (part.x - v.x) * pxPerGrid;
+      const sy = (part.y - v.y) * pxPerGrid;
+      const rotRad = ((part.rot || 0) * Math.PI) / 180;
+      const u = pxPerGrid;
+
+      inkCtx.save();
+      inkCtx.translate(sx, sy);
+      inkCtx.rotate(rotRad);
+      inkCtx.lineWidth = 1.5;
+      inkCtx.strokeStyle = brass;
+
+      if (part.type === 'R') {
+        inkCtx.beginPath();
+        inkCtx.moveTo(-2 * u, 0); inkCtx.lineTo(-1.1 * u, 0);
+        inkCtx.moveTo(1.1 * u, 0); inkCtx.lineTo(2 * u, 0);
+        inkCtx.stroke();
+        inkCtx.strokeRect(-1.1 * u, -0.42 * u, 2.2 * u, 0.84 * u);
+      } else if (part.type === 'C' || part.type === 'CPOL') {
+        inkCtx.beginPath();
+        inkCtx.moveTo(-2 * u, 0); inkCtx.lineTo(-0.22 * u, 0);
+        inkCtx.moveTo(0.22 * u, 0); inkCtx.lineTo(2 * u, 0);
+        inkCtx.moveTo(-0.22 * u, -0.75 * u); inkCtx.lineTo(-0.22 * u, 0.75 * u);
+        inkCtx.moveTo(0.22 * u, -0.75 * u); inkCtx.lineTo(0.22 * u, 0.75 * u);
+        inkCtx.stroke();
+        if (part.type === 'CPOL') {
+          inkCtx.fillStyle = brass;
+          inkCtx.fillText('+', -0.7 * u, -0.75 * u);
+        }
+      } else if (part.type === 'L') {
+        inkCtx.beginPath();
+        inkCtx.moveTo(-2 * u, 0); inkCtx.lineTo(-1.2 * u, 0);
+        for (let k = 0; k < 4; k++) {
+          inkCtx.arc((-0.9 + k * 0.6) * u, 0, 0.3 * u, Math.PI, 0, false);
+        }
+        inkCtx.lineTo(2 * u, 0);
+        inkCtx.stroke();
+      } else if (part.type === 'VDC') {
+        inkCtx.beginPath();
+        inkCtx.moveTo(-2 * u, 0); inkCtx.lineTo(-0.35 * u, 0);
+        inkCtx.moveTo(0.35 * u, 0); inkCtx.lineTo(2 * u, 0);
+        inkCtx.moveTo(-0.35 * u, -0.95 * u); inkCtx.lineTo(-0.35 * u, 0.95 * u);
+        inkCtx.lineWidth = 2.4;
+        inkCtx.stroke();
+        inkCtx.beginPath();
+        inkCtx.lineWidth = 1.5;
+        inkCtx.moveTo(0.35 * u, -0.5 * u); inkCtx.lineTo(0.35 * u, 0.5 * u);
+        inkCtx.stroke();
+      } else if (part.type === 'LED') {
+        inkCtx.beginPath();
+        inkCtx.moveTo(-2 * u, 0); inkCtx.lineTo(-0.55 * u, 0);
+        inkCtx.moveTo(0.55 * u, 0); inkCtx.lineTo(2 * u, 0);
+        inkCtx.moveTo(-0.55 * u, -0.65 * u);
+        inkCtx.lineTo(0.55 * u, 0);
+        inkCtx.lineTo(-0.55 * u, 0.65 * u);
+        inkCtx.closePath();
+        inkCtx.moveTo(0.55 * u, -0.65 * u); inkCtx.lineTo(0.55 * u, 0.65 * u);
+        inkCtx.stroke();
+      } else if (part.type === 'LAMP') {
+        inkCtx.beginPath();
+        inkCtx.moveTo(-2 * u, 0); inkCtx.lineTo(-0.8 * u, 0);
+        inkCtx.moveTo(0.8 * u, 0); inkCtx.lineTo(2 * u, 0);
+        inkCtx.stroke();
+        inkCtx.beginPath();
+        inkCtx.arc(0, 0, 0.8 * u, 0, Math.PI * 2);
+        inkCtx.moveTo(-0.55 * u, -0.55 * u); inkCtx.lineTo(0.55 * u, 0.55 * u);
+        inkCtx.moveTo(-0.55 * u, 0.55 * u); inkCtx.lineTo(0.55 * u, -0.55 * u);
+        inkCtx.stroke();
+      } else if (part.type === 'SW') {
+        inkCtx.beginPath();
+        inkCtx.moveTo(-2 * u, 0); inkCtx.lineTo(-0.8 * u, 0);
+        inkCtx.moveTo(0.8 * u, 0); inkCtx.lineTo(2 * u, 0);
+        inkCtx.moveTo(-0.8 * u, 0);
+        if (part.params?.closed) inkCtx.lineTo(0.8 * u, 0);
+        else inkCtx.lineTo(0.65 * u, -0.75 * u);
+        inkCtx.stroke();
+      } else if (part.type === 'GND') {
+        inkCtx.beginPath();
+        inkCtx.moveTo(0, 0); inkCtx.lineTo(0, 0.55 * u);
+        inkCtx.moveTo(-0.75 * u, 0.55 * u); inkCtx.lineTo(0.75 * u, 0.55 * u);
+        inkCtx.moveTo(-0.48 * u, 0.88 * u); inkCtx.lineTo(0.48 * u, 0.88 * u);
+        inkCtx.moveTo(-0.22 * u, 1.2 * u); inkCtx.lineTo(0.22 * u, 1.2 * u);
+        inkCtx.stroke();
+      }
+      inkCtx.restore();
+
+      if (part.type !== 'GND') {
+        inkCtx.fillStyle = ink2;
+        const offY = (part.rot === 90 || part.rot === 270) ? 0 : -1.25 * u;
+        const offX = (part.rot === 90 || part.rot === 270) ? 1.55 * u : 0;
+        inkCtx.fillText(part.id, sx + offX, sy + offY);
+      }
+    }
+  }
+  inkCtx.restore();
+}
+
+// ---- Topology & Synthetic Frame Generators ----
+let activeTopo = null;
+let stressTopo = null;
+
+function buildSyntheticDemoTopology(doc) {
+  const nets = ['0', 'N_V1', 'N_SW', 'N_LED1', 'N_LC', 'N_NEG'];
+  const parts = doc.parts.map((p) => p.id);
+  const pins = [
+    ['V1', 'p'], ['V1', 'n'],
+    ['V2', 'p'], ['V2', 'n'],
+    ['SW1', 'a'], ['SW1', 'b'],
+    ['R1', 'a'], ['R1', 'b'],
+    ['R2', 'a'], ['R2', 'b'],
+    ['D1', 'a'], ['D1', 'k'],
+    ['D2', 'a'], ['D2', 'k'],
+    ['X1', 'a'], ['X1', 'b'],
+    ['L1', 'a'], ['L1', 'b'],
+    ['C1', 'a'], ['C1', 'b'],
+    ['CP1', 'p'], ['CP1', 'n'],
+    ['D3', 'a'], ['D3', 'k'],
+  ];
+  return { nets, parts, pins };
+}
+
+function buildStressTopology(doc) {
+  const nets = new Set(['0']);
+  const pins = [];
+  const parts = doc.parts.map((p) => p.id);
+  for (const p of doc.parts) {
+    if (p.type === 'VDC') {
+      pins.push([p.id, 'p'], [p.id, 'n']);
+      nets.add(`N_${p.id}`);
+    }
+  }
+  for (const w of doc.wires) nets.add(`NW_${w.id}`);
+  return { nets: Array.from(nets), parts, pins };
+}
+
+let simTime = 0;
+
+function emitDemoFrame(dt) {
+  simTime += dt;
+  const vSupply = switchClosed ? 9.0 : 0.0;
+  const wave = Math.sin(simTime * 2.2);
+  const iR1 = switchClosed ? (faultsOn ? 0.112 : 0.027) : 0;
+  const iD1 = switchClosed ? 0.022 : 0;
+  const iD2 = switchClosed ? (faultsOn ? 0.068 : 0.018) : 0;
+  const iX1 = switchClosed ? (0.045 + 0.025 * (0.5 + 0.5 * wave)) : 0;
+  const iL1 = switchClosed ? (0.015 + 0.012 * wave) : 0;
+  const iD3 = 0.014;
+  const iSW = iR1 + iD1 + iD2 + iX1 + iL1;
+
+  const vCap = switchClosed ? (3.6 + 1.8 * Math.sin(simTime * 1.4)) : 0;
+  const vNeg = -5.0;
+
+  // Map wire nets in our fallback connectivity cleanly:
+  // Let's compute exact connectivity once for the active doc so net IDs match 100%!
+  if (!activeTopo._netMap) return;
+  const nm = activeTopo._netMap;
+  const vArr = new Float32Array(activeTopo.nets.length);
+  const setNetV = (pinKey, val) => {
+    const net = nm.pinNet[pinKey];
+    const idx = activeTopo.nets.indexOf(net);
+    if (idx >= 0) vArr[idx] = val;
+  };
+  setNetV('V1.p', 9.0);
+  setNetV('SW1.b', vSupply);
+  setNetV('R2.b', switchClosed ? 2.4 : 0);
+  setNetV('L1.b', vCap);
+  setNetV('V2.n', vNeg);
+
+  const pinVals = {
+    'V1.p': -iSW,
+    'V1.n': iSW,
+    'SW1.a': iSW,
+    'SW1.b': -iSW,
+    'R1.a': iR1,
+    'R1.b': -iR1,
+    'R2.a': iD1,
+    'R2.b': -iD1,
+    'D1.a': iD1,
+    'D1.k': -iD1,
+    'D2.a': iD2,
+    'D2.k': -iD2,
+    'X1.a': iX1,
+    'X1.b': -iX1,
+    'L1.a': iL1,
+    'L1.b': -iL1,
+    'C1.a': iL1 * 0.5,
+    'C1.b': -iL1 * 0.5,
+    'CP1.p': iL1 * 0.5,
+    'CP1.n': -iL1 * 0.5,
+    'V2.p': -iD3,
+    'V2.n': iD3,
+    'D3.a': iD3,
+    'D3.k': -iD3,
+  };
+  const pinI = new Float32Array(activeTopo.pins.length);
+  for (let i = 0; i < activeTopo.pins.length; i++) {
+    pinI[i] = pinVals[`${activeTopo.pins[i][0]}.${activeTopo.pins[i][1]}`] ?? 0;
+  }
+
+  const pArr = new Float32Array(activeTopo.parts.length);
+  const setPartP = (id, val) => {
+    const idx = activeTopo.parts.indexOf(id);
+    if (idx >= 0) pArr[idx] = val;
+  };
+  setPartP('R1', iR1 * iR1 * (faultsOn ? 80 : 330));
+  setPartP('R2', iD1 * iD1 * 220);
+  setPartP('X1', switchClosed ? (0.45 + 0.5 * (0.5 + 0.5 * wave)) : 0);
+
+  const frame = {
+    t: simTime,
+    v: vArr,
+    pinI,
+    p: pArr,
+    dig: new Uint8Array(activeTopo.nets.length).fill(255),
+    display: {
+      D1: switchClosed ? 0.92 : 0,
+      D2: switchClosed ? (faultsOn ? 1.25 : 0.82) : 0,
+      D3: 0.78,
+      X1: switchClosed ? (0.52 + 0.45 * (0.5 + 0.5 * wave)) : 0,
+    },
+  };
+  bus.emit('sim:frame', frame);
+}
+
+// Compute real connectivity via solver module so our synthetic frame net names match 100%
+import { computeFallbackConnectivity } from '../flow/solver.js';
+
+function loadMode(newMode) {
+  mode = newMode;
+  if (mode === 'demo') {
+    const doc = createDemoCircuit(faultsOn, switchClosed);
+    const conn = computeFallbackConnectivity(doc, (t) => PIN_DEFS[t] || []);
+    const baseTopo = buildSyntheticDemoTopology(doc);
+    baseTopo.nets = Array.from(new Set(['0', ...Object.values(conn.pinNet), ...Object.values(conn.wireNet)]));
+    baseTopo._netMap = conn;
+    activeTopo = baseTopo;
+
+    history.doc = doc;
+    store.set('view', { x: -1.5, y: -0.5, zoom: 1.35 });
+    bus.emit('doc:loaded', { doc });
+    bus.emit('sim:topology', activeTopo);
+    if (!isIdleMode) emitDemoFrame(0);
+    drawInkLayer();
+  } else if (mode === 'stress') {
+    const doc = buildStressCircuit();
+    const conn = computeFallbackConnectivity(doc, (t) => PIN_DEFS[t] || []);
+    const nets = Array.from(new Set(['0', ...Object.values(conn.wireNet), ...Object.values(conn.pinNet)]));
+    const pins = [];
+    for (const p of doc.parts) {
+      if (p.type === 'VDC') pins.push([p.id, 'p'], [p.id, 'n']);
+    }
+    const topo = { nets, parts: doc.parts.map((p) => p.id), pins, _conn: conn };
+    stressTopo = topo;
+    history.doc = doc;
+    store.set('view', { x: 0, y: 0, zoom: 0.85 });
+    bus.emit('doc:loaded', { doc });
+    bus.emit('sim:topology', topo);
+
+    // Build pin currents & net voltages for 300-wire stress mode
+    const vArr = new Float32Array(nets.length);
+    for (let i = 0; i < nets.length; i++) {
+      vArr[i] = nets[i] === '0' ? 0 : (1.2 + ((i * 1.73) % 7.5));
+    }
+    const pinI = new Float32Array(pins.length);
+    for (let i = 0; i < pins.length; i++) {
+      pinI[i] = pins[i][1] === 'p' ? -0.06 : 0.06;
+    }
+    bus.emit('sim:frame', {
+      t: 0.1,
+      v: vArr,
+      pinI,
+      p: new Float32Array(doc.parts.length),
+      dig: new Uint8Array(nets.length).fill(255),
+      display: {},
+    });
+    drawInkLayer();
+  } else if (mode === 'real') {
+    tryRealRuntime();
+  }
+}
+
+async function tryRealRuntime() {
+  try {
+    const [{ catalog }, { compile }, { createSession }] = await Promise.all([
+      import('../catalog/catalog.js'),
+      import('../model/compile.js'),
+      import('../runtime/session.js'),
+    ]);
+    app.catalog = catalog;
+    app.model = { compile };
+    const doc = createDemoCircuit(faultsOn, switchClosed);
+    const session = createSession(app);
+    app.session = session;
+    history.doc = doc;
+    bus.emit('doc:loaded', { doc });
+    session.load(doc);
+    session.play();
+    drawInkLayer();
+  } catch (err) {
+    document.getElementById('ui-sub').textContent =
+      currentLang === 'ar'
+        ? 'الوضع الحقيقي بانتظار اكتمال الوحدات الأخرى — تم الإبقاء على المحاكاة التجريبية'
+        : 'Real runtime peers unavailable yet — staying on synthetic demo';
+    mode = 'demo';
+    document.getElementById('ctrl-mode').value = 'demo';
+    loadMode('demo');
+  }
+}
+
+// ---- Pan / Zoom interaction on #barq-stage ----
+let dragging = false;
+let dragStart = [0, 0];
+let viewStart = null;
+stage.addEventListener('pointerdown', (e) => {
+  dragging = true;
+  dragStart = [e.clientX, e.clientY];
+  viewStart = { ...store.get('view') };
+  stage.setPointerCapture(e.pointerId);
+});
+stage.addEventListener('pointermove', (e) => {
+  if (!dragging || !viewStart) return;
+  const pxPerGrid = viewStart.zoom * 20;
+  const dx = (e.clientX - dragStart[0]) / pxPerGrid;
+  const dy = (e.clientY - dragStart[1]) / pxPerGrid;
+  store.set('view', { ...viewStart, x: viewStart.x - dx, y: viewStart.y - dy });
+  drawInkLayer();
+});
+stage.addEventListener('pointerup', () => { dragging = false; });
+stage.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  const v = store.get('view');
+  const rect = stage.getBoundingClientRect();
+  const mx = e.clientX - rect.left;
+  const my = e.clientY - rect.top;
+  const wx = v.x + mx / (v.zoom * 20);
+  const wy = v.y + my / (v.zoom * 20);
+  const factor = e.deltaY < 0 ? 1.12 : 0.89;
+  const nz = Math.max(0.25, Math.min(6, v.zoom * factor));
+  store.set('view', { x: wx - mx / (nz * 20), y: wy - my / (nz * 20), zoom: nz });
+  drawInkLayer();
+}, { passive: false });
+
+// ---- HUD & Telemetry refresh ----
+function updateHud() {
+  const leg = flowApi.legend();
+  const st = flowApi.stats();
+  const faults = flowApi.faults();
+
+  document.getElementById('legend-title').textContent = flowText('legend.title', currentLang);
+  document.getElementById('legend-backend').textContent = st.backend.toUpperCase();
+
+  const bar = document.getElementById('legend-bar');
+  const stopsCss = leg.stops.map((s, idx) => `${s.color} ${(idx / Math.max(1, leg.stops.length - 1)) * 100}%`).join(', ');
+  bar.style.background = `linear-gradient(90deg, ${stopsCss})`;
+
+  const stopsEl = document.getElementById('legend-stops');
+  stopsEl.innerHTML = leg.stops.map((s) => `<span>${s.label}</span>`).join('');
+
+  const faultEl = document.getElementById('fault-list');
+  faultEl.innerHTML = faults.map((f) =>
+    `<div class="fault-item"><span class="fault-dot"></span><span>${f.partId}: ${f.msg[currentLang]}</span></div>`
+  ).join('');
+
+  document.getElementById('telemetry').innerHTML = `
+    <div class="telemetry-row"><span>backend</span><span class="telemetry-val">${st.backend}</span></div>
+    <div class="telemetry-row"><span>fps / frame</span><span class="telemetry-val">${st.fps} / ${st.frameTimeMs} ms</span></div>
+    <div class="telemetry-row"><span>wires / segs</span><span class="telemetry-val">${st.wires} / ${st.segments}</span></div>
+    <div class="telemetry-row"><span>comets / stars</span><span class="telemetry-val">${st.comets} / ${st.stars}</span></div>
+    <div class="telemetry-row"><span>effects / q</span><span class="telemetry-val">${st.effects} / ${st.quality}</span></div>
+    <div class="telemetry-row"><span>idle / reduced</span><span class="telemetry-val">${st.idle} / ${st.reducedMotion}</span></div>
+  `;
+}
+
+function updateButtons() {
+  document.getElementById('ctrl-play').setAttribute('aria-pressed', String(isRunning));
+  document.getElementById('ctrl-play').textContent = currentLang === 'ar' ? (isRunning ? 'يعمل' : 'متوقف مؤقتاً') : (isRunning ? 'Running' : 'Paused');
+  document.getElementById('ctrl-idle').setAttribute('aria-pressed', String(isIdleMode));
+  document.getElementById('ctrl-idle').textContent = currentLang === 'ar' ? 'سماء ساكنة' : 'Idle Sky';
+  document.getElementById('ctrl-faults').setAttribute('aria-pressed', String(faultsOn));
+  document.getElementById('ctrl-faults').textContent = currentLang === 'ar' ? 'أعطال التصنيف' : 'Over-rating Faults';
+  document.getElementById('ctrl-spark').textContent = currentLang === 'ar' ? 'تبديل المفتاح' : 'Snap Switch';
+  document.getElementById('ctrl-motion').textContent = currentLang === 'ar' ? 'حركة مخفّفة' : 'Reduced Motion';
+  document.getElementById('ctrl-backend').textContent = currentLang === 'ar' ? 'احتياطي Canvas2D' : 'Canvas2D Fallback';
+  document.getElementById('ctrl-theme').textContent = currentLang === 'ar'
+    ? (currentTheme === 'day' ? 'الليل' : 'النهار')
+    : (currentTheme === 'day' ? 'Night Chart' : 'Day Chart');
+  document.getElementById('ctrl-lang').textContent = currentLang === 'ar' ? 'EN' : 'العربية';
+  document.getElementById('ctrl-fit').textContent = currentLang === 'ar' ? 'إعادة الضبط' : 'Reset View';
+  document.getElementById('ui-sub').textContent = currentLang === 'ar'
+    ? 'مرصد الشحنة — طبقة التدفّق الحية'
+    : 'Observatory of Charge — Living Flow Layer';
+}
+
+document.getElementById('ctrl-mode').value = mode;
+document.getElementById('ctrl-mode').addEventListener('change', (e) => loadMode(e.target.value));
+document.getElementById('ctrl-play').addEventListener('click', () => {
+  isIdleMode = false;
+  isRunning = !isRunning;
+  store.set('sim', { status: isRunning ? 'running' : 'paused', t: simTime, speed: 1 });
+  updateButtons();
+});
+document.getElementById('ctrl-idle').addEventListener('click', () => {
+  isIdleMode = !isIdleMode;
+  isRunning = !isIdleMode;
+  store.set('sim', { status: isIdleMode ? 'idle' : 'running', t: simTime, speed: 1 });
+  if (!isIdleMode) loadMode(mode);
+  updateButtons();
+});
+document.getElementById('ctrl-faults').addEventListener('click', () => {
+  faultsOn = !faultsOn;
+  loadMode(mode);
+  updateButtons();
+});
+document.getElementById('ctrl-spark').addEventListener('click', () => {
+  switchClosed = !switchClosed;
+  if (mode === 'demo' && history.doc) {
+    const sw = history.doc.parts.find((p) => p.id === 'SW1');
+    if (sw) sw.params.closed = switchClosed;
+    bus.emit('doc:changed', { doc: history.doc, op: { op: 'set', id: 'SW1', path: 'params.closed', value: switchClosed } });
+    drawInkLayer();
+    emitDemoFrame(0);
+  }
+});
+document.getElementById('ctrl-motion').addEventListener('click', (e) => {
+  const next = e.target.getAttribute('aria-pressed') !== 'true';
+  e.target.setAttribute('aria-pressed', String(next));
+  flowApi.setOptions({ reducedMotion: next });
+});
+document.getElementById('ctrl-backend').addEventListener('click', (e) => {
+  const next = e.target.getAttribute('aria-pressed') !== 'true';
+  e.target.setAttribute('aria-pressed', String(next));
+  flowApi.setOptions({ forceCanvas2D: next });
+});
+document.getElementById('ctrl-theme').addEventListener('click', () => {
+  currentTheme = currentTheme === 'night' ? 'day' : 'night';
+  applyHtmlThemeAndLang();
+  store.set('theme', currentTheme);
+  drawInkLayer();
+  updateButtons();
+});
+document.getElementById('ctrl-lang').addEventListener('click', () => {
+  currentLang = currentLang === 'en' ? 'ar' : 'en';
+  applyHtmlThemeAndLang();
+  store.set('lang', currentLang);
+  updateButtons();
+  updateHud();
+});
+document.getElementById('ctrl-fit').addEventListener('click', () => {
+  store.set('view', mode === 'stress' ? { x: 0, y: 0, zoom: 0.85 } : { x: -1.5, y: -0.5, zoom: 1.35 });
+  drawInkLayer();
+});
+
+window.addEventListener('resize', drawInkLayer);
+
+// Main harness loop driving synthetic demo frames & HUD
+let lastTick = performance.now();
+function harnessTick(now) {
+  const dt = Math.min(0.05, (now - lastTick) / 1000);
+  lastTick = now;
+  if (mode === 'demo' && isRunning && !isIdleMode) {
+    emitDemoFrame(dt);
+  }
+  updateHud();
+  requestAnimationFrame(harnessTick);
+}
+
+loadMode(mode);
+updateButtons();
+updateHud();
+requestAnimationFrame(harnessTick);
+
+// Expose test hook for automated Edge verification
+window.__barqFlowTest = () => ({
+  stats: flowApi.stats(),
+  legend: flowApi.legend(),
+  faults: flowApi.faults(),
+  mode,
+  theme: currentTheme,
+  lang: currentLang,
+});
+</script>
+</body>
+</html>

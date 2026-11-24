@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" data-theme="night">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>BARQ Shell Harness (A01)</title>
+  <base href="../">
+  <link rel="stylesheet" href="./ui/theme.css">
+  <link rel="stylesheet" href="./ui/kit.css">
+  <link rel="stylesheet" href="./core/shell.css">
+  <style>
+    .stub-box {
+      padding: 12px;
+      font-size: 13px;
+      color: var(--ink-2);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .stub-tile {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--sky-0);
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .stub-tile:hover { border-color: var(--line-brass); }
+    .stub-stage-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .stub-lens {
+      position: absolute;
+      inset-block-start: 28px;
+      inset-inline-end: 28px;
+      inline-size: 156px;
+      block-size: 156px;
+      border-radius: 50%;
+      border: 1.5px solid var(--brass);
+      background: radial-gradient(circle, rgba(12,17,32,0.88), rgba(7,10,18,0.95));
+      display: grid;
+      place-items: center;
+      color: var(--ch-1);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      box-shadow: var(--shadow-float);
+    }
+    .stub-river {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding-inline: 16px;
+      font-size: 12px;
+      color: var(--ink-2);
+    }
+    .stub-river-band {
+      flex: 1;
+      height: 12px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--v-zero), var(--v-teal), var(--v-gold), var(--v-pos));
+      opacity: 0.78;
+    }
+  </style>
+</head>
+<body>
+  <div id="barq-app">
+    <header id="barq-topbar" role="banner"></header>
+
+    <div id="barq-workspace">
+      <aside id="barq-palette" aria-label="Parts Palette"></aside>
+
+      <main id="barq-stage" dir="ltr" aria-label="Schematic Stage">
+        <div id="barq-ink"></div>
+        <div id="barq-flow" aria-hidden="true"></div>
+        <div id="barq-lenses"></div>
+        <div id="barq-stage-standby" class="bq-stage-standby">
+          <div class="bq-empty">
+            <div class="bq-empty-title" id="barq-standby-title">Standby</div>
+            <div class="bq-empty-desc" id="barq-standby-desc"></div>
+            <button type="button" class="bq-btn bq-btn--outline bq-btn--sm" id="barq-standby-btn"></button>
+          </div>
+        </div>
+      </main>
+
+      <aside id="barq-inspector" aria-label="Inspector"></aside>
+    </div>
+
+    <section id="barq-deck" aria-label="Instrument Deck"></section>
+    <footer id="barq-river" aria-label="Time River"></footer>
+
+    <nav id="barq-mobile-bar" aria-label="Workspace Panels"></nav>
+    <aside id="barq-labs" class="bq-sheet bq-sheet--end" hidden aria-label="Labs"></aside>
+    <div id="barq-modal"></div>
+    <div id="barq-coach"></div>
+    <div id="barq-toasts" class="bq-toasts" aria-live="polite" aria-atomic="true"></div>
+    <div id="barq-module-notice" class="bq-module-notice" hidden role="status"></div>
+  </div>
+
+  <script type="module">
+    window.__BARQ_MANUAL_BOOT__ = true;
+    const { bootApp } = await import('./app.js');
+
+    const stubDoc = {
+      format: 'barq',
+      version: 1,
+      meta: {
+        title: { ar: 'مقسّم جهد RC (معاينة)', en: 'RC Voltage Divider (Stub)' },
+        created: new Date().toISOString(),
+        modified: new Date().toISOString(),
+      },
+      parts: [
+        { id: 'V1', type: 'VSIN', x: -8, y: 0, rot: 0, params: { VA: 5, f: 1000 } },
+        { id: 'R1', type: 'R', x: 0, y: -4, rot: 0, params: { R: 1000 } },
+        { id: 'C1', type: 'C', x: 6, y: 0, rot: 90, params: { C: 1e-6 } },
+        { id: 'GND1', type: 'GND', x: 0, y: 6, rot: 0, params: {} },
+      ],
+      wires: [
+        { id: 'w1', points: [[-8, -2], [-8, -4], [-2, -4]] },
+        { id: 'w2', points: [[2, -4], [6, -4], [6, -2]] },
+      ],
+      probes: [],
+      sim: { mode: 'realtime', speed: 1 },
+    };
+
+    // Stub module loaders so shell.html runs with ZERO 404s and tests every region
+    const stubLoaders = {
+      ui: async () => ({}),
+      catalog: async () => import('./catalog/catalog.js'),
+      doc: async () => import('./model/doc.js'),
+      history: async () => import('./model/history.js'),
+      connectivity: async () => import('./model/connectivity.js'),
+      compile: async () => ({}),
+      units: async () => import('./model/units.js'),
+      geometry: async () => ({}),
+      spice: async () => ({
+        importSpice(txt) {
+          return { ...stubDoc, meta: { ...stubDoc.meta, title: { ar: 'مستورد من SPICE', en: 'Imported SPICE' } } };
+        },
+      }),
+      share: async () => ({
+        encodeShare: (d) => btoa(unescape(encodeURIComponent(JSON.stringify(d)))),
+        decodeShare: (s) => JSON.parse(decodeURIComponent(escape(atob(s)))),
+      }),
+      session: async () => ({
+        createSession(app) {
+          let timer = null;
+          let t = 0;
+          return {
+            speed: 1,
+            load() {},
+            play() {
+              app.store.patch('sim', { status: 'running' });
+              app.bus.emit('sim:status', { status: 'running', t });
+              clearInterval(timer);
+              timer = setInterval(() => {
+                t += 0.001 * (app.session.speed || 1);
+                app.bus.emit('sim:frame', { t });
+              }, 50);
+            },
+            pause() {
+              clearInterval(timer);
+              app.store.patch('sim', { status: 'paused', t });
+              app.bus.emit('sim:status', { status: 'paused', t });
+            },
+            step() {
+              t += 0.001;
+              app.store.patch('sim', { status: 'paused', t });
+              app.bus.emit('sim:frame', { t });
+            },
+            reset() {
+              clearInterval(timer);
+              t = 0;
+              app.store.patch('sim', { status: 'idle', t: 0 });
+              app.bus.emit('sim:status', { status: 'idle', t: 0 });
+            },
+          };
+        },
+      }),
+      editor: async () => ({
+        mount(el, app) {
+          const canvas = document.createElement('canvas');
+          canvas.className = 'stub-stage-canvas';
+          el.appendChild(canvas);
+          const ctx = canvas.getContext('2d');
+
+          function draw() {
+            const rect = el.getBoundingClientRect();
+            canvas.width = Math.max(1, Math.floor(rect.width * devicePixelRatio));
+            canvas.height = Math.max(1, Math.floor(rect.height * devicePixelRatio));
+            ctx.scale(devicePixelRatio, devicePixelRatio);
+            const isDay = app.store.get('theme') === 'day';
+            ctx.fillStyle = isDay ? '#F4EFE4' : '#070A12';
+            ctx.fillRect(0, 0, rect.width, rect.height);
+
+            // Star dot grid
+            ctx.fillStyle = isDay ? 'rgba(27,26,23,0.14)' : 'rgba(233,228,216,0.12)';
+            for (let x = 20; x < rect.width; x += 20) {
+              for (let y = 20; y < rect.height; y += 20) {
+                ctx.fillRect(x, y, 1, 1);
+              }
+            }
+
+            // Engraved stub RC schematic centered on stage
+            const cx = rect.width / 2;
+            const cy = rect.height / 2;
+            ctx.strokeStyle = isDay ? '#8A6424' : '#C8A15A';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(cx - 120, cy + 40);
+            ctx.lineTo(cx - 120, cy - 60);
+            ctx.lineTo(cx - 40, cy - 60);
+            // Resistor zigzag
+            ctx.lineTo(cx - 30, cy - 70);
+            ctx.lineTo(cx - 15, cy - 50);
+            ctx.lineTo(cx, cy - 70);
+            ctx.lineTo(cx + 15, cy - 50);
+            ctx.lineTo(cx + 30, cy - 60);
+            ctx.lineTo(cx + 100, cy - 60);
+            ctx.lineTo(cx + 100, cy - 10);
+            ctx.stroke();
+            // Source circle
+            ctx.beginPath();
+            ctx.arc(cx - 120, cy, 20, 0, Math.PI * 2);
+            ctx.stroke();
+            // Capacitor plates
+            ctx.beginPath();
+            ctx.moveTo(cx + 84, cy - 10); ctx.lineTo(cx + 116, cy - 10);
+            ctx.moveTo(cx + 84, cy + 4); ctx.lineTo(cx + 116, cy + 4);
+            ctx.moveTo(cx + 100, cy + 4); ctx.lineTo(cx + 100, cy + 40);
+            ctx.lineTo(cx - 120, cy + 40);
+            ctx.stroke();
+
+            ctx.fillStyle = isDay ? '#5B574D' : '#A9A69C';
+            ctx.font = '12px "JetBrains Mono", monospace';
+            ctx.fillText('V1 5V   R1 1kΩ   C1 1µF', cx - 80, cy + 72);
+          }
+
+          window.addEventListener('resize', draw);
+          app.store.sub('theme', draw);
+          draw();
+
+          // Stub palette & inspector
+          const pal = document.getElementById('barq-palette');
+          const ins = document.getElementById('barq-inspector');
+          function renderSidePanels() {
+            const ar = app.i18n.lang === 'ar';
+            pal.innerHTML = `<div class="stub-box">
+              <div class="bq-label">${ar ? 'لوحة العناصر (تجريبي)' : 'Parts Palette (Stub)'}</div>
+              <button class="stub-tile" data-part="R"><span>${ar ? 'مقاومة' : 'Resistor'}</span><span class="bq-mono">R</span></button>
+              <button class="stub-tile" data-part="C"><span>${ar ? 'مكثّف' : 'Capacitor'}</span><span class="bq-mono">C</span></button>
+              <button class="stub-tile" data-part="L"><span>${ar ? 'ملف حثّي' : 'Inductor'}</span><span class="bq-mono">L</span></button>
+              <button class="stub-tile" data-part="LED"><span>${ar ? 'ثنائي مضيء' : 'LED'}</span><span class="bq-mono">D</span></button>
+            </div>`;
+            ins.innerHTML = `<div class="stub-box">
+              <div class="bq-label">${ar ? 'الخصائص (تجريبي)' : 'Inspector (Stub)'}</div>
+              <div class="bq-card">
+                <div style="font-weight:600;margin-bottom:6px">R1 — ${ar ? 'مقاومة' : 'Resistor'}</div>
+                <div class="bq-mono" style="color:var(--brass)">1.00 kΩ</div>
+                <div class="bq-muted" style="font-size:12px;margin-top:6px">P = 6.25 mW</div>
+              </div>
+            </div>`;
+          }
+          app.i18n.on(renderSidePanels);
+          renderSidePanels();
+
+          return { fit: draw };
+        },
+      }),
+      flow: async () => ({ mount() { return {}; } }),
+      instruments: async () => ({
+        mount(el) {
+          const lens = document.createElement('div');
+          lens.className = 'stub-lens';
+          lens.innerHTML = '<span>CH1 · 3.54 V</span>';
+          el.appendChild(lens);
+          return {};
+        },
+      }),
+      river: async () => ({
+        mount(el, app) {
+          function render() {
+            const ar = app.i18n.lang === 'ar';
+            el.innerHTML = `<div class="stub-river">
+              <span class="bq-label">${ar ? 'نهر الزمن' : 'Time River'}</span>
+              <div class="stub-river-band"></div>
+              <span class="bq-mono">0.00 ms</span>
+            </div>`;
+          }
+          app.i18n.on(render);
+          render();
+          return {};
+        },
+      }),
+      labs: async () => ({
+        mount(el, app) {
+          function render() {
+            const ar = app.i18n.lang === 'ar';
+            el.innerHTML = `<div class="bq-sheet-head">
+              <strong>${ar ? 'المختبر الموجّه' : 'Guided Lab (Stub)'}</strong>
+            </div>
+            <div class="bq-sheet-body">${ar ? 'محتوى التجربة الجامعية يظهر هنا.' : 'University lab steps render here.'}</div>`;
+          }
+          app.i18n.on(render);
+          render();
+          return {};
+        },
+      }),
+    };
+
+    const app = await bootApp({
+      moduleLoaders: stubLoaders,
+      skipServiceWorker: true,
+      skipAutoOnboarding: new URLSearchParams(location.search).get('onboarding') !== '1',
+    });
+
+    if (app.history.doc.parts.length === 0) {
+      app.loadDocument(stubDoc, { reason: 'stub', fit: true });
+    }
+
+    window.__barqTest = () => ({
+      lang: app.i18n.lang,
+      dir: app.i18n.dir,
+      theme: app.store.get('theme'),
+      symbols: app.store.get('symbols'),
+      modules: app.modules,
+      title: app.i18n.pick(app.history.doc?.meta?.title),
+    });
+  </script>
+</body>
+</html>

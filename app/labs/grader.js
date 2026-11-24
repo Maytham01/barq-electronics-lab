@@ -356,9 +356,29 @@ export function measureAC(acResult, net, refNet = null) {
     }
   }
 
-  const peakDb = db[maxIdx];
-  const fPeak = f[maxIdx];
+  let peakDb = db[maxIdx];
+  let fPeak = f[maxIdx];
   const fValley = f[minIdx];
+
+  // Quadratic peak refinement on log10(f) when interior maximum exists
+  if (maxIdx > 0 && maxIdx < f.length - 1) {
+    const y0 = db[maxIdx - 1];
+    const y1 = db[maxIdx];
+    const y2 = db[maxIdx + 1];
+    const denom = y0 - 2 * y1 + y2;
+    if (denom < -1e-12) {
+      const delta = 0.5 * (y0 - y2) / denom;
+      if (Math.abs(delta) <= 1) {
+        const lf1 = Math.log10(f[maxIdx]);
+        const stepLf = delta >= 0
+          ? Math.log10(f[maxIdx + 1]) - lf1
+          : lf1 - Math.log10(f[maxIdx - 1]);
+        fPeak = 10 ** (lf1 + delta * stepLf);
+        peakDb = y1 - 0.25 * (y0 - y2) * delta;
+        maxMag = 10 ** (peakDb / 20);
+      }
+    }
+  }
 
   // Find -3 dB frequencies around peak (supports lowpass, highpass, bandpass)
   const targetDb = peakDb - 3.0102999566;

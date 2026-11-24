@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="en" dir="ltr" data-theme="night">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>BARQ | بَرْق — Instruments Workbench (A08)</title>
+  <link rel="stylesheet" href="../ui/theme.css" />
+  <link rel="stylesheet" href="../ui/kit.css" />
+  <link rel="stylesheet" href="../instruments/instruments.css" />
+  <style>
+    html, body {
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background: var(--sky-0);
+      color: var(--ink);
+    }
+    .dev-shell {
+      display: grid;
+      grid-template-rows: 46px 1fr 290px;
+      height: 100vh;
+      width: 100vw;
+    }
+    .dev-topbar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 14px;
+      background: var(--sky-1);
+      border-bottom: 1px solid var(--line-brass);
+      z-index: 20;
+    }
+    .dev-brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+      color: var(--brass-2);
+      letter-spacing: 0.08em;
+      font-size: 13px;
+    }
+    .dev-sep {
+      width: 1px;
+      height: 20px;
+      background: var(--line);
+    }
+    .dev-spacer {
+      flex: 1;
+    }
+    .dev-stage {
+      position: relative;
+      overflow: hidden;
+      background: var(--sky-0);
+    }
+    #dev-sky-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+  </style>
+</head>
+<body>
+  <div class="dev-shell">
+    <header class="dev-topbar">
+      <div class="dev-brand">
+        <span>BARQ</span>
+        <span>بَرْق</span>
+        <span class="bq-label" id="hdr-sub">Instruments Dev</span>
+      </div>
+      <div class="dev-sep"></div>
+      <select id="sel-preset" class="bi-select" aria-label="Circuit Preset"></select>
+      <button id="btn-play" type="button" class="bi-btn bi-btn--brass">Pause</button>
+      <div class="dev-sep"></div>
+      <button id="btn-add-scope-lens" type="button" class="bi-btn">+ Scope Lens</button>
+      <button id="btn-add-dmm-lens" type="button" class="bi-btn">+ DMM Crescent</button>
+      <button id="btn-pin-first" type="button" class="bi-btn">Pin Lens</button>
+      <div class="dev-spacer"></div>
+      <button id="btn-lang" type="button" class="bi-btn">عربي</button>
+      <button id="btn-theme" type="button" class="bi-btn">Day Chart</button>
+    </header>
+
+    <main id="barq-stage" class="dev-stage">
+      <canvas id="dev-sky-canvas"></canvas>
+      <div id="barq-lenses"></div>
+    </main>
+
+    <footer id="barq-deck"></footer>
+  </div>
+
+  <script type="module">
+    import { createBus } from '../core/bus.js';
+    import { createStore } from '../core/store.js';
+    import { createHistory } from '../model/history.js';
+    import { connectivity } from '../model/connectivity.js';
+    import { catalog } from '../catalog/catalog.js';
+    import { createSynthSession, buildSynthDoc, SYNTH_PRESETS } from '../instruments/synth.js';
+    import { mount } from '../instruments/index.js';
+    import { getThemeTokens, syncCanvasSize } from '../instruments/render.js';
+
+    const params = new URLSearchParams(location.search);
+    const initTheme = params.get('theme') === 'day' ? 'day' : 'night';
+    const initLang = params.get('lang') === 'ar' ? 'ar' : 'en';
+    const initPreset = params.get('preset') || 'rc-filter';
+    const initDeck = params.get('deck') || 'scope';
+
+    document.documentElement.dataset.theme = initTheme;
+    document.documentElement.lang = initLang;
+    document.documentElement.dir = initLang === 'ar' ? 'rtl' : 'ltr';
+
+    const bus = createBus();
+    const store = createStore({
+      theme: initTheme,
+      lang: initLang,
+      view: { x: 2, y: 1, zoom: 1.25 },
+      tool: 'select',
+    });
+
+    const doc = buildSynthDoc(initPreset);
+    const history = createHistory(doc);
+    history.onChange((evt) => bus.emit('doc:changed', evt));
+
+    const session = createSynthSession(bus, initPreset);
+    session.load(history.doc);
+    session.play();
+
+    // Minimal mock editor matching CONTRACT §7 for hitTest, worldToScreen, screenToWorld, pinWorld
+    const nodeAnchors = {
+      VIN: [20, 6],
+      VOUT: [30, 6],
+      VCC: [11, 6],
+      VBAT: [14, 8],
+      N_CAP: [30, 8],
+      N_OUT: [26, 6],
+      N_RECT: [30, 6],
+      '0': [8, 14],
+    };
+
+    const editor = {
+      worldToScreen([wx, wy]) {
+        const v = store.get('view');
+        return [(wx - v.x) * v.zoom * 20, (wy - v.y) * v.zoom * 20];
+      },
+      screenToWorld([sx, sy]) {
+        const v = store.get('view');
+        return [sx / (v.zoom * 20) + v.x, sy / (v.zoom * 20) + v.y];
+      },
+      pinWorld(partId, pinId) {
+        const p = history.doc.parts.find((pt) => pt.id === partId);
+        if (!p) return null;
+        return [p.x, p.y];
+      },
+      wireGeometry() {
+        return [
+          { wireId: 'w1', net: 'VIN', points: [[18, 6], [24, 6]] },
+          { wireId: 'w2', net: 'VOUT', points: [[28, 6], [33, 6], [33, 10]] },
+          { wireId: 'w3', net: 'VCC', points: [[8, 6], [14, 6]] },
+        ];
+      },
+      hitTest(sx, sy) {
+        const [wx, wy] = editor.screenToWorld([sx, sy]);
+        for (const [net, [nx, ny]] of Object.entries(nodeAnchors)) {
+          if (Math.hypot(wx - nx, wy - ny) < 2.2) {
+            return { kind: 'wire', net, world: [nx, ny] };
+          }
+        }
+        for (const p of history.doc.parts) {
+          if (Math.hypot(wx - p.x, wy - p.y) < 2.0) {
+            return { kind: 'part', id: p.id, net: p.id === 'R1' ? 'VOUT' : 'VIN', world: [p.x, p.y] };
+          }
+        }
+        return { kind: 'empty', world: [wx, wy] };
+      },
+    };
+
+    const app = {
+      bus,
+      store,
+      history,
+      catalog,
+      model: { connectivity, catalog },
+      session,
+      editor,
+      lensesEl: document.getElementById('barq-lenses'),
+    };
+
+    const instruments = mount(document.getElementById('barq-deck'), app);
+    app.instruments = instruments;
+
+    // Populate UI controls
+    const presetSel = document.getElementById('sel-preset');
+    for (const p of SYNTH_PRESETS) {
+      const opt = document.createElement('option');
+      opt.value = p.id;
+      opt.textContent = p.name[initLang];
+      presetSel.appendChild(opt);
+    }
+    presetSel.value = initPreset;
+    presetSel.addEventListener('change', () => {
+      session.setPreset(presetSel.value);
+    });
+
+    const btnPlay = document.getElementById('btn-play');
+    let playing = true;
+    btnPlay.addEventListener('click', () => {
+      playing = !playing;
+      if (playing) session.play(); else session.pause();
+      btnPlay.textContent = playing ? 'Pause' : 'Play';
+    });
+
+    const btnLang = document.getElementById('btn-lang');
+    const btnTheme = document.getElementById('btn-theme');
+    btnLang.textContent = initLang === 'ar' ? 'EN' : 'عربي';
+    btnTheme.textContent = initTheme === 'day' ? 'Night Chart' : 'Day Chart';
+
+    btnLang.addEventListener('click', () => {
+      const next = store.get('lang') === 'ar' ? 'en' : 'ar';
+      store.set('lang', next);
+      document.documentElement.lang = next;
+      document.documentElement.dir = next === 'ar' ? 'rtl' : 'ltr';
+      btnLang.textContent = next === 'ar' ? 'EN' : 'عربي';
+      for (let i = 0; i < SYNTH_PRESETS.length; i++) {
+        presetSel.options[i].textContent = SYNTH_PRESETS[i].name[next];
+      }
+      bus.emit('lang:changed', { lang: next });
+    });
+
+    btnTheme.addEventListener('click', () => {
+      const next = store.get('theme') === 'night' ? 'day' : 'night';
+      store.set('theme', next);
+      document.documentElement.dataset.theme = next;
+      btnTheme.textContent = next === 'day' ? 'Night Chart' : 'Day Chart';
+      bus.emit('theme:changed', { theme: next });
+      drawSkyChart();
+    });
+
+    // Draw a subtle engraved Observatory Sky Chart schematic in the background
+    const skyCanvas = document.getElementById('dev-sky-canvas');
+    function drawSkyChart() {
+      const rect = skyCanvas.parentElement.getBoundingClientRect();
+      const { w, h, ctx } = syncCanvasSize(skyCanvas, rect.width, rect.height);
+      if (!ctx) return;
+      const tokens = getThemeTokens();
+      ctx.fillStyle = tokens.sky0;
+      ctx.fillRect(0, 0, w, h);
+
+      const view = store.get('view');
+      const step = 20 * view.zoom;
+      const ox = ((-view.x * step) % step + step) % step;
+      const oy = ((-view.y * step) % step + step) % step;
+      ctx.fillStyle = tokens.line2;
+      for (let x = ox; x < w; x += step) {
+        for (let y = oy; y < h; y += step) {
+          ctx.fillRect(x, y, 1.2, 1.2);
+        }
+      }
+
+      // Draw schematic wires & engraved brass boxes
+      ctx.strokeStyle = tokens.ch1;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      const p1 = editor.worldToScreen([16, 6]);
+      const p2 = editor.worldToScreen([24, 6]);
+      ctx.moveTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]);
+      ctx.stroke();
+
+      ctx.strokeStyle = tokens.ch2;
+      ctx.beginPath();
+      const p3 = editor.worldToScreen([28, 6]);
+      const p4 = editor.worldToScreen([34, 6]);
+      const p5 = editor.worldToScreen([34, 12]);
+      ctx.moveTo(p3[0], p3[1]); ctx.lineTo(p4[0], p4[1]); ctx.lineTo(p5[0], p5[1]);
+      ctx.stroke();
+
+      // Engraved brass part outlines
+      ctx.strokeStyle = tokens.brass;
+      ctx.lineWidth = 1.6;
+      ctx.font = '11px "JetBrains Mono", monospace';
+      for (const p of history.doc.parts) {
+        const [sx, sy] = editor.worldToScreen([p.x, p.y]);
+        ctx.strokeRect(sx - 22, sy - 12, 44, 24);
+        ctx.fillStyle = tokens.ink;
+        ctx.fillText(p.id, sx - 16, sy + 4);
+      }
+
+      // Node labels
+      ctx.fillStyle = tokens.brass2;
+      for (const [net, pt] of Object.entries(nodeAnchors)) {
+        const [sx, sy] = editor.worldToScreen(pt);
+        ctx.beginPath(); ctx.arc(sx, sy, 3.2, 0, Math.PI * 2); ctx.fill();
+        ctx.fillText(net, sx + 6, sy - 6);
+      }
+    }
+
+    // Panning on background sky chart verifies lenses track pan/zoom
+    skyCanvas.addEventListener('pointerdown', (e) => {
+      const sx = e.clientX;
+      const sy = e.clientY;
+      const v0 = { ...store.get('view') };
+      const onMove = (ev) => {
+        const dx = (ev.clientX - sx) / (v0.zoom * 20);
+        const dy = (ev.clientY - sy) / (v0.zoom * 20);
+        const nextV = { ...v0, x: v0.x - dx, y: v0.y - dy };
+        store.set('view', nextV);
+        bus.emit('view:changed', nextV);
+        drawSkyChart();
+      };
+      const onUp = () => {
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+      };
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+    });
+
+    skyCanvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const v = { ...store.get('view') };
+      const factor = e.deltaY < 0 ? 1.1 : 0.9;
+      v.zoom = Math.max(0.4, Math.min(3.5, v.zoom * factor));
+      store.set('view', v);
+      bus.emit('view:changed', v);
+      drawSkyChart();
+    }, { passive: false });
+
+    // Open initial signature lenses + deck instrument
+    const scopeLensId = instruments.open('scope', { net: 'VIN', world: [20, 6] }, { mode: 'lens', ui: { lensDx: -115, lensDy: 78, vdiv0: 2, timePerDiv: 200e-6 } });
+    const dmmLensId = instruments.open('dmm', { net: 'VOUT', part: 'R1', world: [26, 6] }, { mode: 'lens', ui: { lensDx: 45, lensDy: 76, mode: 'vac' } });
+    const deckId = instruments.open(initDeck, initDeck === 'bode' ? { net: 'VOUT', netB: 'VIN' } : { net: 'VIN', netB: 'VOUT' }, { mode: 'deck' });
+
+    document.getElementById('btn-add-scope-lens').addEventListener('click', () => {
+      instruments.open('scope', { net: 'VOUT', world: [30, 6] }, { mode: 'lens', ui: { lensDx: 105, lensDy: 75 } });
+    });
+    document.getElementById('btn-add-dmm-lens').addEventListener('click', () => {
+      instruments.open('dmm', { net: 'VCC', world: [11, 6] }, { mode: 'lens', ui: { lensDx: -80, lensDy: 85 } });
+    });
+    document.getElementById('btn-pin-first').addEventListener('click', () => {
+      instruments.pin(scopeLensId);
+    });
+
+    // Pre-seed a few frames synchronously so first render is populated immediately
+    for (let i = 0; i < 40; i++) session.step(1 / 60);
+    window.addEventListener('resize', drawSkyChart);
+    drawSkyChart();
+
+    window.__barqTest = () => ({
+      list: instruments.list(),
+      scopeMeas: instruments.measure(scopeLensId),
+      dmmMeas: instruments.measure(dmmLensId),
+      deckMeas: instruments.measure(deckId),
+      probesInDoc: history.doc.probes.length,
+    });
+  </script>
+</body>
+</html>

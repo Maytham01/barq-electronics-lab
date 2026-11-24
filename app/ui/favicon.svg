@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
+  <title>BARQ</title>
+  <rect width="64" height="64" rx="14" fill="#070A12"/>
+  <rect x="1.25" y="1.25" width="61.5" height="61.5" rx="12.75" stroke="#C8A15A" stroke-opacity="0.35" stroke-width="1.5"/>
+  <path d="M47.28 16.17 A22 22 0 0 1 27.43 53.52" stroke="#C8A15A" stroke-width="4.2" stroke-linecap="round"/>
+  <path d="M16.72 47.83 A22 22 0 0 1 36.57 10.48" stroke="#C8A15A" stroke-width="4.2" stroke-linecap="round"/>
+  <path d="M32 6.8V10.6M32 53.4V57.2M6.8 32H10.6M53.4 32H57.2" stroke="#C8A15A" stroke-width="2" stroke-linecap="round"/>
+  <path fill="#FFF6E0" fill-rule="evenodd"
+        d="M44.5 7.5 L21.8 30 L31.2 30 L19.5 56.5 L42.2 34 L32.8 34 Z
+           M32 30.2 A1.8 1.8 0 1 0 32 33.8 A1.8 1.8 0 1 0 32 30.2 Z"/>
+</svg>

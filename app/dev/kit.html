@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="en" dir="ltr" data-theme="night">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BARQ UI Kit — Living Style Guide</title>
+  <link rel="icon" type="image/svg+xml" href="../ui/favicon.svg">
+  <link rel="stylesheet" href="../ui/theme.css">
+  <link rel="stylesheet" href="../ui/kit.css">
+  <style>
+    .kit-shell {
+      max-inline-size: 1280px;
+      margin-inline: auto;
+      padding: var(--space-6);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-8);
+    }
+    .kit-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-4);
+      padding-block-end: var(--space-4);
+      border-block-end: 1px solid var(--line);
+    }
+    .kit-brand {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+    }
+    .kit-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-3);
+    }
+    .kit-section {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-4);
+    }
+    .kit-section-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--space-3);
+      border-block-end: 1px solid var(--line);
+      padding-block-end: var(--space-2);
+    }
+    .kit-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: var(--space-4);
+    }
+    .kit-swatches {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+      gap: var(--space-3);
+    }
+    .kit-swatch {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      overflow: hidden;
+      background: var(--sky-1);
+    }
+    .kit-swatch-chip {
+      block-size: 46px;
+      border-block-end: 1px solid var(--line);
+    }
+    .kit-swatch-meta {
+      padding: var(--space-2);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: var(--text-xs);
+    }
+    .kit-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-3);
+    }
+    .kit-icons {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(106px, 1fr));
+      gap: var(--space-2);
+    }
+    .kit-icon-tile {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: var(--space-3) var(--space-2);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      background: var(--sky-1);
+      color: var(--ink);
+      font-size: 11px;
+    }
+    .kit-icon-tile:hover {
+      border-color: var(--line-brass);
+      color: var(--brass-2);
+    }
+    .kit-logo-stage {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-6);
+    }
+    .kit-voltage-ramp {
+      block-size: 28px;
+      border-radius: var(--radius);
+      border: 1px solid var(--line);
+      background: linear-gradient(90deg, var(--v-neg) 0%, var(--v-zero) 30%, var(--v-teal) 55%, var(--v-gold) 78%, var(--v-pos) 100%);
+    }
+  </style>
+</head>
+<body>
+  <div class="kit-shell">
+    <header class="kit-header">
+      <div class="kit-brand">
+        <img src="../ui/logo.svg" alt="BARQ Mark" width="42" height="42">
+        <div>
+          <h1 style="font-size: var(--text-xl);" data-i18n="title">BARQ Design System &amp; UI Kit</h1>
+          <p class="bq-muted" style="font-size: var(--text-sm);" data-i18n="subtitle">
+            The Observatory of Charge · مرصد الشحنة — Living Tokens &amp; Components
+          </p>
+        </div>
+      </div>
+      <div class="kit-controls">
+        <div class="bq-seg" role="group" aria-label="Language">
+          <button type="button" class="bq-seg-btn" id="btn-lang-en" aria-pressed="true">EN · LTR</button>
+          <button type="button" class="bq-seg-btn" id="btn-lang-ar" aria-pressed="false">عربي · RTL</button>
+        </div>
+        <div class="bq-seg" role="group" aria-label="Theme">
+          <button type="button" class="bq-seg-btn" id="btn-theme-night" aria-pressed="true">Night</button>
+          <button type="button" class="bq-seg-btn" id="btn-theme-day" aria-pressed="false">Day</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- 1. Identity & Wordmarks -->
+    <section class="kit-section">
+      <div class="kit-section-head">
+        <h2 style="font-size: var(--text-lg);" data-i18n="secIdentity">1. Identity, Mark &amp; Geometric Wordmarks</h2>
+        <span class="bq-label">logo.svg · wordmark-ar.svg · wordmark-en.svg</span>
+      </div>
+      <div class="bq-panel" style="padding: var(--space-5);">
+        <div class="kit-logo-stage">
+          <div class="kit-row" style="gap: var(--space-4);">
+            <img src="../ui/logo.svg" width="16" height="16" alt="16px">
+            <img src="../ui/logo.svg" width="24" height="24" alt="24px">
+            <img src="../ui/logo.svg" width="40" height="40" alt="40px">
+            <img src="../ui/logo.svg" width="72" height="72" alt="72px">
+          </div>
+          <span class="bq-divider--v" style="block-size: 48px;"></span>
+          <div style="color: var(--brass-2); display: flex; align-items: center; gap: var(--space-5);">
+            <div id="inline-wordmark-ar"></div>
+            <div id="inline-wordmark-en"></div>
+          </div>
+          <span class="bq-divider--v" style="block-size: 48px;"></span>
+          <img src="../ui/favicon.svg" width="48" height="48" alt="Favicon">
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Tokens & Voltage Light -->
+    <section class="kit-section">
+      <div class="kit-section-head">
+        <h2 style="font-size: var(--text-lg);" data-i18n="secTokens">2. Two Skies &amp; Voltage Light Palette</h2>
+        <span class="bq-label">theme.css</span>
+      </div>
+      <div class="kit-swatches" id="swatch-grid"></div>
+      <div>
+        <div class="bq-label" style="margin-block-end: var(--space-2);" data-i18n="rampLabel">
+          Voltage Light Scale: −V Violet ← 0 V Cold Indigo → Teal → Gold → +V Ember
+        </div>
+        <div class="kit-voltage-ramp"></div>
+      </div>
+    </section>
+
+    <!-- 3. Typography -->
+    <section class="kit-section">
+      <div class="kit-section-head">
+        <h2 style="font-size: var(--text-lg);" data-i18n="secType">3. Typography &amp; Engineering Notation</h2>
+        <span class="bq-label">IBM Plex Sans Arabic · JetBrains Mono</span>
+      </div>
+      <div class="kit-grid">
+        <div class="bq-panel" style="padding: var(--space-4); display: flex; flex-direction: column; gap: var(--space-2);">
+          <div class="bq-label">Type Scale (12 / 13 / 15 / 18 / 24 / 34)</div>
+          <div style="font-size: var(--text-2xl); font-weight: 700;">56 / 34 · بَرْق BARQ</div>
+          <div style="font-size: var(--text-xl); font-weight: 600;">24 · مرصد الشحنة</div>
+          <div style="font-size: var(--text-lg); font-weight: 500;">18 · Differential Amplifier Stage</div>
+          <div style="font-size: var(--text-base);">15 · مقاومة كهربائية بقيمة <span class="bq-num">4.7 kΩ</span> وتيار <span class="bq-num">12.4 mA</span></div>
+          <div style="font-size: var(--text-sm); color: var(--ink-2);">13 · Secondary explanation and engineering metadata.</div>
+          <div class="bq-label">12 · SMALL CAPS ENGRAVED LABEL</div>
+        </div>
+        <div class="bq-panel" style="padding: var(--space-4); display: flex; flex-direction: column; gap: var(--space-2);">
+          <div class="bq-label">Tabular Engineering Readouts</div>
+          <div class="bq-mono bq-ltr" style="font-size: var(--text-xl); color: var(--ch-1);">V(out) = +3.314 V</div>
+          <div class="bq-mono bq-ltr" style="font-size: var(--text-lg); color: var(--ch-2);">I(R1)  = 704.2 µA</div>
+          <div class="bq-mono bq-ltr" style="font-size: var(--text-base); color: var(--ch-3);">f_c    = 15.92 kHz</div>
+          <div class="bq-mono bq-ltr" style="font-size: var(--text-base); color: var(--ch-4);">P(Q1)  = 418.0 mW</div>
+          <div class="bq-mono bq-ltr bq-muted" style="font-size: var(--text-xs);">R1 N001 N002 4.7k ; Newton iter 4</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Controls & Interactive Kit -->
+    <section class="kit-section">
+      <div class="kit-section-head">
+        <h2 style="font-size: var(--text-lg);" data-i18n="secControls">4. Interactive Controls &amp; Instruments</h2>
+        <span class="bq-label">kit.css · kit.js</span>
+      </div>
+      <div class="kit-grid">
+        <!-- Buttons & Badges -->
+        <div class="bq-panel" style="padding: var(--space-4); display: flex; flex-direction: column; gap: var(--space-3);">
+          <div class="bq-label">Buttons, Icon Buttons &amp; Segmented</div>
+          <div class="kit-row">
+            <button type="button" class="bq-btn bq-btn--primary" id="demo-play-btn">Run</button>
+            <button type="button" class="bq-btn">Secondary</button>
+            <button type="button" class="bq-btn bq-btn--outline">Outline</button>
+            <button type="button" class="bq-btn bq-btn--ghost">Ghost</button>
+            <button type="button" class="bq-btn bq-btn--danger">Reset</button>
+          </div>
+          <div class="kit-row" id="demo-icon-btns"></div>
+          <div class="kit-row">
+            <div class="bq-seg" id="demo-seg">
+              <button type="button" class="bq-seg-btn" aria-pressed="true">IEC</button>
+              <button type="button" class="bq-seg-btn" aria-pressed="false">ANSI</button>
+            </div>
+            <span class="bq-badge bq-badge--brass"><span class="bq-dot"></span>Running</span>
+            <span class="bq-badge bq-badge--ok">Converged</span>
+            <span class="bq-badge bq-badge--warn">Clipped</span>
+            <span class="bq-badge bq-badge--error">E_NO_GROUND</span>
+            <kbd class="bq-kbd">Mod+K</kbd>
+          </div>
+        </div>
+
+        <!-- Form Controls & Scrub Input -->
+        <div class="bq-panel" style="padding: var(--space-4); display: flex; flex-direction: column; gap: var(--space-3);">
+          <div class="bq-label">Engineering Inputs, Select, Toggle &amp; Slider</div>
+          <div class="bq-field">
+            <span class="bq-label" data-i18n="resistorLabel">Resistance R1 (drag suffix or type 4k7)</span>
+            <div id="demo-scrub-mount"></div>
+          </div>
+          <div class="bq-field">
+            <span class="bq-label" data-i18n="modelLabel">Op-Amp Model</span>
+            <select class="bq-select" aria-label="Op-Amp Model">
+              <option>TL072 — Dual JFET</option>
+              <option>LM741 — General Purpose</option>
+              <option>Ideal Rail-to-Rail</option>
+            </select>
+          </div>
+          <div class="kit-row" style="justify-content: space-between;">
+            <label class="bq-toggle">
+              <input type="checkbox" checked>
+              <span class="bq-toggle-track"></span>
+              <span data-i18n="flowLabel">Current Comets</span>
+            </label>
+            <div id="demo-knob-mount"></div>
+          </div>
+          <input type="range" class="bq-slider" min="0" max="100" value="62" aria-label="Gain">
+        </div>
+
+        <!-- Tabs, Overlays & Empty State -->
+        <div class="bq-panel" style="padding: var(--space-4); display: flex; flex-direction: column; gap: var(--space-3);">
+          <div class="bq-tabs" role="tablist">
+            <button type="button" class="bq-tab" role="tab" aria-selected="true">Parameters</button>
+            <button type="button" class="bq-tab" role="tab" aria-selected="false">Live Pins</button>
+            <button type="button" class="bq-tab" role="tab" aria-selected="false">Spice</button>
+          </div>
+          <div class="kit-row">
+            <button type="button" class="bq-btn" id="btn-toast">Toast</button>
+            <button type="button" class="bq-btn" id="btn-menu">Menu</button>
+            <button type="button" class="bq-btn" id="btn-modal">Modal</button>
+            <button type="button" class="bq-btn" id="btn-tip" data-tip="Probe lens · عدسة المجس">Hover Tip</button>
+          </div>
+          <div class="bq-empty" style="padding: var(--space-4);">
+            <div class="bq-empty-figure" id="empty-fig"></div>
+            <div class="bq-empty-title" data-i18n="emptyTitle">Nothing selected in the sky</div>
+            <div class="bq-empty-desc" data-i18n="emptyDesc">Drop a component or click a wire to inspect voltage and current.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Engraved Icon Sprite -->
+    <section class="kit-section">
+      <div class="kit-section-head">
+        <h2 style="font-size: var(--text-lg);" data-i18n="secIcons">5. Engraved Icon Set (24 px grid · 1.5 px stroke)</h2>
+        <span class="bq-label">icons.svg</span>
+      </div>
+      <div class="kit-icons" id="icon-grid"></div>
+    </section>
+  </div>
+
+  <script type="module">
+    import {
+      icon, setTheme, toast, openMenu, openModal, attachTooltip,
+      createKnob, createScrubInput
+    } from '../ui/kit.js';
+
+    const params = new URLSearchParams(location.search);
+    const root = document.documentElement;
+
+    const STRINGS = {
+      en: {
+        title: 'BARQ Design System & UI Kit',
+        subtitle: 'The Observatory of Charge · مرصد الشحنة — Living Tokens & Components',
+        secIdentity: '1. Identity, Mark & Geometric Wordmarks',
+        secTokens: '2. Two Skies & Voltage Light Palette',
+        rampLabel: 'Voltage Light Scale: −V Violet ← 0 V Cold Indigo → Teal → Gold → +V Ember',
+        secType: '3. Typography & Engineering Notation',
+        secControls: '4. Interactive Controls & Instruments',
+        secIcons: '5. Engraved Icon Set (24 px grid · 1.5 px stroke)',
+        resistorLabel: 'Resistance R1 (drag suffix Ω or type 4k7)',
+        modelLabel: 'Op-Amp Model',
+        flowLabel: 'Current Comets',
+        emptyTitle: 'Nothing selected in the sky',
+        emptyDesc: 'Drop a component or click a wire to inspect voltage and current.',
+      },
+      ar: {
+        title: 'نظام تصميم بَرْق ومجموعة الواجهة',
+        subtitle: 'مرصد الشحنة — المتغيّرات الحيّة والمكوّنات التفاعلية',
+        secIdentity: '١. الهوية والشعار والخط الهندسي',
+        secTokens: '٢. السماءان وألوان ضوء الجهد',
+        rampLabel: 'مقياس ضوء الجهد: سالب بنفسجي ← صفر نيلي → فيروزي → ذهبي → موجب جمر',
+        secType: '٣. الخطوط والكتابة الهندسية',
+        secControls: '٤. عناصر التحكّم وأدوات القياس',
+        secIcons: '٥. مجموعة الأيقونات المحفورة (شبكة ٢٤ بكسل · سماكة ١.٥)',
+        resistorLabel: 'المقاومة R1 (اسحب الوحدة Ω أو اكتب 4k7)',
+        modelLabel: 'طراز مضخّم العمليات',
+        flowLabel: 'مذنّبات التيار',
+        emptyTitle: 'لا يوجد عنصر محدّد في السماء',
+        emptyDesc: 'أضف عنصراً أو انقر على سلك لمعاينة الجهد والتيار.',
+      },
+    };
+
+    function applyLang(lang) {
+      const l = lang === 'ar' ? 'ar' : 'en';
+      root.lang = l;
+      root.dir = l === 'ar' ? 'rtl' : 'ltr';
+      document.getElementById('btn-lang-en').setAttribute('aria-pressed', String(l === 'en'));
+      document.getElementById('btn-lang-ar').setAttribute('aria-pressed', String(l === 'ar'));
+      for (const el of document.querySelectorAll('[data-i18n]')) {
+        const key = el.dataset.i18n;
+        if (STRINGS[l][key]) el.textContent = STRINGS[l][key];
+      }
+    }
+
+    function applyTheme(theme) {
+      const t = setTheme(theme);
+      document.getElementById('btn-theme-night').setAttribute('aria-pressed', String(t === 'night'));
+      document.getElementById('btn-theme-day').setAttribute('aria-pressed', String(t === 'day'));
+    }
+
+    document.getElementById('btn-lang-en').onclick = () => applyLang('en');
+    document.getElementById('btn-lang-ar').onclick = () => applyLang('ar');
+    document.getElementById('btn-theme-night').onclick = () => applyTheme('night');
+    document.getElementById('btn-theme-day').onclick = () => applyTheme('day');
+
+    // Load inline wordmark SVGs so currentColor adapts to theme cleanly
+    async function mountSvg(url, containerId, width, height) {
+      const res = await fetch(url);
+      const txt = await res.text();
+      const wrap = document.getElementById(containerId);
+      wrap.innerHTML = txt;
+      const svg = wrap.querySelector('svg');
+      if (svg) {
+        svg.setAttribute('width', String(width));
+        svg.setAttribute('height', String(height));
+      }
+    }
+    mountSvg('../ui/wordmark-ar.svg', 'inline-wordmark-ar', 120, 48);
+    mountSvg('../ui/wordmark-en.svg', 'inline-wordmark-en', 168, 32);
+
+    // Populate swatches
+    const TOKENS = [
+      ['--sky-0', 'Canvas'], ['--sky-1', 'Panel'], ['--sky-2', 'Raised'],
+      ['--ink', 'Primary Ink'], ['--ink-2', 'Secondary'], ['--brass', 'Brass'],
+      ['--brass-2', 'Brass 2'], ['--v-neg', '−V Violet'], ['--v-zero', '0 V Indigo'],
+      ['--v-teal', 'Teal'], ['--v-gold', 'Gold'], ['--v-pos', '+V Ember'],
+      ['--ok', 'OK'], ['--warn', 'Warn'], ['--error', 'Error'], ['--info', 'Info'],
+    ];
+    const swatchGrid = document.getElementById('swatch-grid');
+    for (const [token, desc] of TOKENS) {
+      const card = document.createElement('div');
+      card.className = 'kit-swatch';
+      card.innerHTML = `<div class="kit-swatch-chip" style="background: var(${token});"></div>
+        <div class="kit-swatch-meta"><span class="bq-mono">${token}</span><span class="bq-muted">${desc}</span></div>`;
+      swatchGrid.appendChild(card);
+    }
+
+    // Play button icon
+    const playBtn = document.getElementById('demo-play-btn');
+    playBtn.prepend(icon('play', { size: 'sm' }));
+
+    // Icon buttons bar
+    const iconBtns = document.getElementById('demo-icon-btns');
+    for (const name of ['select', 'wire', 'pan', 'rotate', 'probe', 'scope', 'dmm', 'labs']) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'bq-icon-btn' + (name === 'probe' ? ' is-active' : '');
+      b.setAttribute('aria-pressed', String(name === 'probe'));
+      b.title = name;
+      b.appendChild(icon(name));
+      b.onclick = () => {
+        const next = b.getAttribute('aria-pressed') !== 'true';
+        b.setAttribute('aria-pressed', String(next));
+      };
+      iconBtns.appendChild(b);
+    }
+
+    // Segmented behavior
+    for (const b of document.querySelectorAll('#demo-seg .bq-seg-btn')) {
+      b.onclick = () => {
+        for (const sib of b.parentElement.children) sib.setAttribute('aria-pressed', String(sib === b));
+      };
+    }
+
+    // Tabs behavior
+    for (const tab of document.querySelectorAll('.bq-tab')) {
+      tab.onclick = () => {
+        for (const sib of tab.parentElement.children) sib.setAttribute('aria-selected', String(sib === tab));
+      };
+    }
+
+    // Scrub input & Rotary knob
+    const scrub = createScrubInput({ value: 4700, unit: 'Ω', min: 1, max: 1e9, log: true, label: 'R1' });
+    document.getElementById('demo-scrub-mount').appendChild(scrub.el);
+
+    const knob = createKnob({
+      value: 1,
+      min: 0.1,
+      max: 100,
+      log: true,
+      size: 42,
+      label: 'Simulation speed',
+      format: (v) => `${v >= 10 ? v.toFixed(0) : v.toFixed(1)}×`,
+    });
+    document.getElementById('demo-knob-mount').appendChild(knob.el);
+
+    // Overlays
+    document.getElementById('btn-toast').onclick = () => {
+      toast({ kind: 'ok', text: root.lang === 'ar' ? 'اكتمل حساب نقطة التشغيل (DC OP)' : 'Operating point converged in 4 iterations' });
+    };
+    document.getElementById('btn-menu').onclick = (e) => {
+      openMenu(e.currentTarget, [
+        { header: 'Instrument' },
+        { label: 'Probe Lens', icon: 'probe', shortcut: 'P' },
+        { label: 'Oscilloscope', icon: 'scope', shortcut: 'O', checked: true },
+        { separator: true },
+        { label: 'Delete Probe', icon: 'delete', danger: true, shortcut: 'Del' },
+      ]);
+    };
+    document.getElementById('btn-modal').onclick = () => {
+      const foot = document.createElement('div');
+      foot.className = 'kit-row';
+      const ok = document.createElement('button');
+      ok.type = 'button';
+      ok.className = 'bq-btn bq-btn--primary';
+      ok.textContent = root.lang === 'ar' ? 'حسناً' : 'Confirm';
+      foot.appendChild(ok);
+      const modal = openModal({
+        title: root.lang === 'ar' ? 'إعدادات المرصد' : 'Observatory Calibration',
+        body: root.lang === 'ar' ? 'جميع الوحدات تعمل محلياً بلا خادم خارجي.' : 'All analog and digital solvers run locally in your browser.',
+        footer: foot,
+      });
+      ok.onclick = () => modal.close();
+    };
+    attachTooltip(document.getElementById('btn-tip'), () => (
+      root.lang === 'ar' ? 'تلميح ديناميكي بالعربية' : 'Dynamic observatory tooltip'
+    ));
+
+    // Empty figure
+    document.getElementById('empty-fig').appendChild(icon('probe', { size: 'lg' }));
+
+    // All icons from icons.svg
+    const ICON_NAMES = [
+      'select', 'wire', 'pan', 'rotate', 'mirror', 'delete', 'copy', 'cut',
+      'undo', 'redo', 'zoom-in', 'zoom-out', 'zoom-fit', 'grid',
+      'play', 'pause', 'step', 'reset', 'stop', 'river', 'speed',
+      'probe', 'scope', 'dmm', 'fgen', 'psu', 'bode', 'logic', 'curve',
+      'cat-passive', 'cat-sources', 'cat-semis', 'cat-ics', 'cat-logic', 'cat-io', 'cat-meta',
+      'search', 'command', 'theme-night', 'theme-day', 'lang', 'menu', 'close', 'check',
+      'plus', 'minus', 'chevron-down', 'chevron-up', 'chevron-right', 'chevron-left',
+      'open', 'save', 'download', 'upload', 'share', 'labs', 'docs', 'settings',
+      'pin', 'info', 'warn', 'error', 'ok', 'print', 'spark', 'eye', 'lock', 'unlock',
+    ];
+    const iconGrid = document.getElementById('icon-grid');
+    for (const name of ICON_NAMES) {
+      const tile = document.createElement('div');
+      tile.className = 'kit-icon-tile';
+      tile.appendChild(icon(name));
+      const lbl = document.createElement('span');
+      lbl.className = 'bq-mono';
+      lbl.textContent = name;
+      tile.appendChild(lbl);
+      iconGrid.appendChild(tile);
+    }
+
+    // Apply URL query overrides
+    if (params.get('theme')) applyTheme(params.get('theme'));
+    if (params.get('lang')) applyLang(params.get('lang'));
+  </script>
+</body>
+</html>

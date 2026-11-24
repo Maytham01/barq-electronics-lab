@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
+  <title>BARQ — بَرْق</title>
+  <defs>
+    <linearGradient id="barq-brass" x1="12" y1="8" x2="52" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#DFBE78"/>
+      <stop offset="52%" stop-color="#C09648"/>
+      <stop offset="100%" stop-color="#8A6424"/>
+    </linearGradient>
+    <linearGradient id="barq-spark" x1="45" y1="7" x2="19" y2="57" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F2D99B"/>
+      <stop offset="48%" stop-color="#C89E4F"/>
+      <stop offset="100%" stop-color="#9A7028"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Subtle inner celestial horizon ring -->
+  <circle cx="32" cy="32" r="13.5" stroke="url(#barq-brass)" stroke-opacity="0.38" stroke-width="1.2" stroke-dasharray="2.5 3"/>
+
+  <!-- Broken astrolabe mater arcs (148 deg each, leaving 32 deg NE/SW portals) -->
+  <path d="M47.28 16.17 A22 22 0 0 1 27.43 53.52" stroke="url(#barq-brass)" stroke-width="3.6" stroke-linecap="round"/>
+  <path d="M16.72 47.83 A22 22 0 0 1 36.57 10.48" stroke="url(#barq-brass)" stroke-width="3.6" stroke-linecap="round"/>
+
+  <!-- Cardinal astrolabe sight notches (N, E, S, W) -->
+  <path d="M32 6.8V10.6M32 53.4V57.2M6.8 32H10.6M53.4 32H57.2" stroke="url(#barq-brass)" stroke-width="1.8" stroke-linecap="round"/>
+
+  <!-- Faceted geometric discharge chord with central astrolabe pivot eye -->
+  <path fill="url(#barq-spark)" fill-rule="evenodd" stroke="#7A5619" stroke-opacity="0.38" stroke-width="0.6" stroke-linejoin="round"
+        d="M44.5 7.5 L21.8 30 L31.2 30 L19.5 56.5 L42.2 34 L32.8 34 Z
+           M32 30.2 A1.8 1.8 0 1 0 32 33.8 A1.8 1.8 0 1 0 32 30.2 Z"/>
+</svg>

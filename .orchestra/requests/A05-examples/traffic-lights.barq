@@ -1,0 +1,43 @@
+{
+  "format": "barq",
+  "version": 1,
+  "meta": {
+    "title": { "ar": "آلة حالة لإشارات المرور", "en": "Traffic Light State Machine" },
+    "description": {
+      "ar": "آلة حالة محدودة بقلّابَي D تتنقل دوريّاً بين الأخضر (00) والأصفر (01) والأحمر (10).",
+      "en": "2-bit finite-state machine cycling periodically through Green (00), Yellow (01), and Red (10)."
+    },
+    "author": "BARQ",
+    "created": "2026-11-25T00:00:00Z",
+    "modified": "2026-11-25T00:00:00Z",
+    "tags": ["digital", "fsm", "sequential"]
+  },
+  "parts": [
+    { "id": "CLK1", "type": "CLOCK", "x": 2, "y": 12, "rot": 0, "mirror": false, "params": { "f": 1, "duty": 0.5, "family": "cmos5" } },
+    { "id": "FF0", "type": "DFF", "x": 12, "y": 8, "rot": 0, "mirror": false, "params": { "tpd": 1.5e-8, "family": "cmos5" } },
+    { "id": "FF1", "type": "DFF", "x": 12, "y": 14, "rot": 0, "mirror": false, "params": { "tpd": 1.5e-8, "family": "cmos5" } },
+    { "id": "U_G", "type": "AND", "x": 24, "y": 6, "rot": 0, "mirror": false, "params": { "tpd": 1e-8, "family": "cmos5" } },
+    { "id": "U_Y", "type": "AND", "x": 24, "y": 12, "rot": 0, "mirror": false, "params": { "tpd": 1e-8, "family": "cmos5" } },
+    { "id": "U_R", "type": "AND", "x": 24, "y": 18, "rot": 0, "mirror": false, "params": { "tpd": 1e-8, "family": "cmos5" } },
+    { "id": "OUT_G", "type": "LOGICOUT", "x": 32, "y": 6, "rot": 0, "mirror": false, "params": { "family": "cmos5" } },
+    { "id": "OUT_Y", "type": "LOGICOUT", "x": 32, "y": 12, "rot": 0, "mirror": false, "params": { "family": "cmos5" } },
+    { "id": "OUT_R", "type": "LOGICOUT", "x": 32, "y": 18, "rot": 0, "mirror": false, "params": { "family": "cmos5" } }
+  ],
+  "wires": [
+    { "id": "w_clk1", "points": [[4, 12], [6, 12], [6, 9], [9, 9]] },
+    { "id": "w_clk2", "points": [[6, 12], [6, 15], [9, 15]] },
+    { "id": "w_s0_y", "points": [[15, 7], [17, 7], [17, 13], [21, 13]] },
+    { "id": "w_s0n_g", "points": [[15, 9], [18, 9], [18, 7], [21, 7]] },
+    { "id": "w_s0n_r", "points": [[18, 9], [18, 19], [21, 19]] },
+    { "id": "w_s1_r", "points": [[15, 13], [16, 13], [16, 17], [21, 17]] },
+    { "id": "w_s1n_y", "points": [[15, 15], [19, 15], [19, 11], [21, 11]] },
+    { "id": "w_s1n_g", "points": [[19, 11], [19, 5], [21, 5]] },
+    { "id": "w_out_g", "points": [[27, 6], [30, 6]] },
+    { "id": "w_fb_g", "points": [[28, 6], [28, 2], [7, 2], [7, 7], [9, 7]] },
+    { "id": "w_out_y", "points": [[27, 12], [30, 12]] },
+    { "id": "w_fb_y", "points": [[28, 12], [28, 22], [5, 22], [5, 13], [9, 13]] },
+    { "id": "w_out_r", "points": [[27, 18], [30, 18]] }
+  ],
+  "probes": [],
+  "sim": { "mode": "realtime", "speed": 1 }
+}

@@ -1,0 +1,39 @@
+{
+  "format": "barq",
+  "version": 1,
+  "meta": {
+    "title": { "ar": "مقسّم تردّد الساعة (÷2، ÷4، ÷8)", "en": "Clock Divider (/2, /4, /8)" },
+    "description": {
+      "ar": "سلسلة من ثلاثة قلّابات D بتوصيل تبديل (Q̅ إلى D) لتقسيم تردّد الساعة على 2 و4 و8.",
+      "en": "Three cascaded D flip-flops wired in toggle configuration (Q̅ to D) dividing clock frequency by 2, 4, and 8."
+    },
+    "author": "BARQ",
+    "created": "2026-11-25T00:00:00Z",
+    "modified": "2026-11-25T00:00:00Z",
+    "tags": ["digital", "sequential", "divider"]
+  },
+  "parts": [
+    { "id": "CLK1", "type": "CLOCK", "x": 2, "y": 9, "rot": 0, "mirror": false, "params": { "f": 8, "duty": 0.5, "family": "cmos5" } },
+    { "id": "FF1", "type": "DFF", "x": 10, "y": 8, "rot": 0, "mirror": false, "params": { "tpd": 1.5e-8, "family": "cmos5" } },
+    { "id": "FF2", "type": "DFF", "x": 20, "y": 8, "rot": 0, "mirror": false, "params": { "tpd": 1.5e-8, "family": "cmos5" } },
+    { "id": "FF3", "type": "DFF", "x": 30, "y": 8, "rot": 0, "mirror": false, "params": { "tpd": 1.5e-8, "family": "cmos5" } },
+    { "id": "OUT_CLK", "type": "LOGICOUT", "x": 8, "y": 3, "rot": 0, "mirror": false, "params": { "family": "cmos5" } },
+    { "id": "OUT_DIV2", "type": "LOGICOUT", "x": 18, "y": 3, "rot": 0, "mirror": false, "params": { "family": "cmos5" } },
+    { "id": "OUT_DIV4", "type": "LOGICOUT", "x": 28, "y": 3, "rot": 0, "mirror": false, "params": { "family": "cmos5" } },
+    { "id": "OUT_DIV8", "type": "LOGICOUT", "x": 38, "y": 3, "rot": 0, "mirror": false, "params": { "family": "cmos5" } }
+  ],
+  "wires": [
+    { "id": "w_c0", "points": [[4, 9], [7, 9]] },
+    { "id": "w_c0p", "points": [[5, 9], [5, 3], [6, 3]] },
+    { "id": "w_fb1", "points": [[13, 9], [14, 9], [14, 12], [6, 12], [6, 7], [7, 7]] },
+    { "id": "w_c1", "points": [[14, 9], [17, 9]] },
+    { "id": "w_p1", "points": [[13, 7], [15, 7], [15, 3], [16, 3]] },
+    { "id": "w_fb2", "points": [[23, 9], [24, 9], [24, 12], [16, 12], [16, 7], [17, 7]] },
+    { "id": "w_c2", "points": [[24, 9], [27, 9]] },
+    { "id": "w_p2", "points": [[23, 7], [25, 7], [25, 3], [26, 3]] },
+    { "id": "w_fb3", "points": [[33, 9], [34, 9], [34, 12], [26, 12], [26, 7], [27, 7]] },
+    { "id": "w_p3", "points": [[33, 7], [35, 7], [35, 3], [36, 3]] }
+  ],
+  "probes": [],
+  "sim": { "mode": "realtime", "speed": 1 }
+}

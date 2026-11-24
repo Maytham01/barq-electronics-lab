@@ -4,21 +4,21 @@
  * CONTRACT §2 compliant fallback so labs and grader work standalone in Node 22.
  */
 
-const PREFIXES = {
-  f: 1e-15,
-  p: 1e-12,
-  n: 1e-9,
-  u: 1e-6,
-  'µ': 1e-6,
-  'μ': 1e-6, // Greek mu
-  m: 1e-3,
-  k: 1e3,
-  K: 1e3,
-  meg: 1e6,
-  MEG: 1e6,
-  M: 1e6,
-  G: 1e9,
-  T: 1e12,
+const PREFIX_EXPS = {
+  f: -15,
+  p: -12,
+  n: -9,
+  u: -6,
+  'µ': -6,
+  'μ': -6, // Greek mu
+  m: -3,
+  k: 3,
+  K: 3,
+  meg: 6,
+  MEG: 6,
+  M: 6,
+  G: 9,
+  T: 12,
 };
 
 const UNIT_SUFFIXES = [
@@ -75,21 +75,21 @@ export function parseEng(raw) {
   let tail = match[2];
   if (!tail) return num;
 
-  // Strip unit suffix from end of tail if present
-  // Order matters: check meg before m, check multi-char units before single-char
-  let mult = 1;
+  // Remaining tail should be empty or a recognized unit
+  let exp = 0;
   if (tail.startsWith('meg') || tail.startsWith('MEG')) {
-    mult = 1e6;
+    exp = 6;
     tail = tail.slice(3);
-  } else if (tail[0] && PREFIXES[tail[0]] !== undefined) {
-    // Make sure 's' or 'H' or 'F' or 'V' or 'A' or 'W' alone isn't treated as prefix (none are in PREFIXES)
-    mult = PREFIXES[tail[0]];
+  } else if (tail[0] && PREFIX_EXPS[tail[0]] !== undefined) {
+    exp = PREFIX_EXPS[tail[0]];
     tail = tail.slice(1);
   }
 
-  // Remaining tail should be empty or a recognized unit
   if (tail === '' || UNIT_SUFFIXES.some((u) => u.toLowerCase() === tail.toLowerCase())) {
-    return num * mult;
+    if (exp === 0) return num;
+    // Scale via decimal exponent string to avoid binary float inaccuracy like 10 * 1e-6 !== 1e-5
+    const [mant, rawExp] = num.toExponential().split('e');
+    return Number(`${mant}e${Number(rawExp) + exp}`);
   }
 
   // Fallback to external A05 parser if available

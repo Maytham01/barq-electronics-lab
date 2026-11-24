@@ -89,7 +89,7 @@ describe('store.js', () => {
   it('initializes with all CONTRACT §7 keys', () => {
     const s = createStore();
     assert.deepEqual(s.get('selection'), []);
-    assert.deepEqual(s.get('view'), { x: 0, y: 0, zoom: 1 });
+    assert.deepEqual(s.get('view'), { x: -24, y: -14, zoom: 1 });
     assert.deepEqual(s.get('sim'), { status: 'idle', t: 0, speed: 1 });
     assert.equal(s.get('theme'), 'night');
     assert.equal(s.get('symbols'), 'iec');
