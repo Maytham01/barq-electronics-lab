@@ -1,0 +1,5 @@
+.orchestra/shots/
+.orchestra/runs/
+.orchestra/svc/*.log
+backup/
+STOP-CHECKPOINTS
