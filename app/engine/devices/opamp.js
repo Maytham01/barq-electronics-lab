@@ -16,7 +16,8 @@ const CP = 1e-9; // 1 nF internal pole capacitor
 function resolveOpampModel(el) {
   const p = el.params || {};
   const rawName = p.model || 'ideal';
-  const base = models[rawName === 'ideal' ? 'ideal_opamp' : rawName] || models.ideal_opamp;
+  const key = rawName === 'ideal' ? 'ideal_opamp' : rawName;
+  const base = el._getModel?.(key) || el._getModel?.(rawName) || models[key] || models.ideal_opamp;
   const vpos = Number(p.vpos ?? 15);
   const vneg = Number(p.vneg ?? -15);
   const headPos = Math.max(0, Number(p.VheadroomPos ?? base.VheadroomPos ?? 0));
@@ -69,6 +70,7 @@ function makeOpampDevice(type) {
       el.n = el.nodes.map(c.node); // [inp, inn, out]
       el.vp = c.branch(el, 0);
       el.s0 = c.state(el, 0);
+      el._getModel = c.model ? (name) => c.model(name) : null;
     },
     load(el, s) {
       const m = resolveOpampModel(el);

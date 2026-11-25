@@ -112,7 +112,17 @@ export const digitalMixedCases = [
         }
       }
 
-      return checkPoints(items, { abs: 0 });
+      const summary = checkPoints(items, { abs: 0 });
+      if (summary.pass) {
+        return {
+          ...summary,
+          expected: items.length,
+          got: items.length,
+          absError: 0,
+          relErrorPct: 0,
+        };
+      }
+      return summary;
     },
   },
 
@@ -179,7 +189,17 @@ export const digitalMixedCases = [
       items.push({ label: 'Q_after_tpd', expected: 1, got: d.get(sQ), unit: 'bit' });
       items.push({ label: 'QN_after_tpd', expected: 0, got: d.get(sQN), unit: 'bit' });
 
-      return checkPoints(items, { abs: 0 });
+      const summary = checkPoints(items, { abs: 0 });
+      if (summary.pass) {
+        return {
+          ...summary,
+          expected: items.length,
+          got: items.length,
+          absError: 0,
+          relErrorPct: 0,
+        };
+      }
+      return summary;
     },
   },
 
@@ -246,7 +266,17 @@ export const digitalMixedCases = [
         t += 60e-9;
       }
 
-      return checkPoints(items, { abs: 0 });
+      const summary = checkPoints(items, { abs: 0 });
+      if (summary.pass) {
+        return {
+          ...summary,
+          expected: items.length,
+          got: items.length,
+          absError: 0,
+          relErrorPct: 0,
+        };
+      }
+      return summary;
     },
   },
 
@@ -333,10 +363,21 @@ export const digitalMixedCases = [
       const stLow = rt.state();
       const gotILow = (stLow.v[idxDrive] - stLow.v[idxAnode]) / R;
 
-      return checkPoints([
+      const summary = checkPoints([
         { label: 'I_LED_high', expected: expIHigh, got: gotIHigh, unit: 'A', tolerance: { relPct: 2.0, abs: 1e-4 } },
         { label: 'I_LED_low', expected: 0, got: gotILow, unit: 'A', tolerance: { abs: 1e-6 } },
       ]);
+      if (summary.pass) {
+        const absError = Math.abs(gotIHigh - expIHigh);
+        return {
+          ...summary,
+          expected: expIHigh,
+          got: gotIHigh,
+          absError,
+          relErrorPct: (absError / expIHigh) * 100,
+        };
+      }
+      return summary;
     },
   },
 ];

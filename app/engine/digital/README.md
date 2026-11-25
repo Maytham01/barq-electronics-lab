@@ -60,7 +60,7 @@ Exported from `app/engine/digital/index.js` for instruments (Logic Analyzer) and
 ## Tests
 
 ```bash
-node --test app/engine/digital/test/*.test.mjs
+node --test 'app/engine/digital/test/**/*.test.mjs'
 ```
 
 Covers 4-state truth tables (2..8 inputs), tri-state bus contention & X-propagation, inertial vs transport glitch handling, DFF/JKFF/TFF/SRLATCH timing and setup/hold violations, ripple vs synchronous counter timing skew, exhaustive 512-case `ADDER4` & 256-case `COMP4`, `MUX2`/`MUX4`/`DEC2TO4`/`SHIFT8`/`REG4`/`BCD7SEG`/`SEG7`, a traffic-light FSM + VCD export, and a 1M+ event performance benchmark (< 1 s).

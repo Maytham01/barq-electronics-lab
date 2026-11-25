@@ -264,3 +264,46 @@ test('DOUT Z/X/ttl/cmos33, DIN Cin RC loading, engineering strings, and KCL pin 
     assert.ok(Math.abs(sumI) < 1e-12, `KCL violation on ${id}: sum(i)=${sumI}`);
   }
 });
+
+test('Custom netlist.models (c.model) override works for Diode, BJT, MOSFET, OPAMP, and DOUT', () => {
+  const customModels = {
+    MY_SCHOTTKY: { IS: 1e-5, N: 1.05, RS: 0.1, CJO: 1e-12, VJ: 0.5, M: 0.5, FC: 0.5, TT: 0, BV: 40, IBV: 1e-3, NBV: 1.05 },
+    MY_NPN: { polarity: 'npn', IS: 1e-14, BF: 500, BR: 5, NF: 1, NR: 1, VAF: 100, IKF: 1, ISE: 0, NE: 1.5, RB: 0, RC: 0, RE: 0 },
+    MY_NMOS: { polarity: 'nmos', VTO: 1.0, KP: 0.8, W: 1, L: 1, LAMBDA: 0, GAMMA: 0, PHI: 0.6, RD: 0, RS: 0 },
+    MY_OPAMP: { A0: 1e5, GBW: 2e6, SR: 1e6, Rout: 10, Rin: 1e9, Vos: 0.01, VheadroomPos: 1, VheadroomNeg: 1 },
+    myfam: { VOH: 1.8, VOL: 0.1, VIH: 1.2, VIL: 0.5, Rout: 20, Rin: 1e6, tr: 1e-9 },
+  };
+  const ckt = createCircuit({
+    models: customModels,
+    elements: [
+      { id: 'Id', type: 'IDC', nodes: ['0', 'da'], params: { I: 10e-3 } },
+      { id: 'D1', type: 'D', nodes: ['da', '0'], params: { model: 'MY_SCHOTTKY' } },
+
+      { id: 'Vcc', type: 'VDC', nodes: ['vcc', '0'], params: { V: 10 } },
+      { id: 'Ib', type: 'IDC', nodes: ['0', 'b'], params: { I: 10e-6 } },
+      { id: 'Rc', type: 'R', nodes: ['vcc', 'c'], params: { R: 1000 } },
+      { id: 'Q1', type: 'NPN', nodes: ['c', 'b', '0'], params: { model: 'MY_NPN' } },
+
+      { id: 'Vg', type: 'VDC', nodes: ['g', '0'], params: { V: 2.0 } },
+      { id: 'Vd', type: 'VDC', nodes: ['d', '0'], params: { V: 5.0 } },
+      { id: 'M1', type: 'NMOS', nodes: ['d', 'g', '0'], params: { model: 'MY_NMOS' } },
+
+      { id: 'U1', type: 'OPAMP', nodes: ['0', 'oa', 'oa'], params: { model: 'MY_OPAMP' } },
+      { id: 'Do', type: 'DOUT', nodes: ['dnet', '0'], params: { family: 'myfam', level: 1 } },
+      { id: 'Rl', type: 'R', nodes: ['dnet', '0'], params: { R: 180 } },
+    ],
+  }, { devices });
+
+  const op = ckt.op();
+  assert.equal(op.ok, true);
+  assert.ok(op.v.da > 0.15 && op.v.da < 0.25, `Custom Schottky Vf=${op.v.da}`);
+  // Q1 Ic = 500 * 10uA * (1 + Vc/100) ~ 5.25 mA -> Vc ~ 4.75 V
+  assert.ok(op.v.c > 4.5 && op.v.c < 5.0, `Custom BJT Vc=${op.v.c}`);
+  // M1 Id = 0.5 * 0.8 * (2 - 1)^2 = 0.4 A
+  assert.ok(Math.abs(op.i.M1 - 0.4) < 1e-4, `Custom NMOS Id=${op.i.M1}`);
+  // U1 follower with Vos=10mV -> Vout ~ +10 mV
+  assert.ok(Math.abs(op.v.oa - 0.01) < 1e-4, `Custom OPAMP Vos follower=${op.v.oa}`);
+  // DOUT myfam: 1.8 * 180 / (20 + 180) = 1.62 V
+  assert.ok(Math.abs(op.v.dnet - 1.62) < 1e-4, `Custom DOUT family V=${op.v.dnet}`);
+});
+

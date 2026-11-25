@@ -74,12 +74,16 @@
       lang: params.get('lang') === 'ar' ? 'ar' : 'en',
       view: { x: -2, y: -2, zoom: 1 },
     });
+    const initLang = params.get('lang') === 'ar' ? 'ar' : 'en';
     const i18n = createI18n({
       bus,
       store,
       storage: null,
-      defaultLang: params.get('lang') === 'ar' ? 'ar' : 'en',
+      navigatorObj: null,
+      doc: document,
+      defaultLang: initLang,
     });
+    i18n.set(initLang);
 
     function buildShowcaseDoc() {
       return docMod.createDoc({
@@ -320,7 +324,7 @@
       nets: connectivity(history.doc).nets.map((n) => n.id),
       selection: store.get('selection'),
       theme: store.get('theme'),
-      lang: i18n.lang(),
+      lang: i18n.lang,
       symbols: store.get('symbols'),
       wireCount: editorApi.wireGeometry().length,
       r1PinA: editorApi.pinWorld('R1', 'a'),

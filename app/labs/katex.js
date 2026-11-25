@@ -129,12 +129,40 @@ export function renderRichMath(el, markdown) {
 }
 
 /**
- * Invoke callback once KaTeX finishes deferred loading (if not already ready).
+ * Invoke callback once KaTeX finishes loading (dynamically injects vendored
+ * `app/vendor/katex/katex.min.js` if the host HTML did not include it).
  */
+let katexLoadPromise = null;
+
 export function onKatexReady(cb) {
-  if (typeof window === 'undefined') return;
+  if (typeof window === 'undefined' || typeof document === 'undefined') return;
   if (window.katex && typeof window.katex.renderToString === 'function') return;
-  window.addEventListener('load', () => {
+
+  if (!katexLoadPromise) {
+    katexLoadPromise = new Promise((resolve) => {
+      const existing = Array.from(document.querySelectorAll('script'))
+        .find((s) => (s.getAttribute('src') || '').includes('katex.min.js'));
+      if (existing) {
+        if (window.katex && typeof window.katex.renderToString === 'function') {
+          resolve();
+          return;
+        }
+        existing.addEventListener('load', () => resolve(), { once: true });
+        window.addEventListener('load', () => resolve(), { once: true });
+        return;
+      }
+
+      // Host page didn't include katex.min.js — load vendored local asset
+      const script = document.createElement('script');
+      script.src = new URL('../vendor/katex/katex.min.js', import.meta.url).href;
+      script.async = true;
+      script.onload = () => resolve();
+      script.onerror = () => resolve();
+      document.head?.appendChild(script);
+    });
+  }
+
+  katexLoadPromise.then(() => {
     if (window.katex && typeof window.katex.renderToString === 'function') cb();
-  }, { once: true });
+  });
 }

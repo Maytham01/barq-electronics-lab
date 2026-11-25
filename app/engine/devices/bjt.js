@@ -39,7 +39,8 @@ function depletionQC(v, cjo, vj, m, fc) {
 function resolveBjtModel(el, defaultPolarity) {
   const p = el.params || {};
   const defaultName = defaultPolarity === 'pnp' ? '2N2907' : '2N2222';
-  const base = models[p.model || defaultName] || models[defaultName];
+  const key = p.model || defaultName;
+  const base = el._getModel?.(key) || models[key] || models[defaultName];
   const pol = (p.polarity || base.polarity || defaultPolarity || 'npn').toLowerCase();
   const fc = Math.min(0.95, Math.max(0.05, Number(p.FC ?? base.FC ?? 0.5)));
   return {
@@ -176,6 +177,7 @@ function makeBjtDevice(type, defaultPolarity) {
       el.ei = c.branch(el, 2);
       el.s0 = c.state(el, 0);
       el.s1 = c.state(el, 1);
+      el._getModel = c.model ? (name) => c.model(name) : null;
       el._vbe = 0;
       el._vbc = 0;
       el._vbeAccepted = 0;
@@ -193,10 +195,10 @@ function makeBjtDevice(type, defaultPolarity) {
       const vbeRaw = sp * (s.x(jb) - s.x(je));
       const vbcRaw = sp * (s.x(jb) - s.x(jc));
       const vbeOld = s.first
-        ? (s.mode === 'tran' ? (el._vbeAccepted ?? sp * (s.xo(jb) - s.xo(je))) : sp * (s.xo(jb) - s.xo(je)))
+        ? (s.mode === 'tran' ? (el._vbeAccepted ?? sp * (s.xo(jb) - s.xo(je))) : vbeRaw)
         : (el._vbe ?? 0);
       const vbcOld = s.first
-        ? (s.mode === 'tran' ? (el._vbcAccepted ?? sp * (s.xo(jb) - s.xo(jc))) : sp * (s.xo(jb) - s.xo(jc)))
+        ? (s.mode === 'tran' ? (el._vbcAccepted ?? sp * (s.xo(jb) - s.xo(jc))) : vbcRaw)
         : (el._vbc ?? 0);
 
       const vteF = m.NF * vt;
@@ -234,10 +236,10 @@ function makeBjtDevice(type, defaultPolarity) {
         vbc = el._vbc;
       } else {
         const vbeOld = s.first
-          ? (s.mode === 'tran' ? (el._vbeAccepted ?? sp * (s.xo(jb) - s.xo(je))) : sp * (s.xo(jb) - s.xo(je)))
+          ? (s.mode === 'tran' ? (el._vbeAccepted ?? sp * (s.xo(jb) - s.xo(je))) : vbeRaw)
           : (el._vbe ?? 0);
         const vbcOld = s.first
-          ? (s.mode === 'tran' ? (el._vbcAccepted ?? sp * (s.xo(jb) - s.xo(jc))) : sp * (s.xo(jb) - s.xo(jc)))
+          ? (s.mode === 'tran' ? (el._vbcAccepted ?? sp * (s.xo(jb) - s.xo(jc))) : vbcRaw)
           : (el._vbc ?? 0);
         const vteF = m.NF * vt;
         const vteR = m.NR * vt;

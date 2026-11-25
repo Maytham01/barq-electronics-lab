@@ -114,15 +114,15 @@ test('drawPartSymbol renders Addendum A1 §5 display payloads and over-rating wa
   });
 
   // LOGICOUT with { kind:'LOGICOUT', value: 1 }
-  let drawnText = '';
-  const textCtx = { ...ctx, fillText(txt) { drawnText = txt; } };
+  const drawnTexts = [];
+  const textCtx = { ...ctx, fillText(txt) { drawnTexts.push(txt); } };
   drawPartSymbol(textCtx, { id: 'OUT1', type: 'LOGICOUT', x: 0, y: 0, rot: 0, params: {} }, catalog.part('LOGICOUT'), {
     colors,
     zoom: 1,
     dpr: 1,
     displayVal: { kind: 'LOGICOUT', value: 1, state: '1', lit: true },
   });
-  assert.equal(drawnText, '1');
+  assert.ok(drawnTexts.includes('1'));
 
   // SEG7 with integer bitmask (0x7F = all 7 segments a..g) + dp (0x80)
   let fillCalls = 0;

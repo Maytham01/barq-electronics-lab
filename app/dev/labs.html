@@ -95,6 +95,9 @@
     const bus = createBus();
     const store = createStore({ lang: initLang, theme: initTheme });
     const i18n = createI18n({ defaultLang: initLang });
+    if (params.has('lang')) {
+      i18n.set(initLang, { persist: false });
+    }
     const history = createHistory(createDoc());
 
     const app = {

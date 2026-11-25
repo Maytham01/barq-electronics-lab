@@ -6,7 +6,7 @@ import { models } from './models.js';
 
 function resolveFamily(el) {
   const famName = String(el.params?.family || 'cmos5').toLowerCase();
-  const base = models[famName] || models.cmos5;
+  const base = el._getModel?.(famName) || models[famName] || models.cmos5;
   const p = el.params || {};
   return {
     VOH: Number(p.VOH ?? base.VOH ?? 5.0),
@@ -41,6 +41,7 @@ export const DOUT = {
   states: 0,
   setup(el, c) {
     el.n = el.nodes.map(c.node);
+    el._getModel = c.model ? (name) => c.model(name) : null;
     const fam = resolveFamily(el);
     const lvl = normalizeLevel(el.params?.level ?? 0);
     const tgt = targetFromLevel(lvl, fam, 1e-12);
@@ -146,6 +147,7 @@ export const DIN = {
   setup(el, c) {
     el.n = el.nodes.map(c.node);
     el.s0 = c.state(el, 0);
+    el._getModel = c.model ? (name) => c.model(name) : null;
     el._logic = 2;
   },
   load(el, s) {

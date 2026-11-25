@@ -117,4 +117,29 @@ R2 out 0 10k
     const reimported = importSpice(exported);
     assert.equal(compile(reimported).ok, true);
   });
+
+  it('exports BAT (with Rint) and AMMETER-controlled F/H sources consistently', () => {
+    const doc = importSpice('* CCVS test\nV1 in 0 DC 10\nR1 in 0 1k\n.op\n.end');
+    doc.parts = [
+      { id: 'BAT1', type: 'BAT', x: 0, y: 4, rot: 0, mirror: false, params: { V: 9, Rint: 1 } },
+      { id: 'AM1', type: 'AMMETER', x: 4, y: 2, rot: 0, mirror: false, params: {} },
+      { id: 'R1', type: 'R', x: 10, y: 4, rot: 90, mirror: false, params: { R: 100 } },
+      { id: 'F1', type: 'F', x: 16, y: 4, rot: 0, mirror: false, params: { ctrl: 'AM1', gain: 2 } },
+      { id: 'R2', type: 'R', x: 22, y: 4, rot: 90, mirror: false, params: { R: 50 } },
+      { id: 'GND1', type: 'GND', x: 0, y: 6, rot: 0, mirror: false, params: {} },
+    ];
+    doc.wires = [
+      { id: 'w1', points: [[0, 2], [2, 2]] },
+      { id: 'w2', points: [[6, 2], [10, 2]] },
+      { id: 'w3', points: [[16, 2], [22, 2]] },
+      { id: 'w4', points: [[0, 6], [10, 6], [16, 6], [22, 6]] },
+    ];
+    const exported = exportSpice(doc);
+    assert.match(exported, /^VBAT1 /m);
+    assert.match(exported, /^RBAT1_int /m);
+    assert.match(exported, /^VAM1 /m);
+    assert.match(exported, /^F1 .* VAM1 2$/m);
+    const reimported = importSpice(exported);
+    assert.equal(compile(reimported).ok, true);
+  });
 });

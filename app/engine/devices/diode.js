@@ -3,17 +3,15 @@
  * Pure ES module — zero DOM dependencies.
  */
 import { models, LED_COLOR_MODEL } from './models.js';
-
-const EXP_LIMIT = 40;
-const EXP_AT_LIMIT = Math.exp(EXP_LIMIT);
-
-function expSafe(arg) {
-  if (arg <= EXP_LIMIT) {
-    const e = Math.exp(arg);
-    return { val: e, deriv: e };
-  }
-  return { val: EXP_AT_LIMIT * (1 + arg - EXP_LIMIT), deriv: EXP_AT_LIMIT };
-}
+import {
+  num,
+  expSafe,
+  depletionQC,
+  stampConductance,
+  stampConductanceAC,
+  stampTerminalResistor,
+  stampTerminalResistorAC,
+} from './_helpers.js';
 
 function resolveDiodeModel(el, defaultModel) {
   const p = el.params || {};
@@ -23,21 +21,22 @@ function resolveDiodeModel(el, defaultModel) {
       modelName = LED_COLOR_MODEL[p.color] || 'LED_RED';
     }
   }
-  const base = models[modelName || defaultModel] || models[defaultModel] || models['1N4148'];
+  const key = modelName || defaultModel;
+  const base = el._getModel?.(key) || models[key] || models[defaultModel] || models['1N4148'];
   return {
-    IS: Number(p.IS ?? base.IS ?? 1e-14),
-    N: Math.max(0.1, Number(p.N ?? base.N ?? 1)),
-    RS: Math.max(0, Number(p.RS ?? base.RS ?? 0)),
-    CJO: Math.max(0, Number(p.CJO ?? base.CJO ?? 0)),
-    VJ: Math.max(0.1, Number(p.VJ ?? base.VJ ?? 0.7)),
-    M: Math.min(0.9, Math.max(0.01, Number(p.M ?? base.M ?? 0.5))),
-    FC: Math.min(0.95, Math.max(0.05, Number(p.FC ?? base.FC ?? 0.5))),
-    TT: Math.max(0, Number(p.TT ?? base.TT ?? 0)),
-    BV: Number(p.BV ?? base.BV ?? Infinity),
-    IBV: Math.max(1e-12, Number(p.IBV ?? base.IBV ?? 1e-6)),
-    NBV: Math.max(0.1, Number(p.NBV ?? base.NBV ?? base.N ?? 1)),
-    inom: Number(p.inom ?? base.inom ?? 0.02),
-    imax: Number(p.imax ?? base.imax ?? 0.03),
+    IS: num(p.IS, num(base.IS, 1e-14)),
+    N: Math.max(0.1, num(p.N, num(base.N, 1))),
+    RS: Math.max(0, num(p.RS, num(base.RS, 0))),
+    CJO: Math.max(0, num(p.CJO, num(base.CJO, 0))),
+    VJ: Math.max(0.1, num(p.VJ, num(base.VJ, 0.7))),
+    M: Math.min(0.9, Math.max(0.01, num(p.M, num(base.M, 0.5)))),
+    FC: Math.min(0.95, Math.max(0.05, num(p.FC, num(base.FC, 0.5)))),
+    TT: Math.max(0, num(p.TT, num(base.TT, 0))),
+    BV: num(p.BV, num(base.BV, Infinity)),
+    IBV: Math.max(1e-12, num(p.IBV, num(base.IBV, 1e-6))),
+    NBV: Math.max(0.1, num(p.NBV, num(base.NBV, num(base.N, 1)))),
+    inom: num(p.inom, num(base.inom, 0.02)),
+    imax: num(p.imax, num(base.imax, 0.03)),
     color: p.color ?? base.color ?? 'red',
   };
 }
@@ -65,24 +64,9 @@ function evalDiodeJunction(vd, m, vt, gmin) {
   const gd = gdF + gdR + gmin;
 
   // Depletion + diffusion charge & capacitance
-  let qd = m.TT * idF;
-  let cd = m.TT * gdF;
-  if (m.CJO > 0) {
-    const vfc = m.FC * m.VJ;
-    if (vd < vfc) {
-      const arg = 1 - vd / m.VJ;
-      const s = Math.pow(arg, -m.M);
-      cd += m.CJO * s;
-      qd += (m.CJO * m.VJ / (1 - m.M)) * (1 - arg * s);
-    } else {
-      const f1 = (m.VJ / (1 - m.M)) * (1 - Math.pow(1 - m.FC, 1 - m.M));
-      const f2 = Math.pow(1 - m.FC, 1 + m.M);
-      const f3 = 1 - m.FC * (1 + m.M);
-      const dv = vd - vfc;
-      cd += (m.CJO / f2) * (f3 + (m.M * vd) / m.VJ);
-      qd += m.CJO * f1 + (m.CJO / f2) * (f3 * dv + (m.M / (2 * m.VJ)) * (vd * vd - vfc * vfc));
-    }
-  }
+  const dep = depletionQC(vd, m.CJO, m.VJ, m.M, m.FC);
+  const qd = m.TT * idF + dep.q;
+  const cd = m.TT * gdF + dep.c;
 
   return { id, gd, qd, cd };
 }
@@ -116,6 +100,7 @@ function makeDiodeDevice(type, defaultModel, isLed = false) {
       el.n = el.nodes.map(c.node);
       el.bi = c.branch(el, 0);
       el.s0 = c.state(el, 0);
+      el._getModel = c.model ? (name) => c.model(name) : null;
       el._vd = 0;
       el._vdAccepted = 0;
     },
@@ -125,7 +110,7 @@ function makeDiodeDevice(type, defaultModel, isLed = false) {
       const ja = m.RS > 0 ? el.bi : na;
       const vdRaw = s.x(ja) - s.x(nk);
       const vdOld = s.first
-        ? (s.mode === 'tran' ? (el._vdAccepted ?? (s.xo(ja) - s.xo(nk))) : (s.xo(ja) - s.xo(nk)))
+        ? (s.mode === 'tran' ? (el._vdAccepted ?? (s.xo(ja) - s.xo(nk))) : vdRaw)
         : (el._vd ?? 0);
       const vt = s.vt ? s.vt() : 0.025864;
       const vdLim = limitDiodeVoltage(vdRaw, vdOld, m, s, vt);
@@ -158,7 +143,7 @@ function makeDiodeDevice(type, defaultModel, isLed = false) {
         vd = el._vd;
       } else {
         const vdOld = s.first
-          ? (s.mode === 'tran' ? (el._vdAccepted ?? (s.xo(ja) - s.xo(nk))) : (s.xo(ja) - s.xo(nk)))
+          ? (s.mode === 'tran' ? (el._vdAccepted ?? (s.xo(ja) - s.xo(nk))) : vdRaw)
           : (el._vd ?? 0);
         vd = limitDiodeVoltage(vdRaw, vdOld, m, s, vt);
         el._vd = vd;

@@ -428,6 +428,7 @@ export function createScheduler(opts = {}) {
   let a2dState = new Map(); // bridge -> 0|1|2
   let lastD2aSent = new Map(); // elemId -> level
   let latestFrame = null;
+  let pendingDigitalError = null;
 
   async function ensureEngines() {
     if (!engines) {
@@ -755,6 +756,7 @@ export function createScheduler(opts = {}) {
     simTime = prevT;
     a2dState.clear();
     lastD2aSent.clear();
+    pendingDigitalError = null;
 
     if (rt && digital) {
       syncD2A(true);
@@ -797,6 +799,11 @@ export function createScheduler(opts = {}) {
    */
   function advance(dtSim, advanceOpts = {}) {
     if (!topo) return { ok: false, error: makeBilingualError('E_COMPILE') };
+    if (pendingDigitalError) {
+      const err = pendingDigitalError;
+      pendingDigitalError = null;
+      return { ok: false, error: err };
+    }
     if (!(dtSim > 0)) return { ok: true, frame: latestFrame };
 
     const tTarget = simTime + dtSim;
@@ -879,8 +886,8 @@ export function createScheduler(opts = {}) {
       digital.setParam(partId, key, value);
       try {
         digital.advanceTo(simTime);
-      } catch {
-        // Ignore transient error during live toggle; surfaced on advance
+      } catch (err) {
+        pendingDigitalError = mapEngineError(err, 'E_DIGITAL_LOOP');
       }
       syncD2A(false);
     }

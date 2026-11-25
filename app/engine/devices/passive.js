@@ -2,22 +2,13 @@
  * Passive linear devices & switches (CONTRACT §8.2).
  * Pure ES module — zero DOM dependencies.
  */
-import { parseEng } from '../../model/units.js';
+import { num, stampConductance, stampConductanceAC, smoothStep } from './_helpers.js';
 
 const G_MIN_DEFAULT = 1e-12;
 const R_MIN = 1e-12;
 const SW_GON = 100;       // Ron = 0.01 Ω
 const SW_GOFF = 1e-9;     // Roff = 1 GΩ
 const SW_TAU = 5e-6;      // Smooth transition window (s)
-
-function num(val, fallback) {
-  if (typeof val === 'number') return Number.isFinite(val) ? val : fallback;
-  if (typeof val === 'string') {
-    const p = parseEng(val);
-    return Number.isFinite(p) ? p : fallback;
-  }
-  return fallback;
-}
 
 function clampR(val, fallback = 1000) {
   if (val === Infinity) return Infinity;
@@ -26,39 +17,26 @@ function clampR(val, fallback = 1000) {
   return r <= 0 ? R_MIN : Math.max(r, R_MIN);
 }
 
-function stampConductance(s, a, b, g) {
-  if (g === 0) return;
-  s.G(a, a, g);
-  s.G(a, b, -g);
-  s.G(b, a, -g);
-  s.G(b, b, g);
+function switchBounds(el) {
+  const rOn = clampR(el?.params?.Ron, 1 / SW_GON);
+  const rOff = clampR(el?.params?.Roff, 1 / SW_GOFF);
+  const gOn = rOn === Infinity ? G_MIN_DEFAULT : 1 / rOn;
+  const gOff = rOff === Infinity ? G_MIN_DEFAULT : 1 / rOff;
+  return { gOn, gOff };
 }
 
-function stampConductanceAC(s, a, b, re, im) {
-  if (re === 0 && im === 0) return;
-  s.Gc(a, a, re, im);
-  s.Gc(a, b, -re, -im);
-  s.Gc(b, a, -re, -im);
-  s.Gc(b, b, re, im);
-}
-
-function smoothStep(u) {
-  if (u <= 0) return 0;
-  if (u >= 1) return 1;
-  return u * u * (3 - 2 * u);
-}
-
-function switchConductance(el, s, targetClosed) {
+function switchConductance(el, s, targetClosed, boundsEl = el) {
   const targetAlpha = targetClosed ? 1 : 0;
   if (el._alpha === undefined || s.mode !== 'tran' || (s.first && (s.t ?? 0) === 0)) {
     el._alpha = targetAlpha;
     el._alphaStart = targetAlpha;
     el._targetAlpha = targetAlpha;
     el._tSwitch = s.t ?? 0;
+    el._tAccepted = s.t ?? 0;
   } else if (el._targetAlpha !== targetAlpha) {
     el._alphaStart = el._alpha;
     el._targetAlpha = targetAlpha;
-    el._tSwitch = Math.max(0, (s.t ?? 0) - (s.dt ?? 0));
+    el._tSwitch = el._tAccepted ?? Math.max(0, (s.t ?? 0) - (s.dt ?? 0));
   }
 
   let alpha = targetAlpha;
@@ -68,8 +46,26 @@ function switchConductance(el, s, targetClosed) {
     alpha = el._alphaStart + (targetAlpha - el._alphaStart) * u;
   }
   el._alphaTrial = alpha;
-  const logG = Math.log(SW_GOFF) + alpha * (Math.log(SW_GON) - Math.log(SW_GOFF));
+  const { gOn, gOff } = switchBounds(boundsEl);
+  const logG = Math.log(gOff) + alpha * (Math.log(gOn) - Math.log(gOff));
   return Math.exp(logG);
+}
+
+function switchBreakpoints(swState, targetClosed, tstop, tstart) {
+  const targetAlpha = targetClosed ? 1 : 0;
+  let t0 = null;
+  if (swState._targetAlpha !== undefined && swState._targetAlpha !== targetAlpha) {
+    t0 = swState._tAccepted ?? 0;
+  } else if (swState._alpha !== undefined && swState._alpha !== targetAlpha) {
+    t0 = swState._tSwitch ?? (swState._tAccepted ?? 0);
+  }
+  if (t0 === null) return [];
+  const out = [];
+  for (const frac of [0.5, 1.0]) {
+    const pt = t0 + frac * SW_TAU;
+    if (pt > tstart && pt <= tstop) out.push(pt);
+  }
+  return out;
 }
 
 export const R = {
@@ -151,8 +147,10 @@ export const POT = {
   },
   set(el, key, value) {
     el.params = el.params || {};
-    if (key === 'pos' || key === 'R') {
-      el.params[key] = Number(value);
+    if (key === 'pos') {
+      el.params.pos = num(value, 0.5);
+    } else if (key === 'R') {
+      el.params.R = num(value, 10000);
     }
   },
 };
@@ -227,7 +225,7 @@ function makeCapacitor(type, pins, polarized) {
       const i = el._mode === 'tran' ? gEff * v + (el._ceq ?? 0) : v * (el._gmin ?? s.gmin ?? G_MIN_DEFAULT);
       const res = { i: [i, -i], p: v * i };
       if (polarized) {
-        const vmax = Math.max(Number(el.params?.vmax ?? 25), 0.1);
+        const vmax = Math.max(num(el.params?.vmax, 25), 0.1);
         if (v < -0.5) {
           res.over = {
             code: 'REVERSE_POLARITY',
@@ -250,9 +248,9 @@ function makeCapacitor(type, pins, polarized) {
     },
     set(el, key, value) {
       el.params = el.params || {};
-      if (key === 'C' || key === 'ic' || key === 'vmax') {
-        el.params[key] = Number(value);
-      }
+      if (key === 'C') el.params.C = num(value, polarized ? 10e-6 : 1e-6);
+      else if (key === 'ic') el.params.ic = num(value, 0);
+      else if (key === 'vmax') el.params.vmax = num(value, 25);
     },
   };
 }
@@ -446,8 +444,8 @@ function resolveCoupledInductors(el) {
   const id2 = el.params?.L2 ?? el.params?.l2;
   const e1 = el._getEl?.(id1);
   const e2 = el._getEl?.(id2);
-  const br1 = e1?.br ?? (el._branchOf ? el._branchOf(id1, 0) : -1);
-  const br2 = e2?.br ?? (el._branchOf ? el._branchOf(id2, 0) : -1);
+  const br1 = el._br1 >= 0 ? el._br1 : (e1?.br ?? (el._branchOf ? el._branchOf(id1, 0) : -1));
+  const br2 = el._br2 >= 0 ? el._br2 : (e2?.br ?? (el._branchOf ? el._branchOf(id2, 0) : -1));
   if (!e1 || !e2 || br1 < 0 || br2 < 0) return null;
   const L1 = Math.max(num(e1.params?.L, 1e-3), 1e-15);
   const L2 = Math.max(num(e2.params?.L, 1e-3), 1e-15);
@@ -468,6 +466,10 @@ export const K = {
     el.s1 = c.state(el, 1);
     el._getEl = c.element ? (id) => c.element(id) : null;
     el._branchOf = c.branchOf ? (id, k) => c.branchOf(id, k) : null;
+    const id1 = el.params?.L1 ?? el.params?.l1;
+    const id2 = el.params?.L2 ?? el.params?.l2;
+    el._br1 = el._branchOf && id1 !== undefined ? el._branchOf(id1, 0) : -1;
+    el._br2 = el._branchOf && id2 !== undefined ? el._branchOf(id2, 0) : -1;
   },
   load(el, s) {
     const info = resolveCoupledInductors(el);
@@ -513,16 +515,22 @@ function makeSwitch(type) {
       stampConductance(s, el.n[0], el.n[1], g);
     },
     ac(el, s) {
-      const g = el.params?.closed ? SW_GON : SW_GOFF;
+      const { gOn, gOff } = switchBounds(el);
+      const g = el.params?.closed ? gOn : gOff;
       stampConductanceAC(s, el.n[0], el.n[1], g, 0);
     },
-    accept(el) {
+    accept(el, s) {
       if (el._alphaTrial !== undefined) el._alpha = el._alphaTrial;
+      el._tAccepted = s.t ?? 0;
+    },
+    breakpoints(el, tstop, tstart = 0) {
+      return switchBreakpoints(el, Boolean(el.params?.closed), tstop, tstart);
     },
     probe(el, s) {
       const [a, b] = el.n;
       const v = s.x(a) - s.x(b);
-      const g = el._g ?? (el.params?.closed ? SW_GON : SW_GOFF);
+      const { gOn, gOff } = switchBounds(el);
+      const g = el._g ?? (el.params?.closed ? gOn : gOff);
       const i = v * g;
       return { i: [i, -i], p: v * i };
     },
@@ -530,6 +538,8 @@ function makeSwitch(type) {
       el.params = el.params || {};
       if (key === 'closed' || key === 'press') {
         el.params.closed = Boolean(value);
+      } else if (key === 'Ron' || key === 'Roff') {
+        el.params[key] = num(value, el.params[key]);
       }
     },
   };
@@ -551,9 +561,9 @@ export const SPDT = {
   },
   load(el, s) {
     const [nc, na, nb] = el.n;
-    const posA = (el.params?.pos ?? 'a') === 'a';
-    const ga = switchConductance(el._swA, s, posA);
-    const gb = switchConductance(el._swB, s, !posA);
+    const posA = String(el.params?.pos ?? 'a').toLowerCase() !== 'b';
+    const ga = switchConductance(el._swA, s, posA, el);
+    const gb = switchConductance(el._swB, s, !posA, el);
     el._ga = ga;
     el._gb = gb;
     stampConductance(s, nc, na, ga);
@@ -561,19 +571,34 @@ export const SPDT = {
   },
   ac(el, s) {
     const [nc, na, nb] = el.n;
-    const posA = (el.params?.pos ?? 'a') === 'a';
-    stampConductanceAC(s, nc, na, posA ? SW_GON : SW_GOFF, 0);
-    stampConductanceAC(s, nc, nb, posA ? SW_GOFF : SW_GON, 0);
+    const posA = String(el.params?.pos ?? 'a').toLowerCase() !== 'b';
+    const { gOn, gOff } = switchBounds(el);
+    stampConductanceAC(s, nc, na, posA ? gOn : gOff, 0);
+    stampConductanceAC(s, nc, nb, posA ? gOff : gOn, 0);
   },
-  accept(el) {
-    if (el._swA?._alphaTrial !== undefined) el._swA._alpha = el._swA._alphaTrial;
-    if (el._swB?._alphaTrial !== undefined) el._swB._alpha = el._swB._alphaTrial;
+  accept(el, s) {
+    const t = s.t ?? 0;
+    if (el._swA) {
+      if (el._swA._alphaTrial !== undefined) el._swA._alpha = el._swA._alphaTrial;
+      el._swA._tAccepted = t;
+    }
+    if (el._swB) {
+      if (el._swB._alphaTrial !== undefined) el._swB._alpha = el._swB._alphaTrial;
+      el._swB._tAccepted = t;
+    }
+  },
+  breakpoints(el, tstop, tstart = 0) {
+    const posA = String(el.params?.pos ?? 'a').toLowerCase() !== 'b';
+    const aPts = el._swA ? switchBreakpoints(el._swA, posA, tstop, tstart) : [];
+    const bPts = el._swB ? switchBreakpoints(el._swB, !posA, tstop, tstart) : [];
+    return aPts.length >= bPts.length ? aPts : bPts;
   },
   probe(el, s) {
     const [nc, na, nb] = el.n;
-    const posA = (el.params?.pos ?? 'a') === 'a';
-    const ga = el._ga ?? (posA ? SW_GON : SW_GOFF);
-    const gb = el._gb ?? (posA ? SW_GOFF : SW_GON);
+    const posA = String(el.params?.pos ?? 'a').toLowerCase() !== 'b';
+    const { gOn, gOff } = switchBounds(el);
+    const ga = el._ga ?? (posA ? gOn : gOff);
+    const gb = el._gb ?? (posA ? gOff : gOn);
     const vca = s.x(nc) - s.x(na);
     const vcb = s.x(nc) - s.x(nb);
     const ica = vca * ga;
@@ -583,7 +608,9 @@ export const SPDT = {
   set(el, key, value) {
     el.params = el.params || {};
     if (key === 'pos') {
-      el.params.pos = value === 'b' ? 'b' : 'a';
+      el.params.pos = String(value).toLowerCase() === 'b' ? 'b' : 'a';
+    } else if (key === 'Ron' || key === 'Roff') {
+      el.params[key] = num(value, el.params[key]);
     }
   },
 };

@@ -2,18 +2,9 @@
  * Independent and controlled voltage/current sources (CONTRACT §8.2).
  * Pure ES module — zero DOM dependencies.
  */
-import { parseEng } from '../../model/units.js';
+import { num } from './_helpers.js';
 
 const MAX_BREAKPOINTS = 10000;
-
-function num(v, fallback = 0) {
-  if (typeof v === 'number') return Number.isFinite(v) ? v : fallback;
-  if (typeof v === 'string') {
-    const p = parseEng(v);
-    return Number.isFinite(p) ? p : fallback;
-  }
-  return fallback;
-}
 
 function parsePwlPoints(raw) {
   if (Array.isArray(raw)) {
@@ -33,8 +24,8 @@ function parsePwlPoints(raw) {
     const tokens = raw.trim().split(/[\s,;()[\]]+/).filter(Boolean);
     const pts = [];
     for (let i = 0; i + 1 < tokens.length; i += 2) {
-      const t = parseEng(tokens[i]);
-      const v = parseEng(tokens[i + 1]);
+      const t = num(tokens[i], NaN);
+      const v = num(tokens[i + 1], NaN);
       if (Number.isFinite(t) && Number.isFinite(v)) pts.push([t, v]);
     }
     return pts.sort((a, b) => a[0] - b[0]);
@@ -160,8 +151,11 @@ function sourceBreakpoints(el, tstop, tstart, forcedWave, isCurrent) {
   }
   if (wave === 'pulse') return pulseBreakpoints(p, tstop, winStart);
   if (wave === 'pwl') {
-    const pts = parsePwlPoints(p.points);
-    return pts.map((pt) => pt[0]).filter((t) => t >= winStart && t <= tstop);
+    if (el._pwlRaw !== p.points) {
+      el._pwlRaw = p.points;
+      el._pwlPts = parsePwlPoints(p.points);
+    }
+    return el._pwlPts.map((pt) => pt[0]).filter((t) => t >= winStart && t <= tstop);
   }
   return [];
 }
@@ -263,7 +257,11 @@ function makeCurrentSource(type, forcedWave, defaultVal = 0) {
     },
     set(el, key, value) {
       el.params = el.params || {};
-      el.params[key] = value;
+      if (key === 'points' || key === 'wave' || key === 'waveform') {
+        el.params[key] = value;
+      } else {
+        el.params[key] = num(value, value);
+      }
       if (key === 'points') el._pwlRaw = undefined;
     },
   };
@@ -335,6 +333,11 @@ export const FGEN = {
       u = frac((el._phi ?? 0) + f * dtSince);
       el._phiTrial = u;
       el._tTrial = t;
+    } else {
+      el._phi = 0;
+      el._tAccepted = s.t ?? 0;
+      el._phiTrial = 0;
+      el._tTrial = s.t ?? 0;
     }
 
     const val = fgenEvalAtPhase(wave, u, amp, offset, duty) * (s.srcFactor ?? 1);

@@ -372,8 +372,9 @@ function drawPartLabels(ctx, part, def, colors, opts) {
   const offX = part.label?.dx ?? 0;
   const offY = part.label?.dy ?? 0;
 
-  // Smart placement: horizontal parts get text centered above; tall/vertical parts get text to right
-  const isTall = box.h > box.w * 1.15;
+  // Smart placement: multi-pin ICs/blocks avoid left/right wire buses; tall 2/3-pin parts get right-side label
+  const isBlockIc = (def.pins?.length ?? 0) >= 4;
+  const isTall = !isBlockIc && box.h > box.w * 1.15;
   let anchorX = box.x + box.w / 2 + offX;
   let anchorY = box.y - 0.25 + offY;
   let align = 'center';
@@ -388,8 +389,14 @@ function drawPartLabels(ctx, part, def, colors, opts) {
     anchorX = box.x + box.w / 2 + offX;
     anchorY = box.y + box.h - 0.1 + offY;
     baseline = 'top';
+  } else if (isBlockIc) {
+    // Multi-pin ICs & blocks: always place designator outside body above-left (clear of top pins & side wire buses)
+    anchorX = box.x + 0.25 + offX;
+    anchorY = box.y - 0.18 + offY;
+    align = 'left';
+    baseline = 'bottom';
   } else if (isTall) {
-    anchorX = box.x + box.w + 0.28 + offX;
+    anchorX = box.x + box.w + 0.22 + offX;
     anchorY = box.y + box.h / 2 + offY;
     align = 'left';
     baseline = 'middle';
@@ -456,6 +463,7 @@ export function drawPartSymbol(ctx, part, def, opts = {}) {
     dpr = 1,
     ghost = false,
     selected = false,
+    labelLift = false,
   } = opts;
 
   if (!def) return;
@@ -466,6 +474,7 @@ export function drawPartSymbol(ctx, part, def, opts = {}) {
     zoom,
     dpr,
     ghost,
+    labelLift,
   });
 
   if (!ghost) {

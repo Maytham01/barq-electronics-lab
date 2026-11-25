@@ -147,17 +147,17 @@ describe('Scheduler & Mixed-Signal Co-Simulation', () => {
     const loaded = await sched.load(clkLedDoc);
     assert.equal(loaded.ok, true);
 
-    // At t = 10 ms (HIGH phase), LED should be bright
+    // Real CLOCK starts LOW [0..50ms), goes HIGH [50..100ms), returns LOW [100..150ms)
     sched.advance(0.01);
-    assert.ok(sched.frame.display.LED1.brightness > 0.5, `Expected LED ON at 10ms, got ${sched.frame.display.LED1.brightness}`);
+    assert.ok(sched.frame.display.LED1.light < 0.01, `Expected LED OFF at 10ms, got ${sched.frame.display.LED1.light}`);
 
-    // Advance across 50 ms boundary into LOW phase (t = 60 ms) -> LED must turn OFF
+    // Advance across 50 ms boundary into HIGH phase (t = 60 ms) -> LED turns ON
     sched.advance(0.05);
-    assert.ok(sched.frame.display.LED1.brightness < 0.01, `Expected LED OFF at 60ms, got ${sched.frame.display.LED1.brightness}`);
+    assert.ok(sched.frame.display.LED1.light > 0.5, `Expected LED ON at 60ms, got ${sched.frame.display.LED1.light}`);
 
-    // Advance across 100 ms boundary back into HIGH phase (t = 110 ms) -> LED turns ON again
+    // Advance across 100 ms boundary back into LOW phase (t = 110 ms) -> LED turns OFF again
     sched.advance(0.05);
-    assert.ok(sched.frame.display.LED1.brightness > 0.5, `Expected LED ON again at 110ms`);
+    assert.ok(sched.frame.display.LED1.light < 0.01, `Expected LED OFF at 110ms, got ${sched.frame.display.LED1.light}`);
   });
 
   it('evaluates a2d bridges with hysteresis (VIL=1.5V, VIH=3.5V) without mid-band chatter', async () => {
@@ -331,5 +331,27 @@ describe('Scheduler & Mixed-Signal Co-Simulation', () => {
     }
     assert.equal(oscErr.code, 'E_DIGITAL_LOOP');
     assert.ok(oscErr.msg.ar.length > 0 && oscErr.msg.en.length > 0);
+  });
+
+  it('retains stub fallback compatibility when forceStubs is requested', async () => {
+    const divDoc = makeDoc(
+      [
+        { id: 'V1', type: 'VDC', x: 0, y: 2, rot: 0, params: { V: 10 } },
+        { id: 'GND1', type: 'GND', x: 0, y: 4, rot: 0, params: {} },
+        { id: 'R1', type: 'R', x: 4, y: 0, rot: 0, params: { R: 1000 } },
+        { id: 'R2', type: 'R', x: 6, y: 2, rot: 90, params: { R: 1000 } },
+      ],
+      [
+        { id: 'w1', points: [[0, 0], [2, 0]] },
+        { id: 'w2', points: [[6, 0], [6, 0]] },
+        { id: 'w3', points: [[6, 4], [0, 4]] },
+      ]
+    );
+    const stubSched = createScheduler({ engineOverrides: { forceStubs: true } });
+    const loaded = await stubSched.load(divDoc);
+    assert.equal(loaded.ok, true);
+    assert.equal(stubSched.usingReal.analog, false);
+    const midIdx = loaded.topology.nets.indexOf(loaded.topology.pinNet['R2.a']);
+    assert.ok(Math.abs(loaded.frame.v[midIdx] - 5.0) < 1e-3);
   });
 });

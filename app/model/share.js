@@ -411,7 +411,14 @@ export function decodeShare(input) {
         const obj = {};
         for (let i = 0; i < len; i += 1) {
           const k = strAt(r.uint());
-          obj[k] = readVal();
+          const val = readVal();
+          if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
+          Object.defineProperty(obj, k, {
+            value: val,
+            enumerable: true,
+            writable: true,
+            configurable: true,
+          });
         }
         return obj;
       }

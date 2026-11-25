@@ -39,7 +39,8 @@ function depletionQC(v, cjo, pb, mj, fc = 0.5) {
 function resolveMosModel(el, defaultPolarity) {
   const p = el.params || {};
   const defaultName = defaultPolarity === 'pmos' ? 'BS250' : '2N7000';
-  const base = models[p.model || defaultName] || models[defaultName];
+  const key = p.model || defaultName;
+  const base = el._getModel?.(key) || models[key] || models[defaultName];
   const pol = (p.polarity || base.polarity || defaultPolarity || 'nmos').toLowerCase();
   const sp = pol === 'pmos' ? -1 : 1;
   const W = Math.max(1e-9, Number(p.W ?? base.W ?? 1));
@@ -144,6 +145,7 @@ function makeMosDevice(type, defaultPolarity) {
       el.s0 = c.state(el, 0);
       el.s1 = c.state(el, 1);
       el.s2 = c.state(el, 2);
+      el._getModel = c.model ? (name) => c.model(name) : null;
       el._vgs = 0;
       el._vgd = 0;
       el._vbd = 0;
@@ -165,13 +167,13 @@ function makeMosDevice(type, defaultPolarity) {
       const vbdRaw = sp * (s.x(jb) - s.x(jd));
 
       const vgsOld = s.first
-        ? (s.mode === 'tran' ? (el._vgsAccepted ?? sp * (s.xo(ng) - s.xo(js))) : sp * (s.xo(ng) - s.xo(js)))
+        ? (s.mode === 'tran' ? (el._vgsAccepted ?? sp * (s.xo(ng) - s.xo(js))) : vgsRaw)
         : (el._vgs ?? 0);
       const vgdOld = s.first
-        ? (s.mode === 'tran' ? (el._vgdAccepted ?? sp * (s.xo(ng) - s.xo(jd))) : sp * (s.xo(ng) - s.xo(jd)))
+        ? (s.mode === 'tran' ? (el._vgdAccepted ?? sp * (s.xo(ng) - s.xo(jd))) : vgdRaw)
         : (el._vgd ?? 0);
       const vbdOld = s.first
-        ? (s.mode === 'tran' ? (el._vbdAccepted ?? sp * (s.xo(jb) - s.xo(jd))) : sp * (s.xo(jb) - s.xo(jd)))
+        ? (s.mode === 'tran' ? (el._vbdAccepted ?? sp * (s.xo(jb) - s.xo(jd))) : vbdRaw)
         : (el._vbd ?? 0);
 
       const vgs = s.fetlim(vgsRaw, vgsOld, m.vtoNorm);
@@ -211,13 +213,13 @@ function makeMosDevice(type, defaultPolarity) {
         vbd = el._vbd;
       } else {
         const vgsOld = s.first
-          ? (s.mode === 'tran' ? (el._vgsAccepted ?? sp * (s.xo(ng) - s.xo(js))) : sp * (s.xo(ng) - s.xo(js)))
+          ? (s.mode === 'tran' ? (el._vgsAccepted ?? sp * (s.xo(ng) - s.xo(js))) : vgsRaw)
           : (el._vgs ?? 0);
         const vgdOld = s.first
-          ? (s.mode === 'tran' ? (el._vgdAccepted ?? sp * (s.xo(ng) - s.xo(jd))) : sp * (s.xo(ng) - s.xo(jd)))
+          ? (s.mode === 'tran' ? (el._vgdAccepted ?? sp * (s.xo(ng) - s.xo(jd))) : vgdRaw)
           : (el._vgd ?? 0);
         const vbdOld = s.first
-          ? (s.mode === 'tran' ? (el._vbdAccepted ?? sp * (s.xo(jb) - s.xo(jd))) : sp * (s.xo(jb) - s.xo(jd)))
+          ? (s.mode === 'tran' ? (el._vbdAccepted ?? sp * (s.xo(jb) - s.xo(jd))) : vbdRaw)
           : (el._vbd ?? 0);
         vgs = s.fetlim(vgsRaw, vgsOld, m.vtoNorm);
         vgd = s.fetlim(vgdRaw, vgdOld, m.vtoNorm);

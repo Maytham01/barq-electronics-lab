@@ -53,6 +53,37 @@ describe('share.js — encodeShare & decodeShare', () => {
     assert.throws(() => decodeShare('!!!invalid!!!'));
   });
 
+  it('round-trips a digital counter + 7-segment doc and preserves compile/sim', () => {
+    const doc = createDoc({
+      meta: { title: { ar: 'عدّاد رقمي', en: 'Digital Counter' } },
+      parts: [
+        { id: 'CLK1', type: 'CLOCK', x: 2, y: 7, params: { f: 5, duty: 0.5 } },
+        { id: 'U1', type: 'COUNTER4', x: 10, y: 8, params: { tpd: 2e-8 } },
+        { id: 'U2', type: 'BCD7SEG', x: 20, y: 8, params: { tpd: 1e-8 } },
+        { id: 'DISP1', type: 'SEG7', x: 30, y: 8, params: { common: 'cathode' } },
+      ],
+      wires: [
+        { id: 'w0', points: [[4, 7], [7, 7]] },
+        { id: 'w1', points: [[13, 5], [17, 5]] },
+        { id: 'w2', points: [[13, 7], [17, 7]] },
+        { id: 'w3', points: [[13, 9], [17, 9]] },
+        { id: 'w4', points: [[13, 11], [17, 11]] },
+        { id: 'w5', points: [[23, 5], [27, 5]] },
+        { id: 'w6', points: [[23, 6], [27, 6]] },
+        { id: 'w7', points: [[23, 7], [27, 7]] },
+        { id: 'w8', points: [[23, 8], [27, 8]] },
+        { id: 'w9', points: [[23, 9], [27, 9]] },
+        { id: 'w10', points: [[23, 10], [27, 10]] },
+        { id: 'w11', points: [[23, 11], [27, 11]] },
+      ],
+    });
+    const decoded = decodeShare(`#c=${encodeShare(doc)}`);
+    assert.deepEqual(decoded, doc);
+    const comp = compile(decoded);
+    assert.equal(comp.ok, true, JSON.stringify(comp.errors));
+    assert.equal(comp.digital.gates.length, 4);
+  });
+
   it('re-exports full public API from app/model/index.js', () => {
     for (const name of [
       'parseEng', 'formatEng', 'pinWorld', 'transformPoint',

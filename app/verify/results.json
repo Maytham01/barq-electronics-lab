@@ -1,9 +1,9 @@
 {
   "schema": "barq-verify-results-v1",
-  "generatedAt": "2026-11-25T00:35:32.794Z",
+  "generatedAt": "2026-11-25T01:35:44.699Z",
   "nodeVersion": "v22.20.0",
   "platform": "linux",
-  "durationMs": 486.29,
+  "durationMs": 511.63,
   "modules": {
     "A05_catalog": {
       "ready": true,
@@ -50,8 +50,8 @@
     "A12_runtime": {
       "ready": true,
       "path": "app/runtime/scheduler.js",
-      "mtime": "2026-11-24T23:32:00.102Z",
-      "sizeBytes": 38137,
+      "mtime": "2026-11-25T01:08:46.538Z",
+      "sizeBytes": 40531,
       "reason": null
     }
   },
@@ -65,9 +65,9 @@
     "executed": 24,
     "passRateOfExecutedPct": 100,
     "maxRelErrorPct": 1.164746,
-    "medianRelErrorPct": 0.000071,
+    "medianRelErrorPct": 0,
     "allCasesMaxRelErrorPct": 11.416583,
-    "allCasesMedianRelErrorPct": 0.00062
+    "allCasesMedianRelErrorPct": 0.000141
   },
   "cases": [
     {
@@ -99,7 +99,7 @@
       "got": -1.7763568394002505e-15,
       "absError": 1.7763568394002505e-15,
       "relErrorPct": null,
-      "timingMs": 3.927,
+      "timingMs": 6.055,
       "points": [
         {
           "label": "VA",
@@ -169,7 +169,7 @@
       "got": 0.000294478527607362,
       "absError": 5.963111948670274e-19,
       "relErrorPct": 2.0249734325692844e-13,
-      "timingMs": 0.856,
+      "timingMs": 1.209,
       "points": [
         {
           "label": "VA",
@@ -239,7 +239,7 @@
       "got": 3.437499999999999,
       "absError": 8.881784197001252e-16,
       "relErrorPct": 2.5837917664003642e-14,
-      "timingMs": 2.208,
+      "timingMs": 2.43,
       "points": [
         {
           "label": "code_0001",
@@ -309,7 +309,7 @@
       "got": 9.290322580645164,
       "absError": 3.552713678800501e-15,
       "relErrorPct": 3.824101529264429e-14,
-      "timingMs": 1.664,
+      "timingMs": 1.662,
       "points": [
         {
           "label": "VA_analytic",
@@ -379,7 +379,7 @@
       "got": 4,
       "absError": 0,
       "relErrorPct": 0,
-      "timingMs": 0.606,
+      "timingMs": 0.567,
       "points": [
         {
           "label": "VE_VCVS",
@@ -431,7 +431,7 @@
       "got": 1.9673214093395268,
       "absError": 0.00002529209730606219,
       "relErrorPct": 0.0012855943127660391,
-      "timingMs": 7.194,
+      "timingMs": 7.903,
       "points": [
         {
           "label": "vC(0.5tau)",
@@ -686,7 +686,7 @@
       "got": 0.03934644180733516,
       "absError": 4.922214014990711e-7,
       "relErrorPct": 0.0012509777792078587,
-      "timingMs": 5.43,
+      "timingMs": 5.281,
       "points": [
         {
           "label": "iL(0.5tau)",
@@ -941,7 +941,7 @@
       "got": 13.369174481574696,
       "absError": 0.0006576756705634068,
       "relErrorPct": 0.004919585920503521,
-      "timingMs": 11.987,
+      "timingMs": 13.393,
       "points": [
         {
           "label": "V_peak",
@@ -1355,7 +1355,7 @@
       "got": 0.9980153878477263,
       "absError": 2.220446049250313e-16,
       "relErrorPct": 2.2248615364927626e-14,
-      "timingMs": 2.442,
+      "timingMs": 2.253,
       "points": [
         {
           "label": "mag@10.0Hz",
@@ -1824,7 +1824,7 @@
       "got": -172.46275902105637,
       "absError": 0.0062708920406464586,
       "relErrorPct": 0.0036362169429979157,
-      "timingMs": 2.069,
+      "timingMs": 3.086,
       "points": [
         {
           "label": "mag@50.0Hz",
@@ -2194,7 +2194,7 @@
       "got": 159.20229399570417,
       "absError": 0.04735090380884799,
       "relErrorPct": 0.029751450309342762,
-      "timingMs": 3.318,
+      "timingMs": 6.223,
       "points": [
         {
           "label": "f_0",
@@ -2881,7 +2881,7 @@
       "got": -4.999945000599393,
       "absError": 0.00005499940060715858,
       "relErrorPct": 0.0010999880121431715,
-      "timingMs": 0.69,
+      "timingMs": 0.967,
       "points": [
         {
           "label": "inverting_Vout",
@@ -2933,7 +2933,7 @@
       "got": 0.09920601857771268,
       "absError": 0.0007889812973185528,
       "relErrorPct": 0.7890207493420496,
-      "timingMs": 0.998,
+      "timingMs": 1.127,
       "points": [
         {
           "label": "gain@1000Hz",
@@ -3194,7 +3194,7 @@
       "got": 19.990002820184117,
       "absError": 0.002001725557658318,
       "relErrorPct": 0.01001263056477585,
-      "timingMs": 0.494,
+      "timingMs": 0.691,
       "points": [
         {
           "label": "Vs/Vp",
@@ -3246,7 +3246,7 @@
       "got": 0.4798870728342069,
       "absError": 2.1743951084118862e-10,
       "relErrorPct": 4.531055805660082e-8,
-      "timingMs": 3.253,
+      "timingMs": 3.355,
       "points": [
         {
           "label": "VD(0.1mA)",
@@ -3378,9 +3378,9 @@
           17.879187488710812,
           27.511246538317657,
           40.558491669763,
-          57.176338723961436,
-          77.21749511769116,
-          100.33665404595426
+          57.176338543227345,
+          77.21749494439179,
+          100.3366543133093
         ]
       }
     },
@@ -3418,7 +3418,7 @@
       "got": 5.063983722800427,
       "absError": 0.0879002845698933,
       "relErrorPct": 1.766455198370832,
-      "timingMs": 0.838,
+      "timingMs": 0.788,
       "points": [
         {
           "label": "Vout(Vin=3V)",
@@ -3563,7 +3563,7 @@
       "got": 1.5093208446110973,
       "absError": 0.19452045932988415,
       "relErrorPct": 11.41658315712612,
-      "timingMs": 23.931,
+      "timingMs": 27.091,
       "points": [
         {
           "label": "ripple_Vpp_vs_I/fC",
@@ -5504,7 +5504,7 @@
       "got": 0.0020224551605060944,
       "absError": 2.847032229760793e-9,
       "relErrorPct": 0.00014077089458218794,
-      "timingMs": 1.712,
+      "timingMs": 1.625,
       "points": [
         {
           "label": "VB",
@@ -5570,11 +5570,11 @@
       ],
       "status": "pass",
       "reason": null,
-      "expected": 0.256901861437296,
-      "got": 0.25690186064158776,
-      "absError": 7.957082215348521e-10,
-      "relErrorPct": 3.0973236903893225e-7,
-      "timingMs": 1.771,
+      "expected": 0.04546697044686973,
+      "got": 0.04546697046579539,
+      "absError": 1.8925659650559368e-11,
+      "relErrorPct": 4.16250730245484e-8,
+      "timingMs": 2.121,
       "points": [
         {
           "label": "ID(Vgs=2.60V)",
@@ -5598,63 +5598,63 @@
           "label": "ID(Vgs=3.10V)",
           "unit": "A",
           "expected": 0.1698129318696914,
-          "got": 0.1698129318523062,
-          "absError": 1.738520438721025e-11,
-          "relErrorPct": 1.0237856561213524e-8,
+          "got": 0.16981293188546584,
+          "absError": 1.5774437311932843e-11,
+          "relErrorPct": 9.289302727567065e-9,
           "pass": true
         },
         {
           "label": "ID(Vgs=3.35V)",
           "unit": "A",
           "expected": 0.256901861437296,
-          "got": 0.25690186064158776,
-          "absError": 7.957082215348521e-10,
-          "relErrorPct": 3.0973236903893225e-7,
+          "got": 0.2569018614520367,
+          "absError": 1.474070865370436e-11,
+          "relErrorPct": 5.73787537826083e-9,
           "pass": true
         },
         {
           "label": "ID(Vgs=3.60V)",
           "unit": "A",
           "expected": 0.3586092443063871,
-          "got": 0.35860924432051433,
-          "absError": 1.412725492144773e-11,
-          "relErrorPct": 3.939456426666387e-9,
+          "got": 0.358609244320456,
+          "absError": 1.4068912701503677e-11,
+          "relErrorPct": 3.923187403803661e-9,
           "pass": true
         },
         {
           "label": "ID(Vgs=3.85V)",
           "unit": "A",
           "expected": 0.47367594056655854,
-          "got": 0.47367594058017626,
-          "absError": 1.3617718064296014e-11,
-          "relErrorPct": 2.8749017836979462e-9,
+          "got": 0.47367594058013723,
+          "absError": 1.357869372498044e-11,
+          "relErrorPct": 2.866663168228286e-9,
           "pass": true
         },
         {
           "label": "ID(Vgs=4.10V)",
           "unit": "A",
           "expected": 0.6009938481158303,
-          "got": 0.60099384812902,
-          "absError": 1.3189671577151785e-11,
-          "relErrorPct": 2.1946433592461203e-9,
+          "got": 0.6009938481289939,
+          "absError": 1.3163581336073094e-11,
+          "relErrorPct": 2.190302176526782e-9,
           "pass": true
         },
         {
           "label": "ID(Vgs=4.35V)",
           "unit": "A",
           "expected": 0.7395822189876571,
-          "got": 0.7395822190004435,
-          "absError": 1.2786438574607928e-11,
-          "relErrorPct": 1.728873172763679e-9,
+          "got": 0.7395822190004303,
+          "absError": 1.2773226920614889e-11,
+          "relErrorPct": 1.7270868055885566e-9,
           "pass": true
         },
         {
           "label": "ID(Vgs=4.60V)",
           "unit": "A",
           "expected": 0.8885684746083262,
-          "got": 0.888568474620695,
-          "absError": 1.2368772672743944e-11,
-          "relErrorPct": 1.3919886903703172e-9,
+          "got": 0.8885684746207152,
+          "absError": 1.2388978731792122e-11,
+          "relErrorPct": 1.3942626917135546e-9,
           "pass": true
         }
       ],
@@ -5711,13 +5711,13 @@
           11.789958382836561,
           45.46697046579539,
           98.78215391574133,
-          169.8129318523062,
-          256.90186064158775,
-          358.60924432051434,
-          473.67594058017625,
-          600.99384812902,
-          739.5822190004435,
-          888.568474620695
+          169.81293188546584,
+          256.9018614520367,
+          358.609244320456,
+          473.67594058013725,
+          600.9938481289939,
+          739.5822190004303,
+          888.5684746207152
         ]
       }
     },
@@ -5751,7 +5751,7 @@
       "got": 264.0539466464553,
       "absError": 3.1118016663157277,
       "relErrorPct": 1.1647457377929826,
-      "timingMs": 14.206,
+      "timingMs": 15.787,
       "points": [
         {
           "label": "frequency",
@@ -5797,11 +5797,11 @@
       ],
       "status": "pass",
       "reason": null,
-      "expected": 0,
-      "got": 0,
+      "expected": 28,
+      "got": 28,
       "absError": 0,
       "relErrorPct": 0,
-      "timingMs": 3.13,
+      "timingMs": 4.692,
       "points": [
         {
           "label": "AND(0,0)",
@@ -6081,11 +6081,11 @@
       ],
       "status": "pass",
       "reason": null,
-      "expected": 0,
-      "got": 0,
+      "expected": 6,
+      "got": 6,
       "absError": 0,
       "relErrorPct": 0,
-      "timingMs": 0.457,
+      "timingMs": 0.541,
       "points": [
         {
           "label": "Q_capture_0",
@@ -6167,11 +6167,11 @@
       ],
       "status": "pass",
       "reason": null,
-      "expected": 0,
-      "got": 0,
+      "expected": 17,
+      "got": 17,
       "absError": 0,
       "relErrorPct": 0,
-      "timingMs": 0.684,
+      "timingMs": 0.882,
       "points": [
         {
           "label": "after_reset",
@@ -6355,11 +6355,11 @@
       ],
       "status": "pass",
       "reason": null,
-      "expected": 0,
-      "got": 6.883538069373027e-18,
-      "absError": 6.883538069373027e-18,
-      "relErrorPct": null,
-      "timingMs": 5.555,
+      "expected": 0.011938412327704725,
+      "got": 0.01193841232773164,
+      "absError": 2.6914234729780162e-14,
+      "relErrorPct": 2.2544232843526427e-10,
+      "timingMs": 6.557,
       "points": [
         {
           "label": "I_LED_high",

@@ -399,3 +399,14 @@ Requests for those paths go to the new owner's `.orchestra/requests/<ID>.md`.
 **A01 now also owns `app/ui/**`, `site/**`, `docs/brand/**` and `app/dev/kit.html`** (A11's design kit, logo, icons and the first
 draft of the landing page). A01 is the integrator and the art director for the rest of the night.
 Live accounts: 1, 2, 3, 4, 6, 7, 8, 10.
+
+### A6 (04:45) — Arabic typography rule
+**Never apply `letter-spacing` (or `font-variant: small-caps`, or `text-transform`) to Arabic text** — it breaks the cursive
+joining (we saw «نـاجحة» and the spaced «بـرق» in the landing page nav). Every rule that adds tracking must be scoped to Latin
+(`:lang(en)`), and `:lang(ar), [dir=rtl] { letter-spacing: 0 }` must win. The Arabic wordmark is the hand-built SVG, never
+spaced text. All UI owners: check your CSS and canvas text (canvas `letterSpacing` too).
+
+### A7 (04:45) — final stretch plan
+- Until 05:50: finish and polish what you own; no large new features.
+- 05:50–06:30 **stabilisation**: tests green, zero console errors on every page, progress file + module README complete,
+  nothing half-written on disk. The run ends at 06:30 sharp.

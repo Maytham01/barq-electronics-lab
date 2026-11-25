@@ -57,6 +57,10 @@ export function normalizeRot(rot = 0) {
  * Transform a local symbol point (lx, ly) into world coordinates for `part`.
  * Order: T(part.x, part.y) * R(part.rot clockwise) * S(part.mirror ? -x : x, y).
  */
+function cleanZero(n) {
+  return n === 0 ? 0 : n;
+}
+
 export function transformLocalPoint(lx, ly, part) {
   const x0 = part.mirror ? -lx : lx;
   const y0 = ly;
@@ -73,7 +77,7 @@ export function transformLocalPoint(lx, ly, part) {
     rx = y0;
     ry = -x0;
   }
-  return [part.x + rx, part.y + ry];
+  return [cleanZero(part.x + rx), cleanZero(part.y + ry)];
 }
 
 /**
@@ -83,10 +87,10 @@ export function transformLocalDir(dx, dy, part) {
   const x0 = part.mirror ? -dx : dx;
   const y0 = dy;
   const rot = normalizeRot(part.rot || 0);
-  if (rot === 90) return [-y0, x0];
-  if (rot === 180) return [-x0, -y0];
-  if (rot === 270) return [y0, -x0];
-  return [x0, y0];
+  if (rot === 90) return [cleanZero(-y0), cleanZero(x0)];
+  if (rot === 180) return [cleanZero(-x0), cleanZero(-y0)];
+  if (rot === 270) return [cleanZero(y0), cleanZero(-x0)];
+  return [cleanZero(x0), cleanZero(y0)];
 }
 
 /**

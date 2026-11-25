@@ -208,13 +208,14 @@ test('CONTRACT §3 ↔ A06: every catalog part has a schematic symbol', async (t
   }
 });
 
-test('CONTRACT §4 & §5: every example circuit in app/examples/ validates and compiles', async (t) => {
+test('CONTRACT §4 & §5: every example circuit in app/examples/ validates, compiles, and simulates', async (t) => {
   const indexPath = path.join(APP_DIR, 'examples/index.json');
   if (!fs.existsSync(indexPath)) {
     t.skip('Awaiting A05 app/examples/index.json');
     return;
   }
   const compileMod = await importOptional('model/compile.js');
+  const anaMod = await importOptional('engine/analog/index.js');
   if (!compileMod?.compile) {
     t.skip('Awaiting A05 app/model/compile.js');
     return;
@@ -230,6 +231,17 @@ test('CONTRACT §4 & §5: every example circuit in app/examples/ validates and c
     assert.equal(v.ok, true, `Example ${slug} failed validateDoc: ${JSON.stringify(v.errors)}`);
     const c = compileMod.compile(doc);
     assert.equal(c.ok, true, `Example ${slug} failed compile: ${JSON.stringify(c.errors)}`);
+    assert.deepEqual(c.warnings || [], [], `Example ${slug} compile warnings: ${JSON.stringify(c.warnings)}`);
+
+    if (anaMod?.createCircuit && c.analog?.elements?.length) {
+      const ckt = anaMod.createCircuit(c.analog, { devices: devicesMod.devices });
+      const op = ckt.op();
+      assert.equal(op.ok, true, `Example ${slug} failed OP: ${JSON.stringify(op)}`);
+    }
+    if (c.digital?.gates?.length) {
+      const d = digitalMod.createDigital(c.digital, { parts: digitalMod.parts });
+      d.advanceTo(1e-4);
+    }
   }
 });
 

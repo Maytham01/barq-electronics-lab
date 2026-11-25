@@ -134,22 +134,25 @@ export const IEC_DRAWERS = {
     line(ctx, -0.62, -1.18, 0.62, -1.18);
   },
 
-  LABEL(ctx, part, colors) {
+  LABEL(ctx, part, colors, opts = {}) {
     const labelText = String(part?.params?.name || 'NET');
     const w = Math.max(1.8, Math.min(4.2, 0.8 + labelText.length * 0.34));
-    line(ctx, 0, 0, 0.45, 0);
+    const lift = Boolean(opts.labelLift);
+    const fy = lift ? -0.78 : 0;
+    const fx = lift ? 0.55 : 0.45;
+    polyline(ctx, [[0, 0], [fx * 0.55, fy], [fx, fy]]);
     ctx.beginPath();
-    ctx.moveTo(0.45, 0);
-    ctx.lineTo(0.9, -0.55);
-    ctx.lineTo(0.45 + w, -0.55);
-    ctx.lineTo(0.45 + w, 0.55);
-    ctx.lineTo(0.9, 0.55);
+    ctx.moveTo(fx, fy);
+    ctx.lineTo(fx + 0.42, fy - 0.52);
+    ctx.lineTo(fx + w, fy - 0.52);
+    ctx.lineTo(fx + w, fy + 0.52);
+    ctx.lineTo(fx + 0.42, fy + 0.52);
     ctx.closePath();
     ctx.fillStyle = colors.bodyFill;
     ctx.fill();
     ctx.stroke();
 
-    drawUprightText(ctx, 0.65 + w / 2, 0.02, labelText, {
+    drawUprightText(ctx, fx + 0.2 + w / 2, fy + 0.02, labelText, {
       rot: part.rot,
       mirror: part.mirror,
       color: colors.stroke,
@@ -627,7 +630,7 @@ export const IEC_DRAWERS = {
   },
 
   BCD7SEG(ctx, part, colors) {
-    const x0 = -1.95, y0 = -3.55, w = 3.9, h = 7.1;
+    const x0 = -1.95, y0 = -3.72, w = 3.9, h = 7.44;
     for (const dy of [-3, -1, 1, 3]) line(ctx, -3, dy, x0, dy);
     line(ctx, -1, -4, -1, y0);
     line(ctx, 1, -4, 1, y0);
@@ -635,13 +638,13 @@ export const IEC_DRAWERS = {
     ctx.fillStyle = colors.bodyFill;
     ctx.fillRect(x0, y0, w, h);
     ctx.strokeRect(x0, y0, w, h);
-    const lbl = { rot: part.rot, mirror: part.mirror, color: colors.labelMuted, font: '500 0.34px "JetBrains Mono", monospace' };
-    drawUprightText(ctx, 0, -1.3, 'BCD', { rot: part.rot, mirror: part.mirror, color: colors.stroke, font: '700 0.44px "JetBrains Mono", monospace' });
-    drawUprightText(ctx, 0, -0.55, '7SEG', { rot: part.rot, mirror: part.mirror, color: colors.stroke, font: '600 0.35px "JetBrains Mono", monospace' });
-    drawUprightText(ctx, -1, -3.05, 'LT', lbl);
-    drawUprightText(ctx, 1, -3.05, 'BI', lbl);
-    ['D0', 'D1', 'D2', 'D3'].forEach((t, idx) => drawUprightText(ctx, -1.3, -3 + idx * 2, t, lbl));
-    ['a', 'b', 'c', 'd', 'e', 'f', 'g'].forEach((t, idx) => drawUprightText(ctx, 1.5, -3 + idx, t, lbl));
+    const lbl = { rot: part.rot, mirror: part.mirror, color: colors.labelMuted, font: '500 0.31px "JetBrains Mono", monospace' };
+    drawUprightText(ctx, 0, -0.55, 'BCD', { rot: part.rot, mirror: part.mirror, color: colors.stroke, font: '700 0.44px "JetBrains Mono", monospace' });
+    drawUprightText(ctx, 0, 0.25, '7SEG', { rot: part.rot, mirror: part.mirror, color: colors.stroke, font: '600 0.35px "JetBrains Mono", monospace' });
+    drawUprightText(ctx, -0.82, -3.35, 'LT', lbl);
+    drawUprightText(ctx, 0.82, -3.35, 'BI', lbl);
+    ['D0', 'D1', 'D2', 'D3'].forEach((t, idx) => drawUprightText(ctx, -1.48, -3 + idx * 2, t, lbl));
+    ['a', 'b', 'c', 'd', 'e', 'f', 'g'].forEach((t, idx) => drawUprightText(ctx, 1.58, -3 + idx, t, lbl));
   },
 
   SHIFT8(ctx, part, colors) {

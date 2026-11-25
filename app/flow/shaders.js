@@ -440,7 +440,7 @@ void main() {
   float pxPerWorld = u_zoom * 20.0;
   float zoomScale = clamp(sqrt(u_zoom), 0.72, 1.48);
 
-  float headR = (1.85 * zoomScale * size) / pxPerWorld;
+  float headR = (mix(1.85, 2.05, u_themeMix) * zoomScale * size) / pxPerWorld;
   float headPad = headR * 1.9;
   float halfWidth = headR * 2.2;
   float effTail = max(tailW, headR * 2.2);
@@ -508,16 +508,16 @@ void main() {
                  + srgbToLin(tailTint) * (tail * 1.18)) * v_alpha;
   float nightA = clamp((headCore * 0.94 + headHalo * 0.28 + tail * 0.84) * v_alpha, 0.0, 1.0);
 
-  // Day chart: burnished-brass / voltage-ink elongated droplet with warm ivory glint
-  vec3 dayBrassDeep = vec3(0.420, 0.294, 0.086); // #6B4B16
+  // Day chart: burnished-brass / voltage-ink elongated droplet with crisp ivory glint
+  vec3 dayBrassDeep = vec3(0.360, 0.240, 0.060);
   vec3 dayBrass = vec3(0.541, 0.392, 0.141);     // #8A6424
   vec3 dayGlint = vec3(1.0, 0.992, 0.965);       // #FFFDF6
-  vec3 dayHeadInk = mix(dayBrassDeep, dayGlint, exp(-headD * headD * 7.5) * 0.85);
-  vec3 dayTailInk = mix(dayBrass, mix(vCol, dayBrassDeep, 0.22), smoothstep(0.0, 0.32, tailU));
-  float wHead = headCore + headHalo * 0.28;
-  float wTail = tail * 1.05;
+  vec3 dayHeadInk = mix(dayBrassDeep, dayGlint, exp(-headD * headD * 7.2) * 0.92);
+  vec3 dayTailInk = mix(dayBrassDeep, mix(vCol * 0.78, dayBrass, 0.35), smoothstep(0.0, 0.38, tailU));
+  float wHead = headCore + headHalo * 0.30;
+  float wTail = tail * 1.15;
   vec3 dayCol = (dayHeadInk * wHead + dayTailInk * wTail) / max(1e-4, wHead + wTail);
-  float dayA = clamp((headCore * 0.94 + headHalo * 0.22 + tail * 0.78) * v_alpha, 0.0, 0.95);
+  float dayA = clamp((headCore * 0.98 + headHalo * 0.26 + tail * 0.86) * v_alpha, 0.0, 0.96);
 
   vec3 outRgb = mix(nightLin, dayCol * dayA, u_themeMix);
   float outA = mix(nightA, dayA, u_themeMix);

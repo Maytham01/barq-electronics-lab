@@ -997,10 +997,21 @@ export function mount(el, app = {}) {
     if (qLab && getLab(qLab)) {
       if (app.store?.patch) app.store.patch('panels', { labs: true });
       openLab(qLab, { loadCircuit: false });
+      let loadedByBus = false;
+      const off = app.bus?.once?.('doc:loaded', (ev) => {
+        if (ev?.reason !== 'lab') {
+          loadedByBus = true;
+          const l = getLab(qLab);
+          if (l) loadCircuitIntoApp(l);
+        }
+      });
       setTimeout(() => {
-        const l = getLab(qLab);
-        if (l) loadCircuitIntoApp(l);
-      }, 60);
+        if (!loadedByBus) {
+          off?.();
+          const l = getLab(qLab);
+          if (l) loadCircuitIntoApp(l);
+        }
+      }, 250);
     } else {
       render();
     }

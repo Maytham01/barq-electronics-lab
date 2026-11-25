@@ -38,7 +38,7 @@ export class SymbolBitmapCache {
     return { size: this.map.size, hits: this.hits, misses: this.misses };
   }
 
-  stateKeyForPart(part) {
+  stateKeyForPart(part, opts = {}) {
     if (!part) return '';
     switch (part.type) {
       case 'SW':
@@ -51,13 +51,13 @@ export class SymbolBitmapCache {
       case 'POT':
         return String(Math.round(Number(part.params?.pos ?? 0.5) * 50));
       case 'LABEL':
-        return String(part.params?.name || 'NET');
+        return `${String(part.params?.name || 'NET')}|${opts.labelLift ? 1 : 0}`;
       default:
         return '';
     }
   }
 
-  drawCached(ctx, part, def, { standard = 'iec', themeKey = 'night', colors, zoom = 1, dpr = 1, ghost = false }) {
+  drawCached(ctx, part, def, { standard = 'iec', themeKey = 'night', colors, zoom = 1, dpr = 1, ghost = false, labelLift = false }) {
     const drawers = standard === 'ansi' ? ANSI_DRAWERS : IEC_DRAWERS;
     const drawer = drawers[part.type];
     if (!drawer) return false;
@@ -71,7 +71,7 @@ export class SymbolBitmapCache {
       ? Math.max(8, Math.round(rawPxPerUnit))
       : Math.min(160, Math.round(rawPxPerUnit / 2) * 2);
 
-    const sKey = this.stateKeyForPart(part);
+    const sKey = this.stateKeyForPart(part, { labelLift });
     const cacheKey = `${standard}|${themeKey}|${part.type}|${rot}|${mirror ? 1 : 0}|${sKey}|${bucketPx}`;
 
     let entry = this.map.get(cacheKey);
@@ -98,7 +98,7 @@ export class SymbolBitmapCache {
 
       if (!off) {
         // Fallback direct vector render when no offscreen canvas is available
-        this.drawVectorDirect(ctx, relPart, part, drawer, colors, zoom);
+        this.drawVectorDirect(ctx, relPart, part, drawer, colors, zoom, { labelLift });
         return true;
       }
 
@@ -117,7 +117,7 @@ export class SymbolBitmapCache {
       octx.lineCap = 'round';
       octx.lineJoin = 'round';
 
-      drawer(octx, part, colors);
+      drawer(octx, part, colors, { labelLift });
       octx.restore();
 
       entry = { canvas: off, minX, minY, wUnits, hUnits, pxPerUnit: bucketPx };
@@ -141,7 +141,7 @@ export class SymbolBitmapCache {
     return true;
   }
 
-  drawVectorDirect(ctx, _relPart, part, drawer, colors, zoom = 1) {
+  drawVectorDirect(ctx, _relPart, part, drawer, colors, zoom = 1, opts = {}) {
     const rot = normalizeRot(part.rot || 0);
     ctx.save();
     ctx.translate(part.x, part.y);
@@ -152,7 +152,7 @@ export class SymbolBitmapCache {
     ctx.lineWidth = 1.5 / (20 * zoom);
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    drawer(ctx, part, colors);
+    drawer(ctx, part, colors, opts);
     ctx.restore();
   }
 }

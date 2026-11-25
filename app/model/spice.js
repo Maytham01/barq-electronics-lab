@@ -826,17 +826,18 @@ export function exportSpice(doc) {
         break;
       case 'BAT': {
         const rint = Number(p.Rint ?? 0);
+        const vId = spiceId('V', el.id);
         if (rint > 0) {
           const mid = `${el.id}_int`;
-          lines.push(`V${el.id} ${mid} ${n[1]} DC ${fmtSpice(p.V ?? 9)}`);
+          lines.push(`${vId} ${mid} ${n[1]} DC ${fmtSpice(p.V ?? 9)}`);
           lines.push(`R${el.id}_int ${mid} ${n[0]} ${fmtSpice(rint)}`);
         } else {
-          lines.push(`V${el.id} ${n[0]} ${n[1]} DC ${fmtSpice(p.V ?? 9)}`);
+          lines.push(`${vId} ${n[0]} ${n[1]} DC ${fmtSpice(p.V ?? 9)}`);
         }
         break;
       }
       case 'AMMETER':
-        lines.push(`V${el.id} ${n[0]} ${n[1]} DC 0`);
+        lines.push(`${spiceId('V', el.id)} ${n[0]} ${n[1]} DC 0`);
         break;
       case 'IDC':
         lines.push(`${spiceId('I', el.id)} ${n[0]} ${n[1]} DC ${fmtSpice(p.I ?? 0.01)}`);
@@ -860,12 +861,13 @@ export function exportSpice(doc) {
         const amp = Number(p.amp ?? 5);
         const off = Number(p.offset ?? 0);
         const f = Number(p.f ?? 1000);
+        const vId = spiceId('V', el.id);
         if (p.wave === 'square') {
           const per = 1 / Math.max(1e-9, f);
           const pw = per * (p.duty ?? 0.5);
-          lines.push(`V${el.id} ${n[0]} ${n[1]} PULSE(${fmtSpice(off - amp)} ${fmtSpice(off + amp)} 0 1n 1n ${fmtSpice(pw)} ${fmtSpice(per)})`);
+          lines.push(`${vId} ${n[0]} ${n[1]} PULSE(${fmtSpice(off - amp)} ${fmtSpice(off + amp)} 0 1n 1n ${fmtSpice(pw)} ${fmtSpice(per)})`);
         } else {
-          lines.push(`V${el.id} ${n[0]} ${n[1]} SIN(${fmtSpice(off)} ${fmtSpice(amp)} ${fmtSpice(f)})`);
+          lines.push(`${vId} ${n[0]} ${n[1]} SIN(${fmtSpice(off)} ${fmtSpice(amp)} ${fmtSpice(f)})`);
         }
         break;
       }
@@ -876,10 +878,10 @@ export function exportSpice(doc) {
         lines.push(`${spiceId('G', el.id)} ${n[0]} ${n[1]} ${n[2]} ${n[3]} ${fmtSpice(p.gain ?? 1e-3)}`);
         break;
       case 'F':
-        lines.push(`${spiceId('F', el.id)} ${n[0]} ${n[1]} ${p.ctrl ?? 'V1'} ${p.gain ?? 1}`);
+        lines.push(`${spiceId('F', el.id)} ${n[0]} ${n[1]} ${spiceId('V', p.ctrl ?? 'V1')} ${p.gain ?? 1}`);
         break;
       case 'H':
-        lines.push(`${spiceId('H', el.id)} ${n[0]} ${n[1]} ${p.ctrl ?? 'V1'} ${fmtSpice(p.gain ?? 1000)}`);
+        lines.push(`${spiceId('H', el.id)} ${n[0]} ${n[1]} ${spiceId('V', p.ctrl ?? 'V1')} ${fmtSpice(p.gain ?? 1000)}`);
         break;
       case 'D':
       case 'ZD':

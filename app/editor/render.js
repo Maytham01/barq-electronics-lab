@@ -12,6 +12,7 @@ import {
   partWorldBBox,
   rubberBandWire,
   screenToWorld,
+  transformLocalDir,
   worldToScreen,
 } from './geometry.js';
 import { drawPartSymbol, resolveCanvasColors } from './symbols/index.js';
@@ -223,6 +224,26 @@ export function renderSkyScene(ctx, state) {
       if (nid) netDigitalVal = netDig.get(nid);
     }
 
+    // Determine if a LABEL's flag direction collides with an attached wire stub -> lift cleanly above wire
+    let labelLift = false;
+    if (part.type === 'LABEL') {
+      const [dx, dy] = transformLocalDir(1, 0, part);
+      const probeX = part.x + dx * 0.5;
+      const probeY = part.y + dy * 0.5;
+      labelLift = effectiveWires.some(({ pts }) => {
+        for (let i = 0; i < (pts?.length ?? 0) - 1; i++) {
+          const [ax, ay] = pts[i];
+          const [bx, by] = pts[i + 1];
+          const minX = Math.min(ax, bx), maxX = Math.max(ax, bx);
+          const minY = Math.min(ay, by), maxY = Math.max(ay, by);
+          if (probeX >= minX - 0.05 && probeX <= maxX + 0.05 && probeY >= minY - 0.05 && probeY <= maxY + 0.05) {
+            return true;
+          }
+        }
+        return false;
+      });
+    }
+
     drawPartSymbol(ctx, part, def, {
       standard,
       colors,
@@ -234,6 +255,7 @@ export function renderSkyScene(ctx, state) {
       displayVal: latestFrame?.display?.[part.id],
       netDigitalVal,
       interactiveActive: interactiveActiveId === part.id,
+      labelLift,
       nowMs,
       reducedMotion,
     });
