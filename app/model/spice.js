@@ -862,10 +862,15 @@ export function exportSpice(doc) {
         const off = Number(p.offset ?? 0);
         const f = Number(p.f ?? 1000);
         const vId = spiceId('V', el.id);
+        const per = 1 / Math.max(1e-9, f);
         if (p.wave === 'square') {
-          const per = 1 / Math.max(1e-9, f);
           const pw = per * (p.duty ?? 0.5);
           lines.push(`${vId} ${n[0]} ${n[1]} PULSE(${fmtSpice(off - amp)} ${fmtSpice(off + amp)} 0 1n 1n ${fmtSpice(pw)} ${fmtSpice(per)})`);
+        } else if (p.wave === 'triangle') {
+          const half = per * 0.5;
+          lines.push(`${vId} ${n[0]} ${n[1]} PULSE(${fmtSpice(off - amp)} ${fmtSpice(off + amp)} 0 ${fmtSpice(half)} ${fmtSpice(half)} 1p ${fmtSpice(per)})`);
+        } else if (p.wave === 'saw') {
+          lines.push(`${vId} ${n[0]} ${n[1]} PULSE(${fmtSpice(off - amp)} ${fmtSpice(off + amp)} 0 ${fmtSpice(per * 0.999)} ${fmtSpice(per * 0.001)} 1p ${fmtSpice(per)})`);
         } else {
           lines.push(`${vId} ${n[0]} ${n[1]} SIN(${fmtSpice(off)} ${fmtSpice(amp)} ${fmtSpice(f)})`);
         }

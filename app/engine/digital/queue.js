@@ -184,6 +184,7 @@ export class EventQueue {
    * @param {{ t: number, seq: number, kind: number, target: number, val: number, gen: number }} out
    */
   popInto(out) {
+    if (this._size === 0) return false;
     out.t = this._t[0];
     out.seq = this._seq[0];
     out.kind = this._kind[0];
@@ -191,5 +192,6 @@ export class EventQueue {
     out.val = this._val[0];
     out.gen = this._gen[0];
     this._popDiscard();
+    return true;
   }
 }

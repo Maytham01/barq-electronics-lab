@@ -451,7 +451,11 @@ export function createScheduler(opts = {}) {
         parts.push(eid);
       }
     }
-    const nets = Array.isArray(errOrRes?.nets) ? errOrRes.nets : [];
+    const nets = Array.isArray(errOrRes?.nets)
+      ? errOrRes.nets
+      : Array.isArray(errOrRes?.nodes)
+        ? errOrRes.nodes
+        : [];
     return makeBilingualError(
       errOrRes?.code || fallbackCode,
       errOrRes?.msg,
@@ -612,7 +616,7 @@ export function createScheduler(opts = {}) {
             ? disp.value
             : typeof disp.state === 'number'
               ? disp.state
-              : 2;
+              : disp.state === '0' ? 0 : disp.state === '1' ? 1 : disp.state === 'Z' ? 3 : 2;
           const lit = disp.lit !== undefined ? Boolean(disp.lit) : valNum === 1;
           display[partObj.id] = {
             value: valNum,
@@ -1039,14 +1043,17 @@ export function createScheduler(opts = {}) {
         const eIds = partMap[pId] || [pId];
         const primaryEl = eIds[0];
         const pinMap = {};
-        if (rawPinI && rawPinI[primaryEl]) {
-          Object.assign(pinMap, rawPinI[primaryEl]);
-        } else if (rawPinI && rawPinI[pId]) {
-          Object.assign(pinMap, rawPinI[pId]);
+        const srcPin = (rawPinI && (rawPinI[primaryEl] || rawPinI[pId])) || null;
+        if (Array.isArray(srcPin)) {
+          for (let k = 0; k < pDefs.length && k < srcPin.length; k++) {
+            pinMap[pDefs[k].id] = srcPin[k];
+          }
+        } else if (srcPin && typeof srcPin === 'object') {
+          Object.assign(pinMap, srcPin);
         } else if (rawI && rawI[primaryEl] !== undefined) {
           const iVal = rawI[primaryEl];
           if (seriesLen > 0 && iVal instanceof Float64Array) {
-            if (pDefs.length >= 1) pinMap[pDefs[0].id] = iVal;
+            if (pDefs.length >= 1) pinMap[pDefs[0].id] = new Float64Array(iVal);
             if (pDefs.length === 2) {
               const neg = new Float64Array(seriesLen);
               for (let k = 0; k < seriesLen; k++) neg[k] = -iVal[k];
@@ -1063,7 +1070,7 @@ export function createScheduler(opts = {}) {
     };
 
     if (kind === 'op') {
-      const res = ckt.op(analyzeOpts);
+      const res = ckt.op({ ...analyzeOpts, includePinI: true });
       if (!res?.ok) return { ok: false, ...mapEngineError(res, 'E_ANALYSIS') };
       const v = { '0': 0 };
       for (const netId of analysisTopo.nets) {
@@ -1082,7 +1089,22 @@ export function createScheduler(opts = {}) {
     }
 
     if (kind === 'ac') {
-      const res = ckt.ac(analyzeOpts);
+      if (analyzeOpts.source) {
+        const srcIds = partMap[analyzeOpts.source] || [analyzeOpts.source];
+        for (const el of analog.elements) {
+          if (srcIds.includes(el.id) && !(Number(el.params?.acmag) > 0)) {
+            el.params = { ...(el.params || {}), acmag: 1 };
+          }
+        }
+      }
+      const cktAc = analyzeOpts.source
+        ? engines.createCircuit(analog, {
+            devices: engines.devices,
+            models: engines.models,
+            options: { models: analog.models },
+          })
+        : ckt;
+      const res = cktAc.ac(analyzeOpts);
       if (!res?.ok) return { ok: false, ...mapEngineError(res, 'E_ANALYSIS') };
       const v = {};
       for (const netId of analysisTopo.nets) {
@@ -1101,7 +1123,7 @@ export function createScheduler(opts = {}) {
         );
         if (mapped) sourceElem = mapped;
       }
-      const res = ckt.dc({ ...analyzeOpts, source: sourceElem });
+      const res = ckt.dc({ ...analyzeOpts, source: sourceElem, includePinI: true });
       if (!res?.ok) return { ok: false, ...mapEngineError(res, 'E_ANALYSIS') };
       const v = {};
       for (const netId of analysisTopo.nets) {
@@ -1120,7 +1142,7 @@ export function createScheduler(opts = {}) {
     if (kind === 'tran') {
       const tstop = Number(analyzeOpts.tstop ?? 1e-3);
       const tstep = Number(analyzeOpts.tstep ?? tstop / 200);
-      const res = ckt.tran({ ...analyzeOpts, tstop, tstep });
+      const res = ckt.tran({ ...analyzeOpts, tstop, tstep, includePinI: true });
       if (!res?.ok) return { ok: false, ...mapEngineError(res, 'E_ANALYSIS') };
       const v = {};
       for (const netId of analysisTopo.nets) {

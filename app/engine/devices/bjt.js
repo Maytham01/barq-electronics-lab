@@ -3,38 +3,15 @@
  * Pure ES module — zero DOM dependencies.
  */
 import { models } from './models.js';
-
-const EXP_LIMIT = 40;
-const EXP_AT_LIMIT = Math.exp(EXP_LIMIT);
-
-function expSafe(arg) {
-  if (arg <= EXP_LIMIT) {
-    const e = Math.exp(arg);
-    return { val: e, deriv: e };
-  }
-  return { val: EXP_AT_LIMIT * (1 + arg - EXP_LIMIT), deriv: EXP_AT_LIMIT };
-}
-
-function depletionQC(v, cjo, vj, m, fc) {
-  if (cjo <= 0) return { q: 0, c: 0 };
-  const vfc = fc * vj;
-  if (v < vfc) {
-    const arg = 1 - v / vj;
-    const s = Math.pow(arg, -m);
-    return {
-      c: cjo * s,
-      q: (cjo * vj / (1 - m)) * (1 - arg * s),
-    };
-  }
-  const f1 = (vj / (1 - m)) * (1 - Math.pow(1 - fc, 1 - m));
-  const f2 = Math.pow(1 - fc, 1 + m);
-  const f3 = 1 - fc * (1 + m);
-  const dv = v - vfc;
-  return {
-    c: (cjo / f2) * (f3 + (m * v) / vj),
-    q: cjo * f1 + (cjo / f2) * (f3 * dv + (m / (2 * vj)) * (v * v - vfc * vfc)),
-  };
-}
+import {
+  num,
+  expSafe,
+  depletionQC,
+  stampConductance,
+  stampConductanceAC,
+  stampTerminalResistor,
+  stampTerminalResistorAC,
+} from './_helpers.js';
 
 function resolveBjtModel(el, defaultPolarity) {
   const p = el.params || {};
@@ -42,30 +19,30 @@ function resolveBjtModel(el, defaultPolarity) {
   const key = p.model || defaultName;
   const base = el._getModel?.(key) || models[key] || models[defaultName];
   const pol = (p.polarity || base.polarity || defaultPolarity || 'npn').toLowerCase();
-  const fc = Math.min(0.95, Math.max(0.05, Number(p.FC ?? base.FC ?? 0.5)));
+  const fc = Math.min(0.95, Math.max(0.05, num(p.FC, num(base.FC, 0.5))));
   return {
     sp: pol === 'pnp' ? -1 : 1,
-    IS: Math.max(1e-20, Number(p.IS ?? base.IS ?? 1e-14)),
-    BF: Math.max(1e-3, Number(p.BF ?? base.BF ?? 100)),
-    BR: Math.max(1e-3, Number(p.BR ?? base.BR ?? 1)),
-    NF: Math.max(0.1, Number(p.NF ?? base.NF ?? 1)),
-    NR: Math.max(0.1, Number(p.NR ?? base.NR ?? 1)),
-    VAF: Number(p.VAF ?? base.VAF ?? Infinity),
-    IKF: Number(p.IKF ?? base.IKF ?? Infinity),
-    ISE: Math.max(0, Number(p.ISE ?? base.ISE ?? 0)),
-    NE: Math.max(0.1, Number(p.NE ?? base.NE ?? 1.5)),
-    RB: Math.max(0, Number(p.RB ?? base.RB ?? 0)),
-    RC: Math.max(0, Number(p.RC ?? base.RC ?? 0)),
-    RE: Math.max(0, Number(p.RE ?? base.RE ?? 0)),
-    CJE: Math.max(0, Number(p.CJE ?? base.CJE ?? 0)),
-    VJE: Math.max(0.1, Number(p.VJE ?? base.VJE ?? 0.75)),
-    MJE: Math.min(0.9, Math.max(0.01, Number(p.MJE ?? base.MJE ?? 0.33))),
-    CJC: Math.max(0, Number(p.CJC ?? base.CJC ?? 0)),
-    VJC: Math.max(0.1, Number(p.VJC ?? base.VJC ?? 0.75)),
-    MJC: Math.min(0.9, Math.max(0.01, Number(p.MJC ?? base.MJC ?? 0.33))),
+    IS: Math.max(1e-20, num(p.IS, num(base.IS, 1e-14))),
+    BF: Math.max(1e-3, num(p.BF, num(base.BF, 100))),
+    BR: Math.max(1e-3, num(p.BR, num(base.BR, 1))),
+    NF: Math.max(0.1, num(p.NF, num(base.NF, 1))),
+    NR: Math.max(0.1, num(p.NR, num(base.NR, 1))),
+    VAF: num(p.VAF, num(base.VAF, Infinity)),
+    IKF: num(p.IKF, num(base.IKF, Infinity)),
+    ISE: Math.max(0, num(p.ISE, num(base.ISE, 0))),
+    NE: Math.max(0.1, num(p.NE, num(base.NE, 1.5))),
+    RB: Math.max(0, num(p.RB, num(base.RB, 0))),
+    RC: Math.max(0, num(p.RC, num(base.RC, 0))),
+    RE: Math.max(0, num(p.RE, num(base.RE, 0))),
+    CJE: Math.max(0, num(p.CJE, num(base.CJE, 0))),
+    VJE: Math.max(0.1, num(p.VJE, num(base.VJE, 0.75))),
+    MJE: Math.min(0.9, Math.max(0.01, num(p.MJE, num(base.MJE, 0.33)))),
+    CJC: Math.max(0, num(p.CJC, num(base.CJC, 0))),
+    VJC: Math.max(0.1, num(p.VJC, num(base.VJC, 0.75))),
+    MJC: Math.min(0.9, Math.max(0.01, num(p.MJC, num(base.MJC, 0.33)))),
     FC: fc,
-    TF: Math.max(0, Number(p.TF ?? base.TF ?? 0)),
-    TR: Math.max(0, Number(p.TR ?? base.TR ?? 0)),
+    TF: Math.max(0, num(p.TF, num(base.TF, 0))),
+    TR: Math.max(0, num(p.TR, num(base.TR, 0))),
   };
 }
 
@@ -135,34 +112,6 @@ function evalBjt(vbe, vbc, m, vt, gmin) {
   return { ibe, gpi, ibc, gmu, ict, gctBe, gctBc, qbe, cbe, qbc, cbc };
 }
 
-function stampTerminalResistor(s, ext, intNode, r) {
-  if (r > 0) {
-    const g = 1 / r;
-    s.G(ext, ext, g);
-    s.G(ext, intNode, -g);
-    s.G(intNode, ext, -g);
-    s.G(intNode, intNode, g);
-    return intNode;
-  }
-  s.G(intNode, intNode, 1);
-  s.G(intNode, ext, -1);
-  return ext;
-}
-
-function stampTerminalResistorAC(s, ext, intNode, r) {
-  if (r > 0) {
-    const g = 1 / r;
-    s.Gc(ext, ext, g, 0);
-    s.Gc(ext, intNode, -g, 0);
-    s.Gc(intNode, ext, -g, 0);
-    s.Gc(intNode, intNode, g, 0);
-    return intNode;
-  }
-  s.Gc(intNode, intNode, 1, 0);
-  s.Gc(intNode, ext, -1, 0);
-  return ext;
-}
-
 function makeBjtDevice(type, defaultPolarity) {
   return {
     type,
@@ -194,6 +143,10 @@ function makeBjtDevice(type, defaultPolarity) {
 
       const vbeRaw = sp * (s.x(jb) - s.x(je));
       const vbcRaw = sp * (s.x(jb) - s.x(jc));
+      if (s.uic && s.mode === 'tran' && (s.t ?? 0) === 0 && s.first) {
+        el._vbeAccepted = vbeRaw;
+        el._vbcAccepted = vbcRaw;
+      }
       const vbeOld = s.first
         ? (s.mode === 'tran' ? (el._vbeAccepted ?? sp * (s.xo(jb) - s.xo(je))) : vbeRaw)
         : (el._vbe ?? 0);
@@ -229,6 +182,10 @@ function makeBjtDevice(type, defaultPolarity) {
 
       const vbeRaw = sp * (s.x(jb) - s.x(je));
       const vbcRaw = sp * (s.x(jb) - s.x(jc));
+      if (s.uic && s.mode === 'tran' && (s.t ?? 0) === 0 && s.first) {
+        el._vbeAccepted = vbeRaw;
+        el._vbcAccepted = vbcRaw;
+      }
 
       let vbe, vbc;
       if (el._vbe !== undefined && el._vbeRaw === vbeRaw && el._vbcRaw === vbcRaw) {
@@ -285,18 +242,12 @@ function makeBjtDevice(type, defaultPolarity) {
       }
 
       // Stamp BE junction (b' <-> e')
-      s.G(jb, jb, gBe);
-      s.G(jb, je, -gBe);
-      s.G(je, jb, -gBe);
-      s.G(je, je, gBe);
+      stampConductance(s, jb, je, gBe);
       s.I(jb, -ieqBe);
       s.I(je, ieqBe);
 
       // Stamp BC junction (b' <-> c')
-      s.G(jb, jb, gBc);
-      s.G(jb, jc, -gBc);
-      s.G(jc, jb, -gBc);
-      s.G(jc, jc, gBc);
+      stampConductance(s, jb, jc, gBc);
       s.I(jb, -ieqBc);
       s.I(jc, ieqBc);
 
@@ -345,15 +296,8 @@ function makeBjtDevice(type, defaultPolarity) {
       const bBe = w * r.cbe;
       const bBc = w * r.cbc;
 
-      s.Gc(jb, jb, r.gpi, bBe);
-      s.Gc(jb, je, -r.gpi, -bBe);
-      s.Gc(je, jb, -r.gpi, -bBe);
-      s.Gc(je, je, r.gpi, bBe);
-
-      s.Gc(jb, jb, r.gmu, bBc);
-      s.Gc(jb, jc, -r.gmu, -bBc);
-      s.Gc(jc, jb, -r.gmu, -bBc);
-      s.Gc(jc, jc, r.gmu, bBc);
+      stampConductanceAC(s, jb, je, r.gpi, bBe);
+      stampConductanceAC(s, jb, jc, r.gmu, bBc);
 
       const gSum = r.gctBe + r.gctBc;
       s.Gc(jc, jb, gSum, 0);

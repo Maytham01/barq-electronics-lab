@@ -23,9 +23,9 @@ export function createCircuit(analogNetlist, { devices = {}, options = {} } = {}
     elemOrder: [...ctx.elemOrder],
     pinOrder: ctx.pinOrder.map(([id, p]) => [id, p]),
 
-    op() {
+    op(opts) {
       if (ctx.setupError) return errorResult();
-      return runOP(ctx);
+      return runOP(ctx, opts);
     },
 
     tran(opts) {

@@ -125,7 +125,8 @@ function injectRiverStyles() {
   letter-spacing: 0.04em;
   white-space: nowrap;
 }
-[dir="rtl"] .bq-river-pill {
+[dir="rtl"] .bq-river-pill,
+:lang(ar) .bq-river-pill {
   letter-spacing: 0;
 }
 .bq-river-pill[data-mode="running"] {
@@ -375,7 +376,8 @@ export function mount(el, app = {}) {
     const replay = isReplaying();
     const mode = replay ? 'replay' : (simStatus === 'running' ? 'running' : (simStatus === 'paused' ? 'paused' : 'idle'));
     statusPill.dataset.mode = mode;
-    statusLbl.textContent = getText(app, `river.${mode}`, mode.toUpperCase());
+    const textKey = mode === 'running' ? 'river.live' : `river.${mode}`;
+    statusLbl.textContent = getText(app, textKey, mode.toUpperCase());
     liveBtn.hidden = !replay;
   };
 

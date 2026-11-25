@@ -397,7 +397,7 @@ function drawPartLabels(ctx, part, def, colors, opts) {
     baseline = 'bottom';
   } else if (isTall) {
     anchorX = box.x + box.w + 0.22 + offX;
-    anchorY = box.y + box.h / 2 + offY;
+    anchorY = box.y + box.h * 0.42 + offY;
     align = 'left';
     baseline = 'middle';
   }

@@ -127,8 +127,16 @@ export function createCanvas2DRenderer(canvas) {
           const hover = netStateData[ni * 4 + 2] || 0;
           if (energy <= 0.005) continue;
 
-          const col = cachedColor(vNorm, theme).hex;
+          const c = cachedColor(vNorm, theme);
           const vMag = Math.abs(vNorm);
+          let strokeCol = c.hex;
+          if (!isNight) {
+            const lum = 0.299 * c.r + 0.587 * c.g + 0.114 * c.b;
+            const dr = Math.round((c.r * 0.70 + lum * 0.82 * 0.30) * 0.86);
+            const dg = Math.round((c.g * 0.70 + lum * 0.82 * 0.30) * 0.86);
+            const db = Math.round((c.b * 0.70 + lum * 0.82 * 0.30) * 0.86);
+            strokeCol = `rgb(${dr}, ${dg}, ${db})`;
+          }
 
           ctx.beginPath();
           ctx.moveTo(toSx(w.points[0][0]), toSy(w.points[0][1]));
@@ -136,14 +144,20 @@ export function createCanvas2DRenderer(canvas) {
             ctx.lineTo(toSx(w.points[k][0]), toSy(w.points[k][1]));
           }
 
-          ctx.strokeStyle = col;
-          ctx.globalAlpha = (isNight ? 0.14 + 0.24 * vMag : 0.14) * energy * globalAlpha;
-          ctx.lineWidth = (7.5 + 3.0 * vMag + 2.0 * hover) * zoomScale;
-          ctx.stroke();
+          ctx.strokeStyle = strokeCol;
+          if (isNight) {
+            ctx.globalAlpha = (0.14 + 0.24 * vMag) * energy * globalAlpha;
+            ctx.lineWidth = (7.5 + 3.0 * vMag + 2.0 * hover) * zoomScale;
+            ctx.stroke();
 
-          ctx.globalAlpha = (isNight ? 0.55 + 0.40 * vMag : 0.72 + 0.25 * vMag) * energy * globalAlpha;
-          ctx.lineWidth = (2.6 + 0.8 * hover) * zoomScale;
-          ctx.stroke();
+            ctx.globalAlpha = (0.55 + 0.40 * vMag) * energy * globalAlpha;
+            ctx.lineWidth = (2.6 + 0.8 * hover) * zoomScale;
+            ctx.stroke();
+          } else {
+            ctx.globalAlpha = (0.76 + 0.19 * vMag) * energy * globalAlpha;
+            ctx.lineWidth = (1.75 + 0.75 * hover) * zoomScale;
+            ctx.stroke();
+          }
         }
       }
 

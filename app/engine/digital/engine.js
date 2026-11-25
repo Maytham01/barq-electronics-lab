@@ -416,7 +416,7 @@ export function createDigital(digitalNetlist = {}, options = {}) {
 
     while (true) {
       const nextT = queue.peekTime(drvGen, gateGen);
-      if (nextT > targetTime) break;
+      if (nextT === Infinity || nextT > targetTime) break;
 
       queue.popInto(evScratch);
       const t = evScratch.t;
@@ -454,7 +454,9 @@ export function createDigital(digitalNetlist = {}, options = {}) {
       }
     }
 
-    simTime = targetTime;
+    if (Number.isFinite(targetTime)) {
+      simTime = targetTime;
+    }
     stats.time = simTime;
     return outEvents || [];
   }

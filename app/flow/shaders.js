@@ -90,8 +90,9 @@ void main() {
 
   vec3 srgbCol = sampleVoltageSrgb(v_vNorm);
   vec3 nightCol = srgbToLin(mix(srgbCol, vec3(1.0, 0.97, 0.90), 0.22 * pinpoint)) * strength * 0.72;
-  vec3 dayCol = srgbCol;
-  float dayAlpha = clamp(strength * 0.42, 0.0, 0.55);
+  float lum = dot(srgbCol, vec3(0.299, 0.587, 0.114));
+  vec3 dayCol = mix(srgbCol, vec3(lum) * 0.82, 0.28) * 0.88;
+  float dayAlpha = clamp(pinpoint * v_intensity * v_zoomFade * 0.55, 0.0, 0.65);
 
   vec3 rgb = mix(nightCol, dayCol * dayAlpha, u_themeMix);
   float a = mix(clamp(strength * 0.35, 0.0, 0.7), dayAlpha, u_themeMix);
@@ -132,7 +133,7 @@ void main() {
   float hover = max(netState.b, a_hover);
 
   float zoomScale = clamp(sqrt(u_zoom), 0.72, 1.48);
-  float padPx = mix(12.5, 8.5, u_themeMix) * zoomScale * (1.0 + 0.2 * hover);
+  float padPx = mix(12.5, 3.6, u_themeMix) * zoomScale * (1.0 + 0.2 * hover);
   float pxPerWorld = u_zoom * 20.0;
   float padW = padPx / pxPerWorld;
 
@@ -183,11 +184,11 @@ void main() {
   float dPx = length(vec2(dAlong, v_uvSeg.y));
 
   float zoomScale = clamp(sqrt(u_zoom), 0.72, 1.48);
-  float coreW = mix(1.55, 1.95, u_themeMix) * zoomScale * (1.0 + 0.22 * v_hover);
-  float core = 1.0 - smoothstep(coreW - 0.65, coreW + 0.65, dPx);
+  float coreW = mix(1.55, 0.88, u_themeMix) * zoomScale * (1.0 + 0.18 * v_hover);
+  float core = 1.0 - smoothstep(coreW - 0.58, coreW + 0.58, dPx);
 
   float vMag = abs(v_vNorm);
-  float haloSigma = mix(4.2, 3.1, u_themeMix) * zoomScale * (0.85 + 0.35 * vMag + 0.25 * v_hover);
+  float haloSigma = mix(4.2, 1.8, u_themeMix) * zoomScale * (0.85 + 0.35 * vMag + 0.25 * v_hover);
   float halo = exp(-(dPx * dPx) / max(0.25, haloSigma * haloSigma));
 
   vec3 baseSrgb = sampleVoltageSrgb(v_vNorm);
@@ -199,9 +200,12 @@ void main() {
                 + srgbToLin(baseSrgb) * halo * mix(0.14, 0.56, vMag) * (1.0 + 0.4 * v_hover);
   float nightAlpha = clamp((core * mix(0.55, 0.92, vMag) + halo * mix(0.10, 0.40, vMag)) * alphaGate, 0.0, 1.0);
 
-  // Day chart: crisp engraved ink ribbon with delicate paper tint halo
-  float dayAlpha = clamp((core * mix(0.68, 0.96, vMag) + halo * 0.16) * alphaGate, 0.0, 0.96);
-  vec3 dayCol = mix(baseSrgb, baseSrgb * 0.85, core * 0.3);
+  // Day chart: crisp engraved ~1.5-2 px drafting ink on paper (lower saturation, no glow halos)
+  float baseLum = dot(baseSrgb, vec3(0.299, 0.587, 0.114));
+  vec3 dayInk = mix(baseSrgb, vec3(baseLum) * 0.82, 0.30) * 0.86;
+  float dayHoverAura = v_hover * halo * 0.18;
+  float dayAlpha = clamp((core * mix(0.76, 0.95, vMag) + dayHoverAura) * alphaGate, 0.0, 0.96);
+  vec3 dayCol = mix(dayInk, dayInk * 0.82, core * 0.22);
 
   vec3 outRgb = mix(nightLin * alphaGate, dayCol * dayAlpha, u_themeMix);
   float outA = mix(nightAlpha, dayAlpha, u_themeMix);
@@ -422,6 +426,8 @@ layout(location = 2) in vec4 a_dirTailAlpha; // dx, dy, tailLen, alpha
 
 ${COMMON_VIEW_GLSL}
 
+uniform float u_themeMix;
+
 out float v_along;
 out float v_perp;
 out float v_tailLen;
@@ -634,8 +640,8 @@ void main() {
   nightA = max(nightA, max(nightSrgb.r, max(nightSrgb.g, nightSrgb.b)));
   nightSrgb = min(nightSrgb, vec3(nightA));
 
-  // Day: crisp ink compositing with gentle paper aura
-  vec3 dayRgb = clamp(scene.rgb + bloom * 0.05, 0.0, 1.0);
+  // Day: crisp ink compositing with zero glow haze on paper
+  vec3 dayRgb = clamp(scene.rgb, 0.0, 1.0);
   float dayA = clamp(scene.a, 0.0, 1.0);
   dayA = max(dayA, max(dayRgb.r, max(dayRgb.g, dayRgb.b)));
   dayRgb = min(dayRgb, vec3(dayA));

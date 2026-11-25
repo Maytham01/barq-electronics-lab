@@ -8,18 +8,22 @@
 import { createScheduler, PROTOCOL_VERSION } from './scheduler.js';
 import { makeBilingualError } from './strings.js';
 
-function collectTransferables(obj, out = []) {
+function collectTransferables(obj, out = [], seen = new Set()) {
   if (!obj || typeof obj !== 'object') return out;
   if (ArrayBuffer.isView(obj)) {
-    out.push(obj.buffer);
+    const buf = obj.buffer;
+    if (buf && buf.byteLength > 0 && !seen.has(buf)) {
+      seen.add(buf);
+      out.push(buf);
+    }
     return out;
   }
   if (Array.isArray(obj)) {
-    for (const item of obj) collectTransferables(item, out);
+    for (const item of obj) collectTransferables(item, out, seen);
     return out;
   }
   for (const val of Object.values(obj)) {
-    collectTransferables(val, out);
+    collectTransferables(val, out, seen);
   }
   return out;
 }

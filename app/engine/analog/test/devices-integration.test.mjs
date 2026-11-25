@@ -256,4 +256,63 @@ describe('Analog Engine + A03 Production Devices Integration', () => {
     assert.equal(res.ok, true);
     assert.ok(res.stats.msPerStep < 2.0, `100-node prod devices msPerStep=${res.stats.msPerStep.toFixed(3)} ms`);
   });
+
+  it('solves DC-biased BJT CE amplifier cleanly across trap, bdf2, and be without LTE collapse', () => {
+    const net = {
+      nodes: ['0', 'vcc', 'vin', 'vb', 'vc', 've', 'vout'],
+      elements: [
+        { id: 'VCC', type: 'VDC', nodes: ['vcc', '0'], params: { V: 12 } },
+        { id: 'Vin', type: 'VSIN', nodes: ['vin', '0'], params: { VO: 0, VA: 0.005, f: 1000, acmag: 0.005 } },
+        { id: 'Cin', type: 'C', nodes: ['vin', 'vb'], params: { C: 10e-6 } },
+        { id: 'R1', type: 'R', nodes: ['vcc', 'vb'], params: { R: 47000 } },
+        { id: 'R2', type: 'R', nodes: ['vb', '0'], params: { R: 10000 } },
+        { id: 'Q1', type: 'NPN', nodes: ['vc', 'vb', 've'], params: { model: '2N2222' } },
+        { id: 'Rc', type: 'R', nodes: ['vcc', 'vc'], params: { R: 2200 } },
+        { id: 'Re', type: 'R', nodes: ['ve', '0'], params: { R: 470 } },
+        { id: 'Ce', type: 'C', nodes: ['ve', '0'], params: { C: 100e-6 } },
+        { id: 'Cout', type: 'C', nodes: ['vc', 'vout'], params: { C: 10e-6 } },
+        { id: 'RL', type: 'R', nodes: ['vout', '0'], params: { R: 10000 } }
+      ],
+      models
+    };
+    for (const method of ['trap', 'bdf2', 'be']) {
+      const ckt = createCircuit(net, { devices });
+      const res = ckt.tran({ tstop: 5e-3, tstep: 5e-6, method });
+      assert.equal(res.ok, true, `${method} CE amp failed`);
+      assert.ok(Math.abs(res.t[res.t.length - 1] - 5e-3) < 1e-9, `${method} truncated t=${res.t[res.t.length - 1]}`);
+      assert.ok(res.stats.elapsedMs < 1000, `${method} slow: ${res.stats.elapsedMs} ms`);
+      let vMin = Infinity, vMax = -Infinity;
+      for (let k = Math.floor(res.t.length * 0.4); k < res.t.length; k++) {
+        if (res.v.vout[k] < vMin) vMin = res.v.vout[k];
+        if (res.v.vout[k] > vMax) vMax = res.v.vout[k];
+      }
+      const vpp = vMax - vMin;
+      assert.ok(vpp > 0.8 && vpp < 2.5, `${method} Vout_pp=${vpp}`);
+    }
+  });
+
+  it('sweeps VSIN (VO), VPULSE (V1), and FGEN (offset) sources cleanly in ckt.dc()', () => {
+    for (const [type, params] of [
+      ['VSIN', { VO: 0, VA: 5, f: 1000 }],
+      ['VPULSE', { V1: 0, V2: 5, TD: 0, TR: 1e-6, TF: 1e-6, PW: 1e-3, PER: 2e-3 }],
+      ['FGEN', { wave: 'sine', amp: 2, offset: 0, f: 1000 }]
+    ]) {
+      const ckt = createCircuit(
+        {
+          nodes: ['0', 'in', 'out'],
+          elements: [
+            { id: 'V1', type, nodes: ['in', '0'], params },
+            { id: 'R1', type: 'R', nodes: ['in', 'out'], params: { R: 1000 } },
+            { id: 'R2', type: 'R', nodes: ['out', '0'], params: { R: 1000 } }
+          ]
+        },
+        { devices }
+      );
+      const dc = ckt.dc({ source: 'V1', start: 0, stop: 4, step: 1, includePinI: true });
+      assert.equal(dc.ok, true, `${type} DC sweep failed`);
+      assert.equal(dc.x.length, 5);
+      assert.ok(Math.abs(dc.v.out[4] - 2.0) < 1e-9, `${type} dc.v.out[4]=${dc.v.out[4]}`);
+      assert.ok(Math.abs(dc.pinI.R1[0][4] - 2e-3) < 1e-9);
+    }
+  });
 });

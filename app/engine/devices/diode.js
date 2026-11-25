@@ -109,6 +109,9 @@ function makeDiodeDevice(type, defaultModel, isLed = false) {
       const [na, nk] = el.n;
       const ja = m.RS > 0 ? el.bi : na;
       const vdRaw = s.x(ja) - s.x(nk);
+      if (s.uic && s.mode === 'tran' && (s.t ?? 0) === 0 && s.first) {
+        el._vdAccepted = vdRaw;
+      }
       const vdOld = s.first
         ? (s.mode === 'tran' ? (el._vdAccepted ?? (s.xo(ja) - s.xo(nk))) : vdRaw)
         : (el._vd ?? 0);
@@ -122,22 +125,14 @@ function makeDiodeDevice(type, defaultModel, isLed = false) {
       const m = resolveDiodeModel(el, defaultModel);
       const [na, nk] = el.n;
       const bi = el.bi;
-      const ja = m.RS > 0 ? bi : na;
+      const ja = stampTerminalResistor(s, na, bi, m.RS);
       const vt = s.vt ? s.vt() : 0.025864;
       const gmin = s.gmin ?? 1e-12;
 
-      if (m.RS > 0) {
-        const gs = 1 / m.RS;
-        s.G(na, na, gs);
-        s.G(na, bi, -gs);
-        s.G(bi, na, -gs);
-        s.G(bi, bi, gs);
-      } else {
-        s.G(bi, bi, 1);
-        s.G(bi, na, -1);
-      }
-
       const vdRaw = s.x(ja) - s.x(nk);
+      if (s.uic && s.mode === 'tran' && (s.t ?? 0) === 0 && s.first) {
+        el._vdAccepted = vdRaw;
+      }
       let vd;
       if (el._vd !== undefined && el._vdRaw === vdRaw) {
         vd = el._vd;
@@ -174,10 +169,7 @@ function makeDiodeDevice(type, defaultModel, isLed = false) {
       el._id = id;
       el._m = m;
 
-      s.G(ja, ja, gTot);
-      s.G(ja, nk, -gTot);
-      s.G(nk, ja, -gTot);
-      s.G(nk, nk, gTot);
+      stampConductance(s, ja, nk, gTot);
       s.I(ja, -ieqTot);
       s.I(nk, ieqTot);
     },
@@ -191,24 +183,10 @@ function makeDiodeDevice(type, defaultModel, isLed = false) {
     ac(el, s) {
       const m = el._m || resolveDiodeModel(el, defaultModel);
       const [na, nk] = el.n;
-      const bi = el.bi;
-      const ja = m.RS > 0 ? bi : na;
-      if (m.RS > 0) {
-        const gs = 1 / m.RS;
-        s.Gc(na, na, gs, 0);
-        s.Gc(na, bi, -gs, 0);
-        s.Gc(bi, na, -gs, 0);
-        s.Gc(bi, bi, gs, 0);
-      } else {
-        s.Gc(bi, bi, 1, 0);
-        s.Gc(bi, na, -1, 0);
-      }
+      const ja = stampTerminalResistorAC(s, na, el.bi, m.RS);
       const gd = el._gd ?? (s.gmin ?? 1e-12);
       const b = (s.omega ?? 0) * (el._cd ?? m.CJO);
-      s.Gc(ja, ja, gd, b);
-      s.Gc(ja, nk, -gd, -b);
-      s.Gc(nk, ja, -gd, -b);
-      s.Gc(nk, nk, gd, b);
+      stampConductanceAC(s, ja, nk, gd, b);
     },
     probe(el, s) {
       const m = el._m || resolveDiodeModel(el, defaultModel);
@@ -346,8 +324,8 @@ export const LAMP = {
   },
   load(el, s) {
     const [na, nk] = el.n;
-    const Vr = Math.max(0.1, Number(el.params?.Vr ?? 12));
-    const Pr = Math.max(0.01, Number(el.params?.Pr ?? 5));
+    const Vr = Math.max(0.1, num(el.params?.Vr, 12));
+    const Pr = Math.max(0.01, num(el.params?.Pr, 5));
     const rHot = (Vr * Vr) / Pr;
     const v = s.x(na) - s.x(nk);
     const isTran = s.mode === 'tran';
@@ -370,10 +348,7 @@ export const LAMP = {
     el._rHot = rHot;
     el._Pr = Pr;
     const ieq = i - g * v;
-    s.G(na, na, g);
-    s.G(na, nk, -g);
-    s.G(nk, na, -g);
-    s.G(nk, nk, g);
+    stampConductance(s, na, nk, g);
     s.I(na, -ieq);
     s.I(nk, ieq);
   },
@@ -401,16 +376,13 @@ export const LAMP = {
       im += k * denomIm;
     }
     re = Math.max(1e-9, re);
-    s.Gc(na, na, re, im);
-    s.Gc(na, nk, -re, -im);
-    s.Gc(nk, na, -re, -im);
-    s.Gc(nk, nk, re, im);
+    stampConductanceAC(s, na, nk, re, im);
   },
   probe(el, s) {
     const [na, nk] = el.n;
     const v = s.x(na) - s.x(nk);
-    const Vr = Math.max(0.1, Number(el.params?.Vr ?? 12));
-    const rT = el._rT ?? (Vr * Vr) / Math.max(0.01, Number(el.params?.Pr ?? 5)) * Math.pow(T_AMB / T_OP, EXP_T);
+    const Vr = Math.max(0.1, num(el.params?.Vr, 12));
+    const rT = el._rT ?? (Vr * Vr) / Math.max(0.01, num(el.params?.Pr, 5)) * Math.pow(T_AMB / T_OP, EXP_T);
     const T = el._T ?? T_AMB;
     const i = v / rT;
     const light = T <= 850 ? 0 : Math.min(1, Math.pow((T - 850) / (T_OP - 850), 1.6));
@@ -428,6 +400,7 @@ export const LAMP = {
   },
   set(el, key, value) {
     el.params = el.params || {};
-    if (key === 'Vr' || key === 'Pr') el.params[key] = Number(value);
+    if (key === 'Vr') el.params.Vr = num(value, 12);
+    else if (key === 'Pr') el.params.Pr = num(value, 5);
   },
 };

@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { catalog } from '../../catalog/catalog.js';
-import { pinWorld } from '../geometry.js';
+import { partBBoxWorld, pinWorld } from '../geometry.js';
 import { validateDoc } from '../doc.js';
 import { compile } from '../compile.js';
 import { createCircuit } from '../../engine/analog/index.js';
@@ -75,6 +75,41 @@ describe('app/examples/ — curated bilingual circuit gallery', () => {
             const [px, py] = w.points[i - 1];
             assert.ok(x === px || y === py, `${item.slug} wire ${w.id} diagonal segment`);
             assert.ok(x !== px || y !== py, `${item.slug} wire ${w.id} zero-length segment`);
+          }
+        }
+      }
+
+      const bodyParts = doc.parts.filter((p) => p.type !== 'LABEL' && p.type !== 'GND' && p.type !== 'VCC');
+      const boxes = bodyParts.map((p) => ({ p, b: partBBoxWorld(p) }));
+      for (let i = 0; i < boxes.length; i++) {
+        for (let j = i + 1; j < boxes.length; j++) {
+          const a = boxes[i];
+          const b = boxes[j];
+          const ox = Math.min(a.b.x + a.b.w, b.b.x + b.b.w) - Math.max(a.b.x, b.b.x);
+          const oy = Math.min(a.b.y + a.b.h, b.b.y + b.b.h) - Math.max(a.b.y, b.b.y);
+          assert.ok(ox <= 0 || oy <= 0, `${item.slug} overlapping part bodies ${a.p.id} and ${b.p.id}`);
+        }
+      }
+
+      for (const w of doc.wires) {
+        for (let i = 0; i < w.points.length - 1; i++) {
+          const [x1, y1] = w.points[i];
+          const [x2, y2] = w.points[i + 1];
+          const wx1 = Math.min(x1, x2);
+          const wx2 = Math.max(x1, x2);
+          const wy1 = Math.min(y1, y2);
+          const wy2 = Math.max(y1, y2);
+          for (const { p, b } of boxes) {
+            const ix1 = b.x + 1;
+            const ix2 = b.x + b.w - 1;
+            const iy1 = b.y + 1;
+            const iy2 = b.y + b.h - 1;
+            if (ix1 <= ix2 && iy1 <= iy2) {
+              assert.ok(
+                !(wx1 <= ix2 && wx2 >= ix1 && wy1 <= iy2 && wy2 >= iy1),
+                `${item.slug} wire ${w.id} passes through body of ${p.id}`,
+              );
+            }
           }
         }
       }

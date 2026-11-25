@@ -411,7 +411,6 @@
 .bl-check-row .bq-input {
   flex: 1 1 130px;
   min-inline-size: 110px;
-  direction: ltr;
   font-family: var(--font-mono);
 }
 

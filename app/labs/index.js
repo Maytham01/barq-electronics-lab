@@ -652,6 +652,7 @@ export function mount(el, app = {}) {
 
         const inp = document.createElement('input');
         inp.type = 'text';
+        inp.dir = 'auto';
         inp.className = 'bq-input bq-input--sm';
         inp.placeholder = t('runner.inputPlaceholder');
         inp.value = st.input ?? '';
@@ -766,6 +767,7 @@ export function mount(el, app = {}) {
       row.className = 'bl-check-row';
       const inp = document.createElement('input');
       inp.type = 'text';
+      inp.dir = 'auto';
       inp.className = 'bq-input bq-input--sm';
       inp.placeholder = t('runner.inputPlaceholder');
       inp.value = qs.input ?? '';

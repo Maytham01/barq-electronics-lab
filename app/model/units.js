@@ -101,11 +101,12 @@ export function parseEng(input) {
   if (!str) return NaN;
 
   // Support European/schematic shorthand like "4k7", "2M2", "1u5", "4R7"
-  const shorthand = /^([+-]?\d+)([fpnuµμmkKMGT])(\d+)(?:\s*([a-zA-ZΩω°%]+))?$/.exec(str);
+  const shorthand = /^([+-]?\d+)([fpnuµμmkKMGTRr])(\d+)(?:\s*([a-zA-ZΩω°%]+))?$/.exec(str);
   if (shorthand) {
     const [, whole, prefix, frac, unitTail] = shorthand;
     if (unitTail && !KNOWN_UNITS.has(unitTail.toLowerCase())) return NaN;
-    return scaleDecimalStr(`${whole}.${frac}`, SI_EXPONENTS[prefix]);
+    const exp = (prefix === 'R' || prefix === 'r') ? 0 : SI_EXPONENTS[prefix];
+    return scaleDecimalStr(`${whole}.${frac}`, exp);
   }
 
   // Standard number + optional prefix + optional unit

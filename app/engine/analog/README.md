@@ -7,7 +7,7 @@ SPICE-grade Modified Nodal Analysis (MNA) circuit solver in pure JavaScript (ES 
 - `index.js` — Public entry point exporting `createCircuit(analogNetlist, { devices, options })` plus `SparseMatrix` and `ComplexSparseMatrix`.
 - `sparse.js` / `sparse-complex.js` — Real and complex linear solvers with automatic dense fallback (`n <= 16`) and Markowitz threshold-pivoted sparse LU with symbolic reuse + iterative refinement.
 - `context.js` — MNA setup (`setup(el, c)`), stamping context `s`, companion-model integration (`trap`, `bdf2`, `be`), `pnjlim`/`fetlim`, and LTE estimation.
-- `solve.js` — Newton–Raphson solver, DC OP fallbacks (`gmin` stepping, source stepping, pseudo-transient rescue), DC sweep, AC small-signal sweep, adaptive transient (LTE, breakpoints, UIC, TR-BDF2 ringing damping), and `realtime({ tmax })`.
+- `solve.js` — Newton–Raphson solver, DC OP fallbacks (`gmin` stepping, source stepping, pseudo-transient rescue), DC sweep (auto-resolving `V`/`I`/`VO`/`V1`/`offset` by source type), AC small-signal sweep, adaptive transient (SPICE3 `cktterr` LTE control, breakpoints, UIC, TR-BDF2 ringing damping, guaranteed `E_TIMESTEP` error if `dt` collapses), and `realtime({ tmax })`.
 - `errors.js` — Bilingual Arabic/English error and warning builders (`E_SINGULAR`, `E_NO_CONVERGE`, `E_TIMESTEP`, `W_FLOATING_NODE`, etc.).
 
 ---

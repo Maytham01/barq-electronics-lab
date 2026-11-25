@@ -3,38 +3,15 @@
  * Pure ES module — zero DOM dependencies.
  */
 import { models } from './models.js';
-
-const EXP_LIMIT = 40;
-const EXP_AT_LIMIT = Math.exp(EXP_LIMIT);
-
-function expSafe(arg) {
-  if (arg <= EXP_LIMIT) {
-    const e = Math.exp(arg);
-    return { val: e, deriv: e };
-  }
-  return { val: EXP_AT_LIMIT * (1 + arg - EXP_LIMIT), deriv: EXP_AT_LIMIT };
-}
-
-function depletionQC(v, cjo, pb, mj, fc = 0.5) {
-  if (cjo <= 0) return { q: 0, c: 0 };
-  const vfc = fc * pb;
-  if (v < vfc) {
-    const arg = 1 - v / pb;
-    const s = Math.pow(arg, -mj);
-    return {
-      c: cjo * s,
-      q: (cjo * pb / (1 - mj)) * (1 - arg * s),
-    };
-  }
-  const f1 = (pb / (1 - mj)) * (1 - Math.pow(1 - fc, 1 - mj));
-  const f2 = Math.pow(1 - fc, 1 + mj);
-  const f3 = 1 - fc * (1 + mj);
-  const dv = v - vfc;
-  return {
-    c: (cjo / f2) * (f3 + (mj * v) / pb),
-    q: cjo * f1 + (cjo / f2) * (f3 * dv + (mj / (2 * pb)) * (v * v - vfc * vfc)),
-  };
-}
+import {
+  num,
+  expSafe,
+  depletionQC,
+  stampConductance,
+  stampConductanceAC,
+  stampTerminalResistor,
+  stampTerminalResistorAC,
+} from './_helpers.js';
 
 function resolveMosModel(el, defaultPolarity) {
   const p = el.params || {};
@@ -43,54 +20,26 @@ function resolveMosModel(el, defaultPolarity) {
   const base = el._getModel?.(key) || models[key] || models[defaultName];
   const pol = (p.polarity || base.polarity || defaultPolarity || 'nmos').toLowerCase();
   const sp = pol === 'pmos' ? -1 : 1;
-  const W = Math.max(1e-9, Number(p.W ?? base.W ?? 1));
-  const L = Math.max(1e-9, Number(p.L ?? base.L ?? 1));
-  const KP = Math.max(1e-12, Number(p.KP ?? base.KP ?? 0.1));
-  const vtoRaw = Number(p.VTO ?? base.VTO ?? (sp > 0 ? 2.0 : -2.0));
+  const W = Math.max(1e-9, num(p.W, num(base.W, 1)));
+  const L = Math.max(1e-9, num(p.L, num(base.L, 1)));
+  const KP = Math.max(1e-12, num(p.KP, num(base.KP, 0.1)));
+  const vtoRaw = num(p.VTO, num(base.VTO, sp > 0 ? 2.0 : -2.0));
   return {
     sp,
     vtoNorm: sp * vtoRaw,
     beta: KP * (W / L),
-    LAMBDA: Math.max(0, Number(p.LAMBDA ?? base.LAMBDA ?? 0)),
-    GAMMA: Math.max(0, Number(p.GAMMA ?? base.GAMMA ?? 0)),
-    PHI: Math.max(0.1, Number(p.PHI ?? base.PHI ?? 0.6)),
-    RD: Math.max(0, Number(p.RD ?? base.RD ?? 0)),
-    RS: Math.max(0, Number(p.RS ?? base.RS ?? 0)),
-    CGSO: Math.max(0, Number(p.CGSO ?? base.CGSO ?? 0)),
-    CGDO: Math.max(0, Number(p.CGDO ?? base.CGDO ?? 0)),
-    CBD: Math.max(0, Number(p.CBD ?? base.CBD ?? 0)),
-    MJ: Math.min(0.9, Math.max(0.01, Number(p.MJ ?? base.MJ ?? 0.5))),
-    PB: Math.max(0.1, Number(p.PB ?? base.PB ?? 0.8)),
-    IS_BD: Math.max(1e-20, Number(p.IS ?? 1e-14)),
+    LAMBDA: Math.max(0, num(p.LAMBDA, num(base.LAMBDA, 0))),
+    GAMMA: Math.max(0, num(p.GAMMA, num(base.GAMMA, 0))),
+    PHI: Math.max(0.1, num(p.PHI, num(base.PHI, 0.6))),
+    RD: Math.max(0, num(p.RD, num(base.RD, 0))),
+    RS: Math.max(0, num(p.RS, num(base.RS, 0))),
+    CGSO: Math.max(0, num(p.CGSO, num(base.CGSO, 0))),
+    CGDO: Math.max(0, num(p.CGDO, num(base.CGDO, 0))),
+    CBD: Math.max(0, num(p.CBD, num(base.CBD, 0))),
+    MJ: Math.min(0.9, Math.max(0.01, num(p.MJ, num(base.MJ, 0.5)))),
+    PB: Math.max(0.1, num(p.PB, num(base.PB, 0.8))),
+    IS_BD: Math.max(1e-20, num(p.IS, 1e-14)),
   };
-}
-
-function stampTerminalResistor(s, ext, intNode, r) {
-  if (r > 0) {
-    const g = 1 / r;
-    s.G(ext, ext, g);
-    s.G(ext, intNode, -g);
-    s.G(intNode, ext, -g);
-    s.G(intNode, intNode, g);
-    return intNode;
-  }
-  s.G(intNode, intNode, 1);
-  s.G(intNode, ext, -1);
-  return ext;
-}
-
-function stampTerminalResistorAC(s, ext, intNode, r) {
-  if (r > 0) {
-    const g = 1 / r;
-    s.Gc(ext, ext, g, 0);
-    s.Gc(ext, intNode, -g, 0);
-    s.Gc(intNode, ext, -g, 0);
-    s.Gc(intNode, intNode, g, 0);
-    return intNode;
-  }
-  s.Gc(intNode, intNode, 1, 0);
-  s.Gc(intNode, ext, -1, 0);
-  return ext;
 }
 
 function evalChannel(vgsEff, vdsEff, vbsEff, m) {
@@ -165,6 +114,11 @@ function makeMosDevice(type, defaultPolarity) {
       const vgsRaw = sp * (s.x(ng) - s.x(js));
       const vgdRaw = sp * (s.x(ng) - s.x(jd));
       const vbdRaw = sp * (s.x(jb) - s.x(jd));
+      if (s.uic && s.mode === 'tran' && (s.t ?? 0) === 0 && s.first) {
+        el._vgsAccepted = vgsRaw;
+        el._vgdAccepted = vgdRaw;
+        el._vbdAccepted = vbdRaw;
+      }
 
       const vgsOld = s.first
         ? (s.mode === 'tran' ? (el._vgsAccepted ?? sp * (s.xo(ng) - s.xo(js))) : vgsRaw)
@@ -205,6 +159,11 @@ function makeMosDevice(type, defaultPolarity) {
       const vgsRaw = sp * (s.x(ng) - s.x(js));
       const vgdRaw = sp * (s.x(ng) - s.x(jd));
       const vbdRaw = sp * (s.x(jb) - s.x(jd));
+      if (s.uic && s.mode === 'tran' && (s.t ?? 0) === 0 && s.first) {
+        el._vgsAccepted = vgsRaw;
+        el._vgdAccepted = vgdRaw;
+        el._vbdAccepted = vbdRaw;
+      }
 
       let vgs, vgd, vbd;
       if (el._vgs !== undefined && el._vgsRaw === vgsRaw && el._vgdRaw === vgdRaw && el._vbdRaw === vbdRaw) {
@@ -294,17 +253,11 @@ function makeMosDevice(type, defaultPolarity) {
       const intBd = s.integrate(el, el.s2, sp * depBd.q, depBd.c);
 
       if (s.mode === 'tran') {
-        s.G(ng, ng, intGs.geq);
-        s.G(ng, js, -intGs.geq);
-        s.G(js, ng, -intGs.geq);
-        s.G(js, js, intGs.geq);
+        stampConductance(s, ng, js, intGs.geq);
         s.I(ng, -intGs.ceq);
         s.I(js, intGs.ceq);
 
-        s.G(ng, ng, intGd.geq);
-        s.G(ng, jd, -intGd.geq);
-        s.G(jd, ng, -intGd.geq);
-        s.G(jd, jd, intGd.geq);
+        stampConductance(s, ng, jd, intGd.geq);
         s.I(ng, -intGd.ceq);
         s.I(jd, intGd.ceq);
 
@@ -322,10 +275,7 @@ function makeMosDevice(type, defaultPolarity) {
         el._geqBd = 0; el._ieqCapBd = 0;
       }
 
-      s.G(jb, jb, gBdTot);
-      s.G(jb, jd, -gBdTot);
-      s.G(jd, jb, -gBdTot);
-      s.G(jd, jd, gBdTot);
+      stampConductance(s, jb, jd, gBdTot);
       s.I(jb, -ieqBdTot);
       s.I(jd, ieqBdTot);
 
@@ -378,17 +328,9 @@ function makeMosDevice(type, defaultPolarity) {
         if (ch.gmb !== 0) s.Gc(jd, jb, -ch.gmb, 0);
       }
 
-      const bGs = w * m.CGSO;
-      s.Gc(ng, ng, 0, bGs); s.Gc(ng, js, 0, -bGs);
-      s.Gc(js, ng, 0, -bGs); s.Gc(js, js, 0, bGs);
-
-      const bGd = w * m.CGDO;
-      s.Gc(ng, ng, 0, bGd); s.Gc(ng, jd, 0, -bGd);
-      s.Gc(jd, ng, 0, -bGd); s.Gc(jd, jd, 0, bGd);
-
-      const bBd = w * cbd;
-      s.Gc(jb, jb, gbd, bBd); s.Gc(jb, jd, -gbd, -bBd);
-      s.Gc(jd, jb, -gbd, -bBd); s.Gc(jd, jd, gbd, bBd);
+      stampConductanceAC(s, ng, js, 0, w * m.CGSO);
+      stampConductanceAC(s, ng, jd, 0, w * m.CGDO);
+      stampConductanceAC(s, jb, jd, gbd, w * cbd);
     },
     probe(el, s) {
       const m = el._m || resolveMosModel(el, defaultPolarity);

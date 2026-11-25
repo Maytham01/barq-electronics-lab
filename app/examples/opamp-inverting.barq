@@ -24,7 +24,7 @@
       "id": "V1",
       "type": "VSIN",
       "x": 4,
-      "y": 9,
+      "y": 11,
       "rot": 0,
       "mirror": false,
       "params": {
@@ -72,7 +72,7 @@
       "id": "GND1",
       "type": "GND",
       "x": 4,
-      "y": 14,
+      "y": 15,
       "rot": 0,
       "mirror": false,
       "params": {}
@@ -90,7 +90,7 @@
       "id": "LBL_1",
       "type": "LABEL",
       "x": 4,
-      "y": 7,
+      "y": 9,
       "rot": 0,
       "mirror": false,
       "params": {
@@ -113,10 +113,6 @@
     {
       "id": "w1",
       "points": [
-        [
-          4,
-          7
-        ],
         [
           4,
           9
@@ -192,11 +188,11 @@
       "points": [
         [
           4,
-          11
+          13
         ],
         [
           4,
-          14
+          15
         ]
       ]
     }

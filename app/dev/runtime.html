@@ -1,0 +1,632 @@
+<!doctype html>
+<html lang="en" dir="ltr" data-theme="night">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>BARQ | بَرْق — Runtime &amp; Co-Simulation Harness</title>
+  <link rel="icon" href="../ui/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="../ui/theme.css" />
+  <link rel="stylesheet" href="../ui/kit.css" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-block-size: 100%;
+      background: var(--sky-0);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      background-image: radial-gradient(var(--line) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+    :lang(ar), [dir="rtl"] { letter-spacing: 0; }
+    .rt-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 18px;
+      background: var(--sky-1);
+      border-block-end: 1px solid var(--line-brass);
+    }
+    .rt-brand { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+    .rt-brand img { block-size: 24px; }
+    .rt-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .rt-main {
+      max-inline-size: 1360px;
+      margin: 16px auto;
+      padding-inline: 16px;
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 14px;
+    }
+    @media (max-width: 960px) {
+      .rt-main { grid-template-columns: 1fr; }
+    }
+    .rt-card {
+      background: var(--sky-1);
+      border: 1px solid var(--line-brass);
+      border-radius: var(--radius);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .rt-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border-block-end: 1px solid var(--line);
+      padding-block-end: 8px;
+    }
+    .rt-title { font-size: 14px; font-weight: 600; color: var(--brass-2); }
+    .rt-badges { display: flex; flex-wrap: wrap; gap: 6px; }
+    .rt-badge {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--line-brass);
+      background: var(--sky-2);
+      color: var(--ink-2);
+    }
+    .rt-badge.is-ok { color: var(--ok); border-color: rgba(87, 217, 163, 0.4); }
+    .rt-badge.is-err { color: var(--error); border-color: rgba(255, 93, 115, 0.5); }
+    .rt-kpis {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .rt-kpi {
+      background: var(--sky-2);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    .rt-kpi-lbl { font-size: 11px; color: var(--ink-2); }
+    .rt-kpi-val { font-family: var(--font-mono); font-size: 14px; color: var(--ink); margin-top: 2px; direction: ltr; unicode-bidi: isolate; text-align: start; }
+    .rt-ltr { direction: ltr; unicode-bidi: isolate; display: inline-block; }
+    .rt-canvas {
+      inline-size: 100%;
+      block-size: 240px;
+      border-radius: 8px;
+      background: var(--sky-0);
+      border: 1px solid var(--line);
+      display: block;
+    }
+    .rt-table-wrap {
+      max-block-size: 280px;
+      overflow: auto;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+    }
+    table.rt-table {
+      inline-size: 100%;
+      border-collapse: collapse;
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+    table.rt-table th, table.rt-table td {
+      padding: 6px 10px;
+      border-block-end: 1px solid var(--line);
+      text-align: start;
+    }
+    table.rt-table td:nth-child(2), table.rt-table td:nth-child(3) {
+      direction: ltr;
+      unicode-bidi: isolate;
+      white-space: nowrap;
+    }
+    table.rt-table th {
+      position: sticky;
+      top: 0;
+      background: var(--sky-2);
+      color: var(--ink-2);
+      font-weight: 500;
+    }
+    .rt-select {
+      background: var(--sky-2);
+      color: var(--ink);
+      border: 1px solid var(--line-brass);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+    .rt-live-box {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      background: var(--sky-2);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      font-size: 12px;
+    }
+    .rt-log {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      background: var(--sky-0);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px 10px;
+      min-block-size: 84px;
+      max-block-size: 140px;
+      overflow: auto;
+      white-space: pre-wrap;
+      color: var(--ink-2);
+    }
+  </style>
+</head>
+<body>
+  <header class="rt-bar">
+    <div class="rt-brand">
+      <img src="../ui/logo.svg" alt="BARQ" />
+      <span id="hdr-title">BARQ Runtime Worker Harness</span>
+    </div>
+    <div class="rt-group">
+      <select id="sel-example" class="rt-select" aria-label="Example circuit">
+        <option value="rc-lowpass">rc-lowpass (VSIN + R + C)</option>
+        <option value="led-resistor">led-resistor (VDC + R + LED)</option>
+        <option value="ce-amplifier">ce-amplifier (BJT CE)</option>
+        <option value="timer555-astable">timer555-astable (555)</option>
+        <option value="mixed-clock-led">mixed-clock-led (CLOCK + LED)</option>
+        <option value="counter-7seg">counter-7seg (COUNTER4 + SEG7)</option>
+      </select>
+      <button id="btn-play" type="button" class="bq-btn bq-btn--sm">Play</button>
+      <button id="btn-pause" type="button" class="bq-btn bq-btn--sm bq-btn--ghost">Pause</button>
+      <button id="btn-step" type="button" class="bq-btn bq-btn--sm bq-btn--ghost">Step</button>
+      <button id="btn-reset" type="button" class="bq-btn bq-btn--sm bq-btn--ghost">Reset</button>
+    </div>
+    <div class="rt-group">
+      <button id="btn-op" type="button" class="bq-btn bq-btn--sm bq-btn--ghost">OP</button>
+      <button id="btn-ac" type="button" class="bq-btn bq-btn--sm bq-btn--ghost">AC Bode</button>
+      <button id="btn-dc" type="button" class="bq-btn bq-btn--sm bq-btn--ghost">DC Sweep</button>
+      <button id="btn-tran" type="button" class="bq-btn bq-btn--sm bq-btn--ghost">TRAN</button>
+      <div class="bq-seg" role="group" aria-label="Language">
+        <button type="button" class="bq-seg-btn" id="btn-ar" aria-pressed="false">ع</button>
+        <button type="button" class="bq-seg-btn" id="btn-en" aria-pressed="true">EN</button>
+      </div>
+      <button type="button" class="bq-icon-btn" id="btn-theme" aria-label="Toggle theme"></button>
+    </div>
+  </header>
+
+  <main class="rt-main">
+    <section class="rt-card">
+      <div class="rt-card-head">
+        <span class="rt-title" id="lbl-status">Simulation &amp; Real Engines</span>
+        <div class="rt-badges" id="real-badges"></div>
+      </div>
+      <div class="rt-kpis">
+        <div class="rt-kpi"><div class="rt-kpi-lbl" id="k-lbl-status">Status</div><div class="rt-kpi-val" id="k-status">idle</div></div>
+        <div class="rt-kpi"><div class="rt-kpi-lbl" id="k-lbl-t">Sim Time</div><div class="rt-kpi-val" id="k-t">0.00 s</div></div>
+        <div class="rt-kpi"><div class="rt-kpi-lbl" id="k-lbl-speed">Speed</div><div class="rt-kpi-val" id="k-speed">auto</div></div>
+        <div class="rt-kpi"><div class="rt-kpi-lbl" id="k-lbl-hist">History Frames</div><div class="rt-kpi-val" id="k-hist">0</div></div>
+      </div>
+      <div class="rt-live-box" id="live-controls"></div>
+      <canvas class="rt-canvas" id="rt-wave-canvas"></canvas>
+      <div class="rt-log" id="analysis-log">Ready.</div>
+    </section>
+
+    <section class="rt-card">
+      <div class="rt-card-head">
+        <span class="rt-title" id="lbl-frame">Live sim:frame Readout</span>
+        <span class="rt-badge" id="frame-count-badge">0 frames</span>
+      </div>
+      <div class="rt-table-wrap">
+        <table class="rt-table">
+          <thead><tr><th id="th-net">Net</th><th id="th-v">Voltage (V)</th><th id="th-dig">Digital</th></tr></thead>
+          <tbody id="tb-nets"></tbody>
+        </table>
+      </div>
+      <div class="rt-table-wrap">
+        <table class="rt-table">
+          <thead><tr><th id="th-part">Part</th><th id="th-p">Power (W)</th><th id="th-disp">Display / Pin I</th></tr></thead>
+          <tbody id="tb-parts"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { createBus } from '../core/bus.js';
+    import { createStore } from '../core/store.js';
+    import { createI18n } from '../core/i18n.js';
+    import { formatEng } from '../model/units.js';
+    import { createSession } from '../runtime/session.js';
+    import { icon, setTheme, getTheme } from '../ui/kit.js';
+
+    const params = new URLSearchParams(location.search);
+    const initLang = params.get('lang') === 'ar' ? 'ar' : 'en';
+    const initTheme = params.get('theme') === 'day' ? 'day' : 'night';
+    const initExample = params.get('example') || 'rc-lowpass';
+
+    document.documentElement.lang = initLang;
+    document.documentElement.dir = initLang === 'ar' ? 'rtl' : 'ltr';
+    setTheme(initTheme, { animate: false });
+
+    const bus = createBus();
+    const store = createStore({ lang: initLang, theme: initTheme });
+    const i18n = createI18n({ bus, store, defaultLang: initLang });
+    if (params.has('lang')) i18n.set(initLang, { persist: false });
+
+    // Real Web Worker session (no inProcess override — exercises worker.js transferable cloning!)
+    const session = createSession({ bus, store, i18n });
+    const app = { bus, store, i18n, session };
+    window.app = app;
+
+    const selEx = document.getElementById('sel-example');
+    selEx.value = initExample;
+
+    const elBadges = document.getElementById('real-badges');
+    const elStatus = document.getElementById('k-status');
+    const elT = document.getElementById('k-t');
+    const elSpeed = document.getElementById('k-speed');
+    const elHist = document.getElementById('k-hist');
+    const elFramesBadge = document.getElementById('frame-count-badge');
+    const elNets = document.getElementById('tb-nets');
+    const elParts = document.getElementById('tb-parts');
+    const elLive = document.getElementById('live-controls');
+    const elLog = document.getElementById('analysis-log');
+    const canvas = document.getElementById('rt-wave-canvas');
+
+    let frameCount = 0;
+    let lastError = null;
+    let currentDoc = null;
+    let activeSub = null;
+    let waveSamples = [];
+    let lastAnalyzeResults = {};
+
+    const LABELS = {
+      en: {
+        title: 'BARQ Runtime Worker Harness',
+        statusTitle: 'Simulation & Real Engines',
+        frameTitle: 'Live sim:frame Readout',
+        status: 'Status',
+        time: 'Sim Time',
+        speed: 'Speed',
+        hist: 'History Frames',
+        net: 'Net',
+        voltage: 'Voltage (V)',
+        dig: 'Digital',
+        part: 'Part',
+        power: 'Power (W)',
+        disp: 'Display / Pin I',
+        play: 'Play',
+        pause: 'Pause',
+        step: 'Step',
+        reset: 'Reset'
+      },
+      ar: {
+        title: 'منصّة اختبار محرّك المحاكاة الفوري (BARQ)',
+        statusTitle: 'حالة المحاكاة والمحرّكات الحقيقية',
+        frameTitle: 'قراءات الإطار الحي (sim:frame)',
+        status: 'الحالة',
+        time: 'زمن المحاكاة',
+        speed: 'السرعة',
+        hist: 'لقطات التاريخ',
+        net: 'العقدة',
+        voltage: 'الجهد (V)',
+        dig: 'رقمي',
+        part: 'العنصر',
+        power: 'القدرة (W)',
+        disp: 'العرض / تيار الأطراف',
+        play: 'تشغيل',
+        pause: 'إيقاف مؤقّت',
+        step: 'خطوة',
+        reset: 'إعادة ضبط'
+      }
+    };
+
+    function syncChrome() {
+      const l = i18n.lang;
+      const t = LABELS[l];
+      document.documentElement.lang = l;
+      document.documentElement.dir = l === 'ar' ? 'rtl' : 'ltr';
+      document.getElementById('btn-ar').setAttribute('aria-pressed', String(l === 'ar'));
+      document.getElementById('btn-en').setAttribute('aria-pressed', String(l === 'en'));
+      document.getElementById('hdr-title').textContent = t.title;
+      document.getElementById('lbl-status').textContent = t.statusTitle;
+      document.getElementById('lbl-frame').textContent = t.frameTitle;
+      document.getElementById('k-lbl-status').textContent = t.status;
+      document.getElementById('k-lbl-t').textContent = t.time;
+      document.getElementById('k-lbl-speed').textContent = t.speed;
+      document.getElementById('k-lbl-hist').textContent = t.hist;
+      document.getElementById('th-net').textContent = t.net;
+      document.getElementById('th-v').textContent = t.voltage;
+      document.getElementById('th-dig').textContent = t.dig;
+      document.getElementById('th-part').textContent = t.part;
+      document.getElementById('th-p').textContent = t.power;
+      document.getElementById('th-disp').textContent = t.disp;
+      document.getElementById('btn-play').textContent = t.play;
+      document.getElementById('btn-pause').textContent = t.pause;
+      document.getElementById('btn-step').textContent = t.step;
+      document.getElementById('btn-reset').textContent = t.reset;
+      const th = getTheme();
+      document.getElementById('btn-theme').replaceChildren(icon(th === 'night' ? 'theme-day' : 'theme-night'));
+    }
+
+    function renderBadges() {
+      const ur = session.usingReal || {};
+      const keys = ['compile', 'analog', 'devices', 'digital'];
+      elBadges.innerHTML = keys
+        .map((k) => `<span class="rt-badge ${ur[k] ? 'is-ok' : 'is-err'}">${k}:${ur[k] ? 'real' : 'stub'}</span>`)
+        .join('');
+    }
+
+    function drawWave() {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      const w = Math.max(300, Math.floor(rect.width || 600));
+      const h = Math.max(180, Math.floor(rect.height || 240));
+      if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+        canvas.width = w * dpr;
+        canvas.height = h * dpr;
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const cs = getComputedStyle(document.documentElement);
+      ctx.fillStyle = cs.getPropertyValue('--sky-0').trim() || '#070A12';
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.strokeStyle = cs.getPropertyValue('--line').trim() || 'rgba(233,228,216,0.1)';
+      ctx.lineWidth = 1;
+      for (let g = 1; g < 4; g++) {
+        const gy = (g / 4) * h;
+        ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke();
+      }
+
+      if (waveSamples.length < 2) return;
+      let yMin = Infinity, yMax = -Infinity;
+      for (const s of waveSamples) {
+        if (s.y < yMin) yMin = s.y;
+        if (s.y > yMax) yMax = s.y;
+      }
+      if (yMax - yMin < 1e-4) { yMin -= 0.5; yMax += 0.5; }
+      const pad = 16;
+      const t0 = waveSamples[0].t;
+      const tSpan = Math.max(1e-12, waveSamples[waveSamples.length - 1].t - t0);
+
+      ctx.strokeStyle = '#2FD3C6';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let i = 0; i < waveSamples.length; i++) {
+        const px = pad + ((waveSamples[i].t - t0) / tSpan) * (w - 2 * pad);
+        const py = pad + ((yMax - waveSamples[i].y) / (yMax - yMin)) * (h - 2 * pad);
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      ctx.fillStyle = cs.getPropertyValue('--ink-2').trim() || '#A9A69C';
+      ctx.font = '11px "JetBrains Mono", monospace';
+      ctx.fillText(`min=${formatEng(yMin, 'V')} max=${formatEng(yMax, 'V')}`, 10, 14);
+    }
+
+    function renderFrame(frame) {
+      if (!frame) return;
+      const topo = session.topology || { nets: [], parts: [], pins: [] };
+      elStatus.textContent = session.status;
+      elT.textContent = formatEng(frame.t, 's');
+      elSpeed.textContent = session.speed === 'auto'
+        ? `auto (${formatEng(session.effectiveSpeed, 's/s')})`
+        : `${session.speed}`;
+      elHist.textContent = String(session.history?.length ?? 0);
+      elFramesBadge.textContent = `${frameCount} frames`;
+
+      const netRows = [];
+      for (let i = 0; i < topo.nets.length; i++) {
+        const netId = topo.nets[i];
+        const vVal = frame.v[i];
+        const digVal = frame.dig[i];
+        const digTxt = digVal === 255 ? '—' : ['0', '1', 'X', 'Z'][digVal] ?? String(digVal);
+        netRows.push(`<tr><td>${netId}</td><td>${Number.isFinite(vVal) ? vVal.toFixed(4) : 'NaN'}</td><td>${digTxt}</td></tr>`);
+      }
+      elNets.innerHTML = netRows.join('');
+
+      const partRows = [];
+      for (let i = 0; i < topo.parts.length; i++) {
+        const pid = topo.parts[i];
+        const pVal = frame.p[i];
+        const disp = frame.display?.[pid];
+        const pinIdx = topo.pins?.findIndex(([pp]) => pp === pid) ?? -1;
+        const i0 = pinIdx >= 0 ? frame.pinI[pinIdx] : NaN;
+        const dispStr = disp
+          ? (typeof disp.light === 'number'
+              ? `light=${Math.round(disp.light * 100)}%${disp.color ? ` (${disp.color})` : ''}`
+              : disp.segments !== undefined
+                ? `seg=0x${disp.segments.toString(16)}`
+                : disp.label !== undefined
+                  ? `logic=${disp.label}`
+                  : JSON.stringify(disp))
+          : null;
+        const extra = dispStr || (Number.isFinite(i0) ? `pin0=${formatEng(i0, 'A')}` : '—');
+        partRows.push(`<tr><td>${pid}</td><td>${Number.isFinite(pVal) ? formatEng(pVal, 'W') : '—'}</td><td>${extra}</td></tr>`);
+      }
+      elParts.innerHTML = partRows.join('');
+    }
+
+    function buildLiveControls(doc) {
+      elLive.innerHTML = '';
+      const parts = doc?.parts || [];
+      const livePart = parts.find((p) => ['VDC', 'VSIN', 'SW', 'POT', 'LOGICIN', 'CLOCK'].includes(p.type));
+      if (!livePart) {
+        elLive.textContent = `Loaded: ${doc?.meta?.title?.en || ''} (${parts.length} parts)`;
+        return;
+      }
+      const lbl = document.createElement('span');
+      const isAr = i18n.lang === 'ar';
+      lbl.textContent = isAr
+        ? `تعديل حي (${livePart.id} · ${livePart.type}):`
+        : `Live setParam (${livePart.id} · ${livePart.type}):`;
+      elLive.appendChild(lbl);
+
+      if (livePart.type === 'VDC') {
+        const input = document.createElement('input');
+        input.type = 'range';
+        input.min = '0'; input.max = '12'; input.step = '0.5';
+        input.value = String(livePart.params?.V ?? 5);
+        const valSpan = document.createElement('span');
+        valSpan.className = 'bq-mono rt-ltr';
+        valSpan.textContent = `${input.value} V`;
+        input.addEventListener('input', () => {
+          valSpan.textContent = `${input.value} V`;
+          session.setParam(livePart.id, 'V', Number(input.value));
+        });
+        elLive.append(input, valSpan);
+      } else if (livePart.type === 'VSIN') {
+        const input = document.createElement('input');
+        input.type = 'range';
+        input.min = '1'; input.max = '10'; input.step = '0.5';
+        input.value = String(livePart.params?.VA ?? 5);
+        const valSpan = document.createElement('span');
+        valSpan.className = 'bq-mono rt-ltr';
+        valSpan.textContent = `VA=${input.value} V`;
+        input.addEventListener('input', () => {
+          valSpan.textContent = `VA=${input.value} V`;
+          session.setParam(livePart.id, 'VA', Number(input.value));
+        });
+        elLive.append(input, valSpan);
+      } else if (livePart.type === 'CLOCK') {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'bq-btn bq-btn--sm bq-btn--ghost';
+        btn.textContent = isAr ? 'مضاعفة تردّد النبضة 2×' : 'Toggle 2x Clock Freq';
+        let doubled = false;
+        btn.addEventListener('click', () => {
+          doubled = !doubled;
+          const baseF = Number(livePart.params?.f ?? 5);
+          session.setParam(livePart.id, 'f', doubled ? baseF * 2 : baseF);
+        });
+        elLive.appendChild(btn);
+      }
+    }
+
+    async function loadExample(slug) {
+      lastError = null;
+      waveSamples = [];
+      lastAnalyzeResults = {};
+      if (activeSub) { activeSub.off(); activeSub = null; }
+      const resp = await fetch(`../examples/${slug}.barq`);
+      currentDoc = await resp.json();
+      const res = await session.load(currentDoc);
+      renderBadges();
+      buildLiveControls(currentDoc);
+
+      const nets = session.topology?.nets || [];
+      const watchNet = nets.includes('vout') ? 'vout' : (nets.find((n) => n !== '0') || '0');
+      activeSub = session.subscribe({ kind: 'v', net: watchNet }, { maxRate: 60 });
+      activeSub.on(({ t, y }) => {
+        for (let i = 0; i < t.length; i++) {
+          waveSamples.push({ t: t[i], y: y[i] });
+        }
+        if (waveSamples.length > 600) waveSamples.splice(0, waveSamples.length - 600);
+        drawWave();
+      });
+
+      if (res.ok) {
+        renderFrame(session.frame);
+        elLog.textContent = `Loaded ${slug} (watching net "${watchNet}")`;
+      } else {
+        elLog.textContent = `Load error: ${JSON.stringify(res)}`;
+      }
+    }
+
+    bus.on('sim:frame', (frame) => {
+      frameCount++;
+      renderFrame(frame);
+      drawWave();
+    });
+    bus.on('sim:status', () => {
+      elStatus.textContent = session.status;
+      elT.textContent = formatEng(session.t, 's');
+    });
+    bus.on('sim:error', (err) => {
+      lastError = err;
+      elLog.textContent = `Error: ${err.code} — ${err.msg?.en || ''}`;
+    });
+
+    document.getElementById('btn-play').addEventListener('click', () => session.play());
+    document.getElementById('btn-pause').addEventListener('click', () => session.pause());
+    document.getElementById('btn-step').addEventListener('click', () => session.step());
+    document.getElementById('btn-reset').addEventListener('click', () => session.reset());
+    selEx.addEventListener('change', () => loadExample(selEx.value));
+
+    document.getElementById('btn-op').addEventListener('click', async () => {
+      const r = await session.analyze('op');
+      lastAnalyzeResults.op = r;
+      elLog.textContent = `OP ok=${r.ok} method=${r.method} iters=${r.iters} v=${JSON.stringify(r.v)}`;
+    });
+    document.getElementById('btn-ac').addEventListener('click', async () => {
+      const r = await session.analyze('ac', { fstart: 10, fstop: 1e6, points: 20, sweep: 'dec' });
+      lastAnalyzeResults.ac = r;
+      const outNet = r.v?.vout ? 'vout' : Object.keys(r.v || {}).find((k) => k !== '0');
+      let fcEst = NaN;
+      if (r.ok && outNet) {
+        const vout = r.v[outNet];
+        const mags = Array.from(r.f, (_, k) => Math.hypot(vout.re[k], vout.im[k]));
+        const ref = mags[0] || 1;
+        for (let k = 1; k < mags.length; k++) {
+          if (mags[k] <= ref * Math.SQRT1_2) { fcEst = r.f[k]; break; }
+        }
+      }
+      elLog.textContent = `AC ok=${r.ok} points=${r.f?.length} net=${outNet} f(-3dB)≈${Number.isFinite(fcEst) ? formatEng(fcEst, 'Hz') : '—'}`;
+    });
+    document.getElementById('btn-dc').addEventListener('click', async () => {
+      const srcPart = currentDoc?.parts?.find((p) => ['VDC', 'BAT', 'VSIN', 'VPULSE', 'FGEN'].includes(p.type));
+      const r = await session.analyze('dc', { source: srcPart?.id || 'V1', start: 0, stop: 5, step: 0.5 });
+      lastAnalyzeResults.dc = r;
+      elLog.textContent = `DC ok=${r.ok} source=${srcPart?.id} len=${r.x?.length} code=${r.code || ''}`;
+    });
+    document.getElementById('btn-tran').addEventListener('click', async () => {
+      const r = await session.analyze('tran', { tstop: 2e-3, tstep: 2e-5 });
+      lastAnalyzeResults.tran = r;
+      elLog.textContent = `TRAN ok=${r.ok} points=${r.t?.length} steps=${r.stats?.steps}`;
+    });
+
+    document.getElementById('btn-ar').addEventListener('click', () => { i18n.set('ar'); syncChrome(); if (currentDoc) buildLiveControls(currentDoc); });
+    document.getElementById('btn-en').addEventListener('click', () => { i18n.set('en'); syncChrome(); if (currentDoc) buildLiveControls(currentDoc); });
+    document.getElementById('btn-theme').addEventListener('click', () => {
+      const next = getTheme() === 'night' ? 'day' : 'night';
+      setTheme(next, { animate: true });
+      syncChrome();
+      drawWave();
+    });
+
+    syncChrome();
+    await loadExample(initExample);
+    if (params.get('autoplay') === '1') {
+      session.play();
+      setTimeout(async () => {
+        const ac = await session.analyze('ac', { fstart: 10, fstop: 1e6, points: 10, sweep: 'dec' });
+        lastAnalyzeResults.ac = ac;
+        const srcPart = currentDoc?.parts?.find((p) => ['VDC', 'BAT', 'VSIN', 'VPULSE'].includes(p.type));
+        if (srcPart) {
+          lastAnalyzeResults.dc = await session.analyze('dc', { source: srcPart.id, start: 0, stop: 5, step: 1 });
+        }
+      }, 300);
+    }
+
+    window.__barqTest = () => {
+      const fr = session.frame;
+      return {
+        ok: Boolean(fr && fr.v && fr.v.length > 0 && !lastError),
+        status: session.status,
+        t: session.t,
+        frameCount,
+        usingReal: session.usingReal,
+        nets: session.topology?.nets,
+        frameV: fr ? Array.from(fr.v) : [],
+        acOk: lastAnalyzeResults.ac ? Boolean(lastAnalyzeResults.ac.ok) : null,
+        acPoints: lastAnalyzeResults.ac?.f?.length || 0,
+        dcOk: lastAnalyzeResults.dc ? Boolean(lastAnalyzeResults.dc.ok) : null,
+        dcLen: lastAnalyzeResults.dc?.x?.length || 0,
+        lastError
+      };
+    };
+  </script>
+</body>
+</html>

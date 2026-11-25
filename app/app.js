@@ -411,8 +411,8 @@ export async function bootApp(options = {}) {
     renderQuietModuleNotice(app, moduleStatus);
   });
 
-  // 10. First-run onboarding (skip if screenshot override ?example= or ?onboarding=0)
-  const skipOnboard = options.skipAutoOnboarding || params.has('example') || params.get('onboarding') === '0';
+  // 10. First-run onboarding (skip if screenshot override ?example=, ?lab=, or ?onboarding=0)
+  const skipOnboard = options.skipAutoOnboarding || params.has('example') || params.has('lab') || params.get('onboarding') === '0';
   if (!skipOnboard) {
     setTimeout(() => onboarding.start(false), 600);
   }

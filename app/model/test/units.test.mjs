@@ -56,11 +56,13 @@ describe('units.js — parseEng', () => {
     assert.equal(parseEng('250 mA'), 0.25);
   });
 
-  it('parses shorthand notation like 4k7', () => {
+  it('parses shorthand notation like 4k7 and 4R7', () => {
     assert.equal(parseEng('4k7'), 4700);
     assert.equal(parseEng('2M2'), 2.2e6);
     assert.ok(Math.abs(parseEng('1u5') - 1.5e-6) < 1e-18);
     assert.equal(parseEng('4k7Ω'), 4700);
+    assert.equal(parseEng('4R7'), 4.7);
+    assert.equal(parseEng('0R5Ω'), 0.5);
   });
 
   it('returns NaN for invalid inputs', () => {

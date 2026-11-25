@@ -215,7 +215,11 @@ function makeVoltageSource(type, forcedWave, { pins = ['p', 'n'], defaultVal = 0
     },
     set(el, key, value) {
       el.params = el.params || {};
-      el.params[key] = typeof value === 'number' || key === 'points' || key === 'wave' ? value : num(value, value);
+      if (key === 'points' || key === 'wave' || key === 'waveform' || typeof value === 'number') {
+        el.params[key] = value;
+      } else {
+        el.params[key] = num(value, value);
+      }
       if (key === 'points') el._pwlRaw = undefined;
     },
   };

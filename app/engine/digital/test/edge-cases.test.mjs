@@ -221,3 +221,23 @@ test('encodeVcdId multi-char encoding and empty signal name sanitization', () =>
   const vcd = toVCD({ '': { t: [0, 1e-9], y: [0, 1] } }, { timescale: '1ns', date: '2026-11-25T00:00:00Z' });
   assert.match(vcd, /\$var wire 1 ! sig_0 \$end/);
 });
+
+test('advanceTo(Infinity) drains finite pending events without corrupting queue or time', () => {
+  const d = createDigital({
+    gates: [
+      { id: 'N1', type: 'NOT', inputs: ['a'], outputs: ['b'], params: { tpd: 5e-9 } },
+      { id: 'N2', type: 'NOT', inputs: ['b'], outputs: ['c'], params: { tpd: 5e-9 } },
+    ],
+  });
+  d.set('a', 1, 0);
+  const drained = d.advanceTo(Infinity);
+  assert.equal(d.get('c'), ONE);
+  assert.equal(d.nextEventTime(), Infinity);
+  assert.equal(Number.isFinite(d.time), true);
+  assert.ok(drained.some((e) => e.signal === 'c' && e.value === ONE));
+
+  // Empty queue drain also remains safe
+  const emptyDrain = d.advanceTo(Infinity);
+  assert.equal(emptyDrain.length, 0);
+  assert.equal(Number.isFinite(d.time), true);
+});

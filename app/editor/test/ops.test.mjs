@@ -145,3 +145,26 @@ test('parseAndValidateParam validates engineering units and bounds', () => {
   assert.equal(parseAndValidateParam(lblSpec, '   ').ok, false);
   assert.deepEqual(parseAndValidateParam(lblSpec, ' VCC '), { ok: true, value: 'VCC' });
 });
+
+test('move along attached wire followed by rotate keeps both wires attached without phantom split', () => {
+  const doc = createDoc({
+    parts: [
+      { id: 'SW1', type: 'SW', x: 6, y: 2, rot: 0, mirror: false, params: { closed: true } },
+    ],
+    wires: [
+      { id: 'w1', points: [[2, 4], [2, 2], [4, 2]] },
+      { id: 'w2', points: [[8, 2], [10, 2]] },
+    ],
+  });
+  const history = createHistory(doc);
+
+  // Move SW1 +1 in X (sliding SW1.b from (8,2) to (9,2) along w2)
+  history.apply(buildMoveOps(history.doc, catalog, ['SW1'], 1, 0));
+  assert.deepEqual(history.doc.wires[1].points, [[9, 2], [10, 2]]);
+
+  // Rotate SW1 90 CW: SW1.b moves to (7,4), and w2 must stay attached to (7,4)!
+  history.apply(buildRotateOps(history.doc, catalog, ['SW1'], 90));
+  const conn = computeConnectivity(history.doc, catalog);
+  assert.equal(conn.pinNet['SW1.a'], conn.wireNet.w1);
+  assert.equal(conn.pinNet['SW1.b'], conn.wireNet.w2);
+});

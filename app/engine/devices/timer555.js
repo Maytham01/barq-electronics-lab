@@ -9,6 +9,7 @@
  *  - SR latch (trigger dominant over threshold; reset overrides all)
  *  - Push-pull output stage (out) & open-collector discharge transistor (dis)
  */
+import { stampConductance, stampConductanceAC, smoothStep } from './_helpers.js';
 
 const R_DIV = 5000;
 const G_IN = 1e-9;          // 1 GΩ input impedance on trig/thr (supports MΩ timing networks)
@@ -18,30 +19,8 @@ const G_DIS_ON = 0.2;       // 5 Ω discharge transistor Ron
 const G_OFF = 1e-9;         // 1 GΩ off state
 const EDGE_TR = 50e-9;      // 50 ns smooth switching ramp
 
-function smoothStep(u) {
-  if (u <= 0) return 0;
-  if (u >= 1) return 1;
-  return u * u * (3 - 2 * u);
-}
-
 function interpLogG(g0, g1, u) {
   return Math.exp(Math.log(g0) + u * (Math.log(g1) - Math.log(g0)));
-}
-
-function stampConductance(s, a, b, g) {
-  if (g === 0) return;
-  s.G(a, a, g);
-  s.G(a, b, -g);
-  s.G(b, a, -g);
-  s.G(b, b, g);
-}
-
-function stampConductanceAC(s, a, b, g) {
-  if (g === 0) return;
-  s.Gc(a, a, g, 0);
-  s.Gc(a, b, -g, 0);
-  s.Gc(b, a, -g, 0);
-  s.Gc(b, b, g, 0);
 }
 
 function evalLatch(el, s) {
@@ -69,9 +48,10 @@ export const TIMER555 = {
   pins: ['gnd', 'trig', 'out', 'reset', 'ctrl', 'thr', 'dis', 'vcc'],
   nonlinear: true,
   branches: 0,
-  states: 0,
+  states: 1,
   setup(el, c) {
     el.n = el.nodes.map(c.node);
+    el.s0 = c.state(el, 0);
     el._Q = 0;
     el._alpha = 0;
     el._alphaStart = 0;
@@ -97,7 +77,7 @@ export const TIMER555 = {
       el._Q = 0;
       el._alpha = 0;
       el._alphaStart = 0;
-      el._tEdge = 0;
+      el._tEdge = s.t ?? 0;
       alpha = 0;
     } else {
       const q = el._Q ?? 0;
@@ -106,6 +86,7 @@ export const TIMER555 = {
       alpha = (el._alphaStart ?? q) + (q - (el._alphaStart ?? q)) * u;
     }
     el._alphaTrial = alpha;
+    s.integrate(el, el.s0, alpha * 1e-9, 0);
 
     const gOutHi = interpLogG(G_OFF, G_OUT_ON, alpha);
     const gOutLo = interpLogG(G_OUT_ON, G_OFF, alpha);

@@ -3,19 +3,20 @@
  * Pure ES module — zero DOM dependencies.
  */
 import { models } from './models.js';
+import { num, stampConductance, stampConductanceAC } from './_helpers.js';
 
 function resolveFamily(el) {
   const famName = String(el.params?.family || 'cmos5').toLowerCase();
   const base = el._getModel?.(famName) || models[famName] || models.cmos5;
   const p = el.params || {};
   return {
-    VOH: Number(p.VOH ?? base.VOH ?? 5.0),
-    VOL: Number(p.VOL ?? base.VOL ?? 0.0),
-    VIH: Number(p.VIH ?? base.VIH ?? 3.5),
-    VIL: Number(p.VIL ?? base.VIL ?? 1.5),
-    Rout: Math.max(1e-3, Number(p.Rout ?? base.Rout ?? 50)),
-    Rin: Math.max(1, Number(p.Rin ?? base.Rin ?? 10e6)),
-    tr: Math.max(1e-12, Number(p.tr ?? base.tr ?? 5e-9)),
+    VOH: num(p.VOH, num(base.VOH, 5.0)),
+    VOL: num(p.VOL, num(base.VOL, 0.0)),
+    VIH: num(p.VIH, num(base.VIH, 3.5)),
+    VIL: num(p.VIL, num(base.VIL, 1.5)),
+    Rout: Math.max(1e-3, num(p.Rout, num(base.Rout, 50))),
+    Rin: Math.max(1, num(p.Rin, num(base.Rin, 10e6))),
+    tr: Math.max(1e-12, num(p.tr, num(base.tr, 5e-9))),
   };
 }
 
@@ -61,7 +62,7 @@ export const DOUT = {
     const lvl = normalizeLevel(el.params?.level ?? 0);
     const tgt = targetFromLevel(lvl, fam, gmin);
 
-    if (s.mode !== 'tran' || (s.t ?? 0) <= 1e-11) {
+    if (s.mode !== 'tran' || ((s.t ?? 0) <= 1e-11 && (el._tAccepted ?? 0) <= 1e-12)) {
       el._level = lvl;
       el._vStart = tgt.v;
       el._gStart = tgt.g;
@@ -70,6 +71,7 @@ export const DOUT = {
       el._vCurr = tgt.v;
       el._gCurr = tgt.g;
       el._tEdge = s.t ?? 0;
+      el._tAccepted = s.t ?? 0;
     } else if (el._level !== lvl) {
       el._level = lvl;
       el._vStart = el._vCurr ?? tgt.v;
@@ -94,10 +96,7 @@ export const DOUT = {
 
     const p = el.n[0] ?? -1;
     const n = el.n.length > 1 ? el.n[1] : -1;
-    s.G(p, p, gOut);
-    s.G(p, n, -gOut);
-    s.G(n, p, -gOut);
-    s.G(n, n, gOut);
+    stampConductance(s, p, n, gOut);
     s.I(p, gOut * vTh);
     s.I(n, -gOut * vTh);
   },
@@ -106,16 +105,26 @@ export const DOUT = {
     if (el._gTrial !== undefined) el._gCurr = el._gTrial;
     el._tAccepted = s.t ?? 0;
   },
+  breakpoints(el, tstop, tstart = 0) {
+    const fam = resolveFamily(el);
+    const lvl = normalizeLevel(el.params?.level ?? 0);
+    let tEdge = null;
+    if (el._level !== undefined && el._level !== lvl) {
+      tEdge = el._tAccepted ?? 0;
+    } else if (el._vStart !== el._vTarget || el._gStart !== el._gTarget) {
+      tEdge = el._tEdge ?? (el._tAccepted ?? 0);
+    }
+    if (tEdge === null) return [];
+    const tEnd = tEdge + fam.tr;
+    return tEnd > tstart && tEnd <= tstop ? [tEnd] : [];
+  },
   ac(el, s) {
     const fam = resolveFamily(el);
     const lvl = normalizeLevel(el.params?.level ?? 0);
     const { g } = targetFromLevel(lvl, fam, s.gmin ?? 1e-12);
     const p = el.n[0] ?? -1;
     const n = el.n.length > 1 ? el.n[1] : -1;
-    s.Gc(p, p, g, 0);
-    s.Gc(p, n, -g, 0);
-    s.Gc(n, p, -g, 0);
-    s.Gc(n, n, g, 0);
+    stampConductanceAC(s, p, n, g, 0);
   },
   probe(el, s) {
     const p = el.n[0] ?? -1;
@@ -155,21 +164,15 @@ export const DIN = {
     const g = 1 / fam.Rin + (s.gmin ?? 1e-12);
     const p = el.n[0] ?? -1;
     const n = el.n.length > 1 ? el.n[1] : -1;
-    const cin = Math.max(0, Number(el.params?.Cin ?? 0));
+    const cin = Math.max(0, num(el.params?.Cin, 0));
 
-    s.G(p, p, g);
-    s.G(p, n, -g);
-    s.G(n, p, -g);
-    s.G(n, n, g);
+    stampConductance(s, p, n, g);
 
     if (cin > 0) {
       const v = s.x(p) - s.x(n);
       const { geq, ceq } = s.integrate(el, el.s0, cin * v, cin);
       if (s.mode === 'tran') {
-        s.G(p, p, geq);
-        s.G(p, n, -geq);
-        s.G(n, p, -geq);
-        s.G(n, n, geq);
+        stampConductance(s, p, n, geq);
         s.I(p, -ceq);
         s.I(n, ceq);
         el._geq = geq;
@@ -187,14 +190,11 @@ export const DIN = {
   ac(el, s) {
     const fam = resolveFamily(el);
     const g = 1 / fam.Rin + (s.gmin ?? 1e-12);
-    const cin = Math.max(0, Number(el.params?.Cin ?? 0));
+    const cin = Math.max(0, num(el.params?.Cin, 0));
     const b = (s.omega ?? 0) * cin;
     const p = el.n[0] ?? -1;
     const n = el.n.length > 1 ? el.n[1] : -1;
-    s.Gc(p, p, g, b);
-    s.Gc(p, n, -g, -b);
-    s.Gc(n, p, -g, -b);
-    s.Gc(n, n, g, b);
+    stampConductanceAC(s, p, n, g, b);
   },
   accept(el, s) {
     const fam = resolveFamily(el);

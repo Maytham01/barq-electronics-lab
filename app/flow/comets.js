@@ -258,7 +258,14 @@ export function createCometSystem(opts = {}) {
         }
         let st = edgeStates[ei];
         if (!st.active) {
+          if (stepDt === 0) {
+            freeParticle(id);
+            continue;
+          }
           pDying[id] = 1;
+        } else if (pDying[id] && stepDt === 0) {
+          pDying[id] = 0;
+          pFade[id] = 1;
         }
 
         // Handle smooth AC reversal without teleporting
@@ -363,15 +370,16 @@ export function createCometSystem(opts = {}) {
             st.count++;
             totalActive++;
           }
-        } else if (!reducedMotion && st.count < st.desired - 0.35 && totalActive < activeBudget && freeStack.length > 0) {
+        } else if ((!reducedMotion || dt === 0) && st.count < st.desired - 0.35 && totalActive < activeBudget && freeStack.length > 0) {
           // Top up deficits inside largest open gap so comets never pile onto each other
           const deficit = st.desired - st.count;
           const capRemain = Math.max(0, Math.min(freeStack.length, activeBudget - totalActive));
-          const toSpawn = Math.min(Math.ceil(deficit), 2, capRemain);
+          const maxAdd = stepDt === 0 ? Math.ceil(deficit) : 2;
+          const toSpawn = Math.min(Math.ceil(deficit), maxAdd, capRemain);
           for (let k = 0; k < toSpawn; k++) {
             const spawnPos = pickOpenGapPos(st, edgeHead[i], pNext, pPos, nextRand);
             if (spawnPos < 0) break;
-            const fade = !st.hasIncoming ? 0.35 : 0.14;
+            const fade = stepDt === 0 ? 1 : (!st.hasIncoming ? 0.35 : 0.14);
             const id = allocParticle(i, spawnPos, st.sign, fade);
             if (id < 0) break;
             pNext[id] = edgeHead[i];
@@ -388,8 +396,12 @@ export function createCometSystem(opts = {}) {
           if (!pActive[id] || pDying[id]) continue;
           const st = edgeStates[pEdge[id]];
           if (st && st.count > st.desired + 1.8) {
-            pDying[id] = 1;
             st.count--;
+            if (stepDt === 0) {
+              freeParticle(id);
+            } else {
+              pDying[id] = 1;
+            }
           }
         }
       }

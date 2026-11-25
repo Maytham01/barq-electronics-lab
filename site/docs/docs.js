@@ -48,7 +48,7 @@ const STRINGS = {
     s1Title: '1. البداية السريعة',
     s1Intro: 'افتح المرصد مباشرة في متصفّحك — بلا حسابات، بلا تثبيت، ومع دعم كامل للعمل دون إنترنت.',
     step1H: 'ضع العناصر من القائمة',
-    step1B: 'اسحب أي عنصر إلى سماء المخطّط، أو انقر على البطاقة ثم انقر على اللوحة، أو استخدم الاختصارات السريعة (R, C, L, D, V, G).',
+    step1B: 'اسحب أي عنصر إلى سماء المخطّط، أو انقر على البطاقة ثم انقر على اللوحة، أو استخدم الاختصارات السريعة <span dir="ltr" style="unicode-bidi:isolate">(R, C, L, D, V, G)</span>.',
     step2H: 'وصّل الأسلاك والأرضي',
     step2B: 'اضغط W (أو انقر على طرف عنصر) لرسم أسلاك متعامدة. تحتاج كل دارة تناظرية إلى عقدة أرضي (GND) واحدة على الأقل.',
     step3H: 'اضغط تشغيل للمراقبة',
@@ -161,7 +161,10 @@ function applyLanguage(lang, { pushUrl = false } = {}) {
 
   for (const el of document.querySelectorAll('[data-i18n]')) {
     const k = el.getAttribute('data-i18n');
-    if (k && STRINGS[state.lang][k]) el.textContent = STRINGS[state.lang][k];
+    if (k && STRINGS[state.lang][k]) {
+      if (k === 'step1B' && state.lang === 'ar') el.innerHTML = STRINGS[state.lang][k];
+      else el.textContent = STRINGS[state.lang][k];
+    }
   }
 
   const wm = document.getElementById('nav-wordmark');

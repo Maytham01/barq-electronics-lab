@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en" dir="ltr" data-theme="night">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>BARQ | بَرْق — Analog Engine Diagnostic Harness</title>
+  <link rel="icon" href="../ui/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="../ui/theme.css" />
+  <link rel="stylesheet" href="../ui/kit.css" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-block-size: 100%;
+      background: var(--sky-0);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      background-image: radial-gradient(var(--line) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+    :lang(ar), [dir="rtl"] { letter-spacing: 0; }
+    .an-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 18px;
+      background: var(--sky-1);
+      border-block-end: 1px solid var(--line-brass);
+    }
+    .an-brand { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+    .an-brand img { block-size: 24px; }
+    .an-group { display: flex; align-items: center; gap: 8px; }
+    .an-wrap {
+      max-inline-size: 1220px;
+      margin: 16px auto;
+      padding-inline: 16px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    @media (max-width: 900px) { .an-wrap { grid-template-columns: 1fr; } }
+    .an-card {
+      background: var(--sky-1);
+      border: 1px solid var(--line-brass);
+      border-radius: var(--radius);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .an-card--full { grid-column: 1 / -1; }
+    .an-title { font-size: 14px; font-weight: 600; color: var(--brass-2); }
+    table.an-tbl {
+      inline-size: 100%;
+      border-collapse: collapse;
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+    table.an-tbl th, table.an-tbl td {
+      padding: 7px 10px;
+      border-block-end: 1px solid var(--line);
+      text-align: start;
+    }
+    table.an-tbl td:nth-child(3), table.an-tbl td:nth-child(4), table.an-tbl td:nth-child(5) {
+      direction: ltr;
+      unicode-bidi: isolate;
+    }
+    table.an-tbl th { color: var(--ink-2); font-weight: 500; background: var(--sky-2); }
+    .an-pass { color: var(--ok); }
+    .an-fail { color: var(--error); }
+    canvas.an-cv {
+      inline-size: 100%;
+      block-size: 220px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--sky-0);
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <header class="an-bar">
+    <div class="an-brand">
+      <img src="../ui/logo.svg" alt="BARQ" />
+      <span id="an-title">BARQ Analog Solver Diagnostic &amp; Benchmark</span>
+    </div>
+    <div class="an-group">
+      <button id="btn-rerun" type="button" class="bq-btn bq-btn--sm">Run All Benchmarks</button>
+      <div class="bq-seg" role="group" aria-label="Language">
+        <button type="button" class="bq-seg-btn" id="btn-ar" aria-pressed="false">ع</button>
+        <button type="button" class="bq-seg-btn" id="btn-en" aria-pressed="true">EN</button>
+      </div>
+      <button type="button" class="bq-icon-btn" id="btn-theme" aria-label="Toggle theme"></button>
+    </div>
+  </header>
+
+  <main class="an-wrap">
+    <section class="an-card an-card--full">
+      <div class="an-title" id="lbl-suite">Analytic &amp; Performance Benchmarks (SPICE-grade MNA)</div>
+      <table class="an-tbl">
+        <thead><tr><th>Case</th><th>Method</th><th>Expected</th><th>Measured</th><th>Error / Timing</th><th>Status</th></tr></thead>
+        <tbody id="tb-results"></tbody>
+      </table>
+    </section>
+
+    <section class="an-card">
+      <div class="an-title">RLC Underdamped Ringing (Trap)</div>
+      <canvas class="an-cv" id="cv-rlc"></canvas>
+    </section>
+
+    <section class="an-card">
+      <div class="an-title">100-Node RC Ladder Transient Step (&lt; 2 ms/step)</div>
+      <canvas class="an-cv" id="cv-ladder"></canvas>
+    </section>
+  </main>
+
+  <script type="module">
+    import { createCircuit } from '../engine/analog/index.js';
+    import { devices, models } from '../engine/devices/index.js';
+    import { icon, setTheme, getTheme } from '../ui/kit.js';
+
+    const params = new URLSearchParams(location.search);
+    const initLang = params.get('lang') === 'ar' ? 'ar' : 'en';
+    const initTheme = params.get('theme') === 'day' ? 'day' : 'night';
+    document.documentElement.lang = initLang;
+    document.documentElement.dir = initLang === 'ar' ? 'rtl' : 'ltr';
+    setTheme(initTheme, { animate: false });
+
+    function drawPlot(canvas, xs, ys, color, label) {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      const w = Math.max(300, Math.floor(rect.width || 540));
+      const h = Math.max(180, Math.floor(rect.height || 220));
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const cs = getComputedStyle(document.documentElement);
+      ctx.fillStyle = cs.getPropertyValue('--sky-0').trim() || '#070A12';
+      ctx.fillRect(0, 0, w, h);
+
+      let yMin = Infinity, yMax = -Infinity;
+      for (let i = 0; i < ys.length; i++) {
+        if (ys[i] < yMin) yMin = ys[i];
+        if (ys[i] > yMax) yMax = ys[i];
+      }
+      if (yMax - yMin < 1e-6) { yMin -= 0.5; yMax += 0.5; }
+      const pad = 18;
+      const x0 = xs[0], xSpan = Math.max(1e-15, xs[xs.length - 1] - x0);
+
+      ctx.strokeStyle = cs.getPropertyValue('--line').trim() || 'rgba(233,228,216,0.1)';
+      ctx.beginPath();
+      for (let g = 1; g < 4; g++) {
+        const y = (g / 4) * h;
+        ctx.moveTo(0, y); ctx.lineTo(w, y);
+      }
+      ctx.stroke();
+
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let i = 0; i < xs.length; i++) {
+        const px = pad + ((xs[i] - x0) / xSpan) * (w - 2 * pad);
+        const py = pad + ((yMax - ys[i]) / (yMax - yMin)) * (h - 2 * pad);
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      ctx.fillStyle = cs.getPropertyValue('--ink-2').trim() || '#A9A69C';
+      ctx.font = '11px "JetBrains Mono", monospace';
+      ctx.fillText(label, 10, 14);
+    }
+
+    let lastSummary = null;
+
+    function runSuite() {
+      const rows = [];
+
+      // 1. Shockley Diode OP
+      const diodeCkt = createCircuit({
+        nodes: ['0', 'vs', 'vd'],
+        elements: [
+          { id: 'V1', type: 'VDC', nodes: ['vs', '0'], params: { V: 5 } },
+          { id: 'R1', type: 'R', nodes: ['vs', 'vd'], params: { R: 1000 } },
+          { id: 'D1', type: 'D', nodes: ['vd', '0'], params: { model: '1N4148' } }
+        ],
+        models
+      }, { devices });
+      const op = diodeCkt.op();
+      const kclErr = Math.abs((5 - op.v.vd) / 1000 - op.i.D1);
+      rows.push({
+        name: '1N4148 Shockley OP',
+        method: op.method,
+        expected: 'KCL residual < 1e-9 A',
+        measured: `Vd=${op.v.vd.toFixed(4)} V, Id=${(op.i.D1 * 1e3).toFixed(3)} mA`,
+        err: `ΔI=${kclErr.toExponential(2)} A`,
+        pass: op.ok && kclErr < 1e-9
+      });
+
+      // 2. AC RC Low-Pass
+      const fc = 1000;
+      const cAc = 1 / (2 * Math.PI * 1000 * fc);
+      const acCkt = createCircuit({
+        nodes: ['0', 'in', 'out'],
+        elements: [
+          { id: 'V1', type: 'VSIN', nodes: ['in', '0'], params: { VO: 0, VA: 1, f: 1000, acmag: 1 } },
+          { id: 'R1', type: 'R', nodes: ['in', 'out'], params: { R: 1000 } },
+          { id: 'C1', type: 'C', nodes: ['out', '0'], params: { C: cAc } }
+        ]
+      }, { devices });
+      const ac = acCkt.ac({ fstart: 10, fstop: 100e3, points: 10, sweep: 'dec' });
+      const idxFc = ac.f.findIndex((f) => Math.abs(f - 1000) < 1e-3);
+      const magDb = 20 * Math.log10(Math.hypot(ac.v.out.re[idxFc], ac.v.out.im[idxFc]));
+      const phase = (Math.atan2(ac.v.out.im[idxFc], ac.v.out.re[idxFc]) * 180) / Math.PI;
+      rows.push({
+        name: 'RC Low-Pass AC @ fc=1 kHz',
+        method: 'complex MNA',
+        expected: '-3.010 dB / -45.00°',
+        measured: `${magDb.toFixed(4)} dB / ${phase.toFixed(3)}°`,
+        err: `${Math.abs(magDb + 3.0103).toExponential(2)} dB`,
+        pass: ac.ok && Math.abs(magDb + 3.0103) < 1e-4 && Math.abs(phase + 45) < 1e-3
+      });
+
+      // 3. Underdamped RLC ringing
+      const L = 1e-3, Cr = 1e-6, Rr = 10;
+      const alpha = Rr / (2 * L);
+      const omegaD = Math.sqrt(1 / (L * Cr) - alpha * alpha);
+      const period = (2 * Math.PI) / omegaD;
+      const rlcCkt = createCircuit({
+        nodes: ['0', 'vin', 'n1', 'vc'],
+        elements: [
+          { id: 'V1', type: 'VDC', nodes: ['vin', '0'], params: { V: 5 } },
+          { id: 'R1', type: 'R', nodes: ['vin', 'n1'], params: { R: Rr } },
+          { id: 'L1', type: 'L', nodes: ['n1', 'vc'], params: { L, ic: 0 } },
+          { id: 'C1', type: 'C', nodes: ['vc', '0'], params: { C: Cr, ic: 0 } }
+        ]
+      }, { devices });
+      const rlc = rlcCkt.tran({ tstop: 4 * period, tstep: period / 160, tmax: period / 160, uic: true });
+      const maxPeak = Math.max(...rlc.v.vc);
+      const exactPeak = 5 * (1 + Math.exp((-alpha * Math.PI) / omegaD));
+      rows.push({
+        name: 'RLC Underdamped Peak',
+        method: 'trap (UIC)',
+        expected: `${exactPeak.toFixed(4)} V`,
+        measured: `${maxPeak.toFixed(4)} V`,
+        err: `${Math.abs(maxPeak - exactPeak).toExponential(2)} V`,
+        pass: rlc.ok && Math.abs(maxPeak - exactPeak) < 5e-3
+      });
+      drawPlot(document.getElementById('cv-rlc'), rlc.t, rlc.v.vc, '#2FD3C6', `peak=${maxPeak.toFixed(3)}V`);
+
+      // 4. 100-Node Linear RC Ladder Benchmark
+      const N = 100;
+      const nodes = ['0'];
+      const elements = [{ id: 'V1', type: 'VDC', nodes: ['n0', '0'], params: { V: 5 } }];
+      for (let i = 0; i < N; i++) {
+        nodes.push(`n${i}`);
+        elements.push({ id: `C${i}`, type: 'C', nodes: [`n${i}`, '0'], params: { C: 1e-9, ic: 0 } });
+        elements.push({ id: `R${i}`, type: 'R', nodes: [`n${i}`, i < N - 1 ? `n${i + 1}` : '0'], params: { R: i < N - 1 ? 100 : 1000 } });
+      }
+      const ladder = createCircuit({ nodes, elements }, { devices });
+      const ladRes = ladder.tran({ tstop: 100e-6, tstep: 1e-6, tmax: 1e-6, uic: true });
+      rows.push({
+        name: '100-Node RC Ladder (100 steps)',
+        method: 'Markowitz Sparse LU',
+        expected: '< 2.000 ms/step',
+        measured: `${ladRes.stats.msPerStep.toFixed(3)} ms/step`,
+        err: `total ${ladRes.stats.elapsedMs.toFixed(1)} ms`,
+        pass: ladRes.ok && ladRes.stats.msPerStep < 2.0
+      });
+      drawPlot(document.getElementById('cv-ladder'), ladRes.t, ladRes.v.n99, '#F2C14E', `n99(100us)=${ladRes.v.n99[ladRes.v.n99.length - 1].toFixed(3)}V`);
+
+      document.getElementById('tb-results').innerHTML = rows.map((r) => `
+        <tr>
+          <td>${r.name}</td>
+          <td>${r.method}</td>
+          <td>${r.expected}</td>
+          <td>${r.measured}</td>
+          <td>${r.err}</td>
+          <td class="${r.pass ? 'an-pass' : 'an-fail'}">${r.pass ? 'PASS' : 'FAIL'}</td>
+        </tr>
+      `).join('');
+
+      lastSummary = {
+        ok: rows.every((r) => r.pass),
+        passed: rows.filter((r) => r.pass).length,
+        total: rows.length,
+        msPerStep100: ladRes.stats.msPerStep
+      };
+    }
+
+    function syncChrome() {
+      const th = getTheme();
+      document.getElementById('btn-theme').replaceChildren(icon(th === 'night' ? 'theme-day' : 'theme-night'));
+    }
+
+    document.getElementById('btn-rerun').addEventListener('click', runSuite);
+    document.getElementById('btn-ar').addEventListener('click', () => {
+      document.documentElement.lang = 'ar';
+      document.documentElement.dir = 'rtl';
+      document.getElementById('btn-ar').setAttribute('aria-pressed', 'true');
+      document.getElementById('btn-en').setAttribute('aria-pressed', 'false');
+    });
+    document.getElementById('btn-en').addEventListener('click', () => {
+      document.documentElement.lang = 'en';
+      document.documentElement.dir = 'ltr';
+      document.getElementById('btn-ar').setAttribute('aria-pressed', 'false');
+      document.getElementById('btn-en').setAttribute('aria-pressed', 'true');
+    });
+    document.getElementById('btn-theme').addEventListener('click', () => {
+      setTheme(getTheme() === 'night' ? 'day' : 'night', { animate: true });
+      syncChrome();
+      runSuite();
+    });
+
+    syncChrome();
+    runSuite();
+    window.__barqTest = () => lastSummary;
+  </script>
+</body>
+</html>

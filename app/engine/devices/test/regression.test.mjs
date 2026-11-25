@@ -307,3 +307,190 @@ test('Custom netlist.models (c.model) override works for Diode, BJT, MOSFET, OPA
   assert.ok(Math.abs(op.v.dnet - 1.62) < 1e-4, `Custom DOUT family V=${op.v.dnet}`);
 });
 
+test('Repeated tran() runs (uic:false & uic:true) are bit-identical across FGEN, DOUT, D, Q, M, OPAMP, LAMP', () => {
+  const ckt = createCircuit({
+    elements: [
+      { id: 'FG1', type: 'FGEN', nodes: ['fg', '0'], params: { wave: 'triangle', amp: 4, offset: 1, f: 1000, duty: 0.25 } },
+      { id: 'Rf', type: 'R', nodes: ['fg', 'd1'], params: { R: '1k' } },
+      { id: 'D1', type: 'D', nodes: ['d1', '0'], params: { model: '1N4148' } },
+      { id: 'Vcc', type: 'VDC', nodes: ['vcc', '0'], params: { V: 12 } },
+      { id: 'Rb', type: 'R', nodes: ['fg', 'b'], params: { R: '10k' } },
+      { id: 'Rc', type: 'R', nodes: ['vcc', 'c'], params: { R: '2.2k' } },
+      { id: 'Q1', type: 'NPN', nodes: ['c', 'b', '0'], params: { model: '2N2222' } },
+      { id: 'Rd', type: 'R', nodes: ['vcc', 'md'], params: { R: '1k' } },
+      { id: 'M1', type: 'NMOS', nodes: ['md', 'fg', '0'], params: { model: '2N7000' } },
+      { id: 'U1', type: 'OPAMP', nodes: ['fg', 'oa', 'oa'], params: { model: 'LM358', vpos: 12, vneg: 0 } },
+      { id: 'L1', type: 'LAMP', nodes: ['fg', '0'], params: { Vr: '12V', Pr: '5W' } },
+      { id: 'Do', type: 'DOUT', nodes: ['dout', '0'], params: { family: 'cmos5', level: 1 } },
+      { id: 'Rdo', type: 'R', nodes: ['dout', '0'], params: { R: '1k' } },
+    ],
+  }, { devices });
+
+  const runA = ckt.tran({ tstop: 3e-3, tstep: 5e-5, uic: false });
+  const runB = ckt.tran({ tstop: 3e-3, tstep: 5e-5, uic: false });
+  assert.equal(runA.ok, true);
+  assert.equal(runB.ok, true);
+  assert.equal(runA.t.length, runB.t.length);
+  for (let i = 0; i < runA.t.length; i++) {
+    assert.equal(runA.t[i], runB.t[i]);
+    for (const node of ['fg', 'd1', 'c', 'md', 'oa', 'dout']) {
+      assert.equal(runA.v[node][i], runB.v[node][i], `${node} diverged at i=${i}`);
+    }
+  }
+  // Verify FGEN triangle at t=0.25 ms (duty=0.25 -> peak 1+4 = +5 V) on runB
+  const idxPeak = runB.t.findIndex((t) => Math.abs(t - 0.25e-3) < 1e-6);
+  assert.ok(idxPeak >= 0 && Math.abs(runB.v.fg[idxPeak] - 5.0) < 0.05, `FGEN frozen on run2: V=${runB.v.fg[idxPeak]}`);
+
+  const uicA = ckt.tran({ tstop: 2e-3, tstep: 5e-5, uic: true });
+  const uicB = ckt.tran({ tstop: 2e-3, tstep: 5e-5, uic: true });
+  assert.equal(uicA.ok, true);
+  assert.equal(uicB.ok, true);
+  assert.equal(uicA.t.length, uicB.t.length);
+  for (let i = 0; i < uicA.t.length; i++) {
+    assert.equal(uicA.t[i], uicB.t[i]);
+    for (const node of ['fg', 'c', 'md', 'oa']) {
+      assert.equal(uicA.v[node][i], uicB.v[node][i], `UIC ${node} diverged at i=${i}`);
+    }
+  }
+});
+
+test('LM358 near-rail linear accuracy & power conservation + engineering setParam', () => {
+  // Single supply 0..5 V: LM358 must maintain open-loop gain down to 0.05 V and up to 3.45 V
+  for (const vin of [0.05, 0.2, 2.5, 3.3, 3.45]) {
+    const ckt = createCircuit({
+      elements: [
+        { id: 'V1', type: 'VDC', nodes: ['in', '0'], params: { V: vin } },
+        { id: 'U1', type: 'OPAMP', nodes: ['in', 'out', 'out'], params: { model: 'LM358', vpos: '5V', vneg: '0V' } },
+        { id: 'Rl', type: 'R', nodes: ['out', '0'], params: { R: '10k' } },
+      ],
+    }, { devices });
+    const op = ckt.op();
+    assert.equal(op.ok, true);
+    assert.ok(Math.abs(op.v.out - vin) < 1e-4, `LM358 follower at Vin=${vin}: got Vout=${op.v.out}`);
+    assert.ok(op.p.U1 >= 0, `LM358 probe power must be >= 0, got ${op.p.U1}`);
+  }
+
+  // Engineering notation strings in live set() on POT, C, L, LAMP, SW
+  const ckt2 = createCircuit({
+    elements: [
+      { id: 'V1', type: 'VDC', nodes: ['vcc', '0'], params: { V: '10V' } },
+      { id: 'P1', type: 'POT', nodes: ['vcc', 'w', '0'], params: { R: '10k', pos: 0.5 } },
+      { id: 'C1', type: 'C', nodes: ['w', '0'], params: { C: '1u' } },
+      { id: 'L1', type: 'L', nodes: ['vcc', 'l'], params: { L: '1m', Rs: '100' } },
+      { id: 'Rl', type: 'R', nodes: ['l', '0'], params: { R: '900' } },
+      { id: 'SW1', type: 'SW', nodes: ['vcc', 'sw'], params: { closed: false } },
+      { id: 'Rsw', type: 'R', nodes: ['sw', '0'], params: { R: '1k' } },
+    ],
+  }, { devices });
+  const rt = ckt2.realtime({ tmax: 1e-3 });
+  assert.equal(rt.setParam('P1', 'R', '4.7k'), true);
+  assert.equal(rt.setParam('P1', 'pos', '0.25'), true);
+  assert.equal(rt.setParam('C1', 'C', '470n'), true);
+  assert.equal(rt.setParam('L1', 'L', '2.2m'), true);
+  assert.equal(rt.setParam('SW1', 'closed', true), true);
+  // Even with coarse tmax = 1 ms, SW breakpoints guide across the 5 us transition cleanly
+  const adv = rt.advance(2e-3);
+  assert.equal(adv.ok, true);
+  const st = rt.state();
+  const vW = st.v[rt.nodeOrder.indexOf('w')];
+  const vSw = st.v[rt.nodeOrder.indexOf('sw')];
+  assert.ok(Math.abs(vW - 7.5) < 0.2, `POT after eng setParam Vw=${vW}`);
+  assert.ok(vSw > 9.99, `SW after coarse-tmax toggle Vsw=${vSw}`);
+});
+
+test('Order-independent K (before L1/L2) & AMMETER controlling F/H in OP and AC', () => {
+  const ckt = createCircuit({
+    elements: [
+      { id: 'K1', type: 'K', nodes: [], params: { L1: 'L1', L2: 'L2', k: 0.9999 } },
+      { id: 'V1', type: 'VSIN', nodes: ['p1', '0'], params: { VO: 0, VA: 10, f: 1000, acmag: 10 } },
+      { id: 'L1', type: 'L', nodes: ['p1', '0'], params: { L: 0.1, Rs: 0.5 } },
+      { id: 'L2', type: 'L', nodes: ['s1', '0'], params: { L: 0.4 } },
+      { id: 'Rs', type: 'R', nodes: ['s1', '0'], params: { R: 1e6 } },
+
+      { id: 'V2', type: 'VDC', nodes: ['vin', '0'], params: { V: 5, acmag: 2 } },
+      { id: 'AM1', type: 'AMMETER', nodes: ['vin', 'rnode'], params: {} },
+      { id: 'Rin', type: 'R', nodes: ['rnode', '0'], params: { R: 1000 } }, // i_AM1 = +5 mA DC, +2 mA AC
+      { id: 'F1', type: 'F', nodes: ['0', 'vf'], params: { gain: 3, ctrl: 'AM1' } }, // pushes 15 mA into vf
+      { id: 'Rf', type: 'R', nodes: ['vf', '0'], params: { R: 1000 } }, // vf = +15 V DC, +6 V AC
+      { id: 'H1', type: 'H', nodes: ['vh', '0'], params: { gain: 2000, ctrl: 'AM1' } }, // vh = +10 V DC, +4 V AC
+    ],
+  }, { devices });
+
+  const op = ckt.op();
+  assert.equal(op.ok, true);
+  assert.ok(Math.abs(op.i.AM1 - 5e-3) < 1e-9);
+  assert.ok(Math.abs(op.v.vf - 15.0) < 1e-6);
+  assert.ok(Math.abs(op.v.vh - 10.0) < 1e-6);
+
+  const ac = ckt.ac({ fstart: 1000, fstop: 1000, points: 1, sweep: 'lin' });
+  assert.equal(ac.ok, true);
+  assert.ok(Math.abs(Math.hypot(ac.v.s1.re[0], ac.v.s1.im[0]) - 20) < 0.01);
+  assert.ok(Math.abs(Math.hypot(ac.v.vf.re[0], ac.v.vf.im[0]) - 6) < 1e-6);
+  assert.ok(Math.abs(Math.hypot(ac.v.vh.re[0], ac.v.vh.im[0]) - 4) < 1e-6);
+});
+
+test('Full sourced models library instantiates cleanly and has source citations', () => {
+  const expectedModels = [
+    'ideal', '1N4148', '1N4007', '1N5819', '1N4733A', '1N4728A', '1N4739A', '1N4742A',
+    'LED_RED', 'LED_YELLOW', 'LED_GREEN', 'LED_BLUE', 'LED_WHITE',
+    '2N2222', '2N3904', 'BC547', 'TIP31', '2N2907', '2N3906', 'BC557', 'TIP32',
+    '2N7000', 'IRF540', 'BSS138', 'BS250', 'IRF9540', 'BSS84',
+    'ideal_opamp', 'LM741', 'TL072', 'LM358', 'cmos5', 'ttl', 'cmos33',
+  ];
+  for (const name of expectedModels) {
+    const m = models[name];
+    assert.ok(m, `Missing model ${name}`);
+    assert.ok(typeof m.source === 'string' && m.source.length > 5, `Model ${name} missing source citation`);
+  }
+
+  // Instantiate and solve OP for every semiconductor/opamp/digital family model
+  for (const name of expectedModels) {
+    const m = models[name];
+    let elements;
+    if (m.kind === 'D' || m.kind === 'LED') {
+      elements = [
+        { id: 'I1', type: 'IDC', nodes: ['0', 'a'], params: { I: 10e-3 } },
+        { id: 'D1', type: m.kind === 'LED' ? 'LED' : 'D', nodes: ['a', '0'], params: { model: name } },
+      ];
+    } else if (m.kind === 'NPN') {
+      elements = [
+        { id: 'Vcc', type: 'VDC', nodes: ['vcc', '0'], params: { V: 10 } },
+        { id: 'Ib', type: 'IDC', nodes: ['0', 'b'], params: { I: 20e-6 } },
+        { id: 'Rc', type: 'R', nodes: ['vcc', 'c'], params: { R: 1000 } },
+        { id: 'Q1', type: 'NPN', nodes: ['c', 'b', '0'], params: { model: name } },
+      ];
+    } else if (m.kind === 'PNP') {
+      elements = [
+        { id: 'Vee', type: 'VDC', nodes: ['vee', '0'], params: { V: 10 } },
+        { id: 'Ib', type: 'IDC', nodes: ['b', '0'], params: { I: 20e-6 } },
+        { id: 'Rc', type: 'R', nodes: ['c', '0'], params: { R: 1000 } },
+        { id: 'Q1', type: 'PNP', nodes: ['c', 'b', 'vee'], params: { model: name } },
+      ];
+    } else if (m.kind === 'NMOS') {
+      elements = [
+        { id: 'Vg', type: 'VDC', nodes: ['g', '0'], params: { V: 5 } },
+        { id: 'Vd', type: 'VDC', nodes: ['d', '0'], params: { V: 5 } },
+        { id: 'M1', type: 'NMOS', nodes: ['d', 'g', '0'], params: { model: name } },
+      ];
+    } else if (m.kind === 'PMOS') {
+      elements = [
+        { id: 'Vs', type: 'VDC', nodes: ['s', '0'], params: { V: 5 } },
+        { id: 'M1', type: 'PMOS', nodes: ['0', '0', 's'], params: { model: name } },
+      ];
+    } else if (m.kind === 'OPAMP') {
+      elements = [
+        { id: 'Vin', type: 'VDC', nodes: ['in', '0'], params: { V: 1 } },
+        { id: 'U1', type: 'OPAMP', nodes: ['in', 'out', 'out'], params: { model: name === 'ideal_opamp' ? 'ideal' : name } },
+      ];
+    } else {
+      elements = [
+        { id: 'D1', type: 'DOUT', nodes: ['y', '0'], params: { family: name, level: 1 } },
+        { id: 'D2', type: 'DIN', nodes: ['y', '0'], params: { family: name } },
+      ];
+    }
+    const ckt = createCircuit({ elements }, { devices });
+    const op = ckt.op();
+    assert.equal(op.ok, true, `OP failed for model ${name}: ${JSON.stringify(op)}`);
+  }
+});
+

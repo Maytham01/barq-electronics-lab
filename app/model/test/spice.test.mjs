@@ -142,4 +142,17 @@ R2 out 0 10k
     const reimported = importSpice(exported);
     assert.equal(compile(reimported).ok, true);
   });
+
+  it('exports FGEN triangle and saw waveforms as SPICE PULSE cards', () => {
+    const doc = importSpice('* FGEN\nV1 in 0 DC 5\nR1 in 0 1k\n.tran 1u 2m\n.end');
+    const v1 = doc.parts.find((p) => p.id === 'V1');
+    v1.type = 'FGEN';
+    v1.params = { wave: 'triangle', amp: 2, offset: 0, f: 500 };
+    const triSpice = exportSpice(doc);
+    assert.match(triSpice, /^V1 .* PULSE\(-2 2 0 1m 1m 1p 2m\)$/m);
+
+    v1.params = { wave: 'saw', amp: 5, offset: 0, f: 1000 };
+    const sawSpice = exportSpice(doc);
+    assert.match(sawSpice, /^V1 .* PULSE\(-5 5 0 999u 1u 1p 1m\)$/m);
+  });
 });

@@ -10,28 +10,34 @@
  *  - Output series resistance Rout
  */
 import { models } from './models.js';
+import { num, stampConductance, stampConductanceAC } from './_helpers.js';
 
 const CP = 1e-9; // 1 nF internal pole capacitor
+const AW_MARGIN = 0.045;
+const AW_DELTA = 0.004;
+const CLIP_DELTA = 0.0025;
 
 function resolveOpampModel(el) {
   const p = el.params || {};
   const rawName = p.model || 'ideal';
   const key = rawName === 'ideal' ? 'ideal_opamp' : rawName;
   const base = el._getModel?.(key) || el._getModel?.(rawName) || models[key] || models.ideal_opamp;
-  const vpos = Number(p.vpos ?? 15);
-  const vneg = Number(p.vneg ?? -15);
-  const headPos = Math.max(0, Number(p.VheadroomPos ?? base.VheadroomPos ?? 0));
-  const headNeg = Math.max(0, Number(p.VheadroomNeg ?? base.VheadroomNeg ?? 0));
+  const vpos = num(p.vpos, 15);
+  const vneg = num(p.vneg, -15);
+  const headPos = Math.max(0, num(p.VheadroomPos, num(base.VheadroomPos, 0)));
+  const headNeg = Math.max(0, num(p.VheadroomNeg, num(base.VheadroomNeg, 0)));
   const vHi = Math.max(vneg + 0.1, vpos - headPos);
   const vLo = Math.min(vHi - 0.05, vneg + headNeg);
 
   return {
-    A0: Math.max(10, Number(p.A0 ?? p.AOL ?? base.A0 ?? base.AOL ?? 1e6)),
-    GBW: Math.max(1, Number(p.GBW ?? base.GBW ?? 1e8)),
-    SR: Math.max(1, Number(p.SR ?? base.SR ?? 1e9)),
-    Rout: Math.max(1e-4, Number(p.Rout ?? base.Rout ?? 1e-3)),
-    Rin: Math.max(1, Number(p.Rin ?? base.Rin ?? 1e12)),
-    Vos: Number(p.Vos ?? base.Vos ?? 0),
+    A0: Math.max(10, num(p.A0 ?? p.AOL, num(base.A0 ?? base.AOL, 1e6))),
+    GBW: Math.max(1, num(p.GBW, num(base.GBW, 1e8))),
+    SR: Math.max(1, num(p.SR, num(base.SR, 1e9))),
+    Rout: Math.max(1e-4, num(p.Rout, num(base.Rout, 1e-3))),
+    Rin: Math.max(1, num(p.Rin, num(base.Rin, 1e12))),
+    Vos: num(p.Vos, num(base.Vos, 0)),
+    vpos,
+    vneg,
     vHi,
     vLo,
     vMid: 0.5 * (vHi + vLo),
@@ -79,10 +85,7 @@ function makeOpampDevice(type) {
 
       // Input differential resistance
       const gin = 1 / m.Rin + (s.gmin ?? 1e-12);
-      s.G(inp, inp, gin);
-      s.G(inp, inn, -gin);
-      s.G(inn, inp, -gin);
-      s.G(inn, inn, gin);
+      stampConductance(s, inp, inn, gin);
 
       const vdiff = (s.x(inp) - s.x(inn)) + m.Vos;
       const vp = s.x(vpRow);
@@ -106,11 +109,10 @@ function makeOpampDevice(type) {
         dg = gm;
       }
 
-      // Anti-windup soft rail clamp on internal pole voltage vp
-      const clampDelta = 0.02;
+      // Anti-windup soft rail clamp offset just outside [vLo, vHi] so near-rail linear gain stays intact
       const gClampScale = Math.max(gm * 20, 1.0);
-      const spHigh = softplus(vp - m.vHi, clampDelta);
-      const spLow = softplus(m.vLo - vp, clampDelta);
+      const spHigh = softplus(vp - (m.vHi + AW_MARGIN), AW_DELTA);
+      const spLow = softplus((m.vLo - AW_MARGIN) - vp, AW_DELTA);
       const iClamp = gClampScale * (spHigh.val - spLow.val);
       const gClamp = gClampScale * (spHigh.deriv + spLow.deriv);
 
@@ -132,7 +134,7 @@ function makeOpampDevice(type) {
       s.I(vpRow, rhsPole);
 
       // Output buffer with smooth rail clip and Rout
-      const clip = smoothClip(vp, m.vLo, m.vHi, 0.01);
+      const clip = smoothClip(vp, m.vLo, m.vHi, CLIP_DELTA);
       const gout = 1 / m.Rout;
       s.G(nout, nout, gout);
       s.G(nout, vpRow, -gout * clip.deriv);
@@ -148,11 +150,7 @@ function makeOpampDevice(type) {
       const [inp, inn, nout] = el.n;
       const vpRow = el.vp;
       const gin = 1 / m.Rin + (s.gmin ?? 1e-12);
-
-      s.Gc(inp, inp, gin, 0);
-      s.Gc(inp, inn, -gin, 0);
-      s.Gc(inn, inp, -gin, 0);
-      s.Gc(inn, inn, gin, 0);
+      stampConductanceAC(s, inp, inn, gin, 0);
 
       const gm = 2 * Math.PI * m.GBW * CP;
       const gp = gm / m.A0 + (el._gClamp ?? 0);
@@ -176,16 +174,17 @@ function makeOpampDevice(type) {
       const vp = s.x(el.vp);
       const gin = 1 / m.Rin + (s.gmin ?? 1e-12);
       const iIn = (vinp - vinn) * gin;
-      const vBuf = smoothClip(vp, m.vLo, m.vHi, 0.01).val;
+      const vBuf = smoothClip(vp, m.vLo, m.vHi, CLIP_DELTA).val;
       const iOut = (vout - vBuf) / m.Rout;
+      const vDrop = Math.max(0, iOut < 0 ? (m.vpos - vout) : (vout - m.vneg));
       return {
         i: [iIn, -iIn, iOut],
-        p: Math.abs(iOut) * (iOut < 0 ? (m.vHi - vout) : (vout - m.vLo)) + (vinp - vinn) * iIn,
+        p: Math.abs(iOut) * vDrop + (vinp - vinn) * iIn,
       };
     },
     set(el, key, value) {
       el.params = el.params || {};
-      el.params[key] = value;
+      el.params[key] = key === 'model' ? String(value) : num(value, value);
     },
   };
 }

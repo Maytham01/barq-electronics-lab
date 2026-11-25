@@ -649,19 +649,40 @@ export function runDCSweep(ctx, { source, start, stop, step }) {
   const signedStep = start === stop ? 1 : dir * Math.abs(step);
   const count = start === stop ? 1 : Math.floor((stop - start) / signedStep + 1e-9) + 1;
 
-  // Determine swept parameter key ('V' for voltage sources, 'I' for current sources, etc.)
+  // Determine swept parameter key by source type (VSIN->VO, VPULSE->V1, FGEN->offset, VDC->V, IDC->I)
+  const typeParamKey =
+    el.type === 'VSIN'
+      ? 'VO'
+      : el.type === 'ISIN'
+        ? 'IO'
+        : el.type === 'VPULSE'
+          ? 'V1'
+          : el.type === 'IPULSE'
+            ? 'I1'
+            : el.type === 'FGEN'
+              ? 'offset'
+              : null;
   const paramKey =
-    el.params.V !== undefined
+    typeParamKey ??
+    (el.params.V !== undefined
       ? 'V'
       : el.params.I !== undefined
         ? 'I'
-        : el.params.DC !== undefined
-          ? 'DC'
-          : el.params.offset !== undefined
-            ? 'offset'
-            : el.type.startsWith('I')
-              ? 'I'
-              : 'V';
+        : el.params.VO !== undefined
+          ? 'VO'
+          : el.params.IO !== undefined
+            ? 'IO'
+            : el.params.V1 !== undefined
+              ? 'V1'
+              : el.params.I1 !== undefined
+                ? 'I1'
+                : el.params.DC !== undefined
+                  ? 'DC'
+                  : el.params.offset !== undefined
+                    ? 'offset'
+                    : el.type.startsWith('I')
+                      ? 'I'
+                      : 'V');
   const origVal = el.params[paramKey];
   const dev = ctx.elemDevices[el._index];
 
@@ -670,6 +691,11 @@ export function runDCSweep(ctx, { source, start, stop, step }) {
   for (const name of ctx.nodeOrder) vOut[name] = new Float64Array(count);
   const iOut = {};
   for (const id of ctx.elemOrder) iOut[id] = new Float64Array(count);
+  const wantPinI = Boolean(arguments[1]?.includePinI);
+  const pinIBufs = wantPinI
+    ? ctx.elements.map((e) => Array.from({ length: e.nodes.length }, () => new Float64Array(count)))
+    : null;
+  const probesOut = wantPinI ? new Array(ctx.elements.length) : undefined;
 
   const warnings = [];
   const tempI = new Float64Array(ctx.elements.length);
@@ -703,9 +729,16 @@ export function runDCSweep(ctx, { source, start, stop, step }) {
         const mnaRow = ctx.nodeOrderIdxToMna[ni];
         vOut[ctx.nodeOrder[ni]][k] = mnaRow < 0 ? 0 : ctx.x[mnaRow];
       }
-      evaluateProbes(ctx, { iArr: tempI });
+      evaluateProbes(ctx, { iArr: tempI, probesOut });
       for (let ei = 0; ei < ctx.elemOrder.length; ei++) {
         iOut[ctx.elemOrder[ei]][k] = tempI[ei];
+        if (pinIBufs) {
+          const pi = probesOut[ei]?.i;
+          const bufs = pinIBufs[ei];
+          for (let p = 0; p < bufs.length; p++) {
+            bufs[p][k] = pi && p < pi.length ? pi[p] : 0;
+          }
+        }
       }
     }
   } finally {
@@ -714,6 +747,13 @@ export function runDCSweep(ctx, { source, start, stop, step }) {
     if (dev.set) dev.set(el, paramKey, origVal);
   }
 
+  if (pinIBufs) {
+    const pinIOut = {};
+    for (let ei = 0; ei < ctx.elemOrder.length; ei++) {
+      pinIOut[ctx.elemOrder[ei]] = pinIBufs[ei];
+    }
+    return { ok: true, x: xArr, v: vOut, i: iOut, pinI: pinIOut, warnings };
+  }
   return { ok: true, x: xArr, v: vOut, i: iOut, warnings };
 }
 
@@ -995,6 +1035,7 @@ export class TransientStepper {
     this._ensureBreakpointsUpTo(tTarget);
 
     let guard = 0;
+    let minDtSteps = 0;
     const maxLoopSteps = 5_000_000;
 
     while (this.t < tTarget - 1e-14 * Math.max(1, tTarget) && guard++ < maxLoopSteps) {
@@ -1077,6 +1118,14 @@ export class TransientStepper {
             const factor = Math.max(0.1, 0.85 * Math.pow(lteRatio, -1 / (this.order + 1)));
             this.dt = Math.max(dtMin, dtTry * factor);
             continue;
+          }
+          if (lteRatio > 1.0 && dtTry <= dtMin * 2) {
+            if (++minDtSteps >= 500) {
+              const worst = findWorstResiduals(ctx);
+              return makeTimestepError({ t: this.t, dt: dtTry, elements: worst.elements });
+            }
+          } else {
+            minDtSteps = 0;
           }
         }
       } else {
@@ -1220,6 +1269,10 @@ export class TransientStepper {
       }
     }
 
+    if (this.t < tTarget - 1e-11 * Math.max(1, Math.abs(tTarget))) {
+      const worst = findWorstResiduals(ctx);
+      return makeTimestepError({ t: this.t, dt: this.dt, elements: worst.elements });
+    }
     return { ok: true, t: this.t };
   }
 }
@@ -1227,7 +1280,7 @@ export class TransientStepper {
 /**
  * Runs batch transient analysis (CONTRACT §8.1).
  */
-export function runTran(ctx, { tstop, tstep, tmax, uic = false, method = 'trap', trapDamping } = {}) {
+export function runTran(ctx, { tstop, tstep, tmax, uic = false, method = 'trap', trapDamping, includePinI = false } = {}) {
   if (!(tstop > 0) || !(tstep > 0)) {
     return makeInvalidArgError(
       'Transient analysis requires tstop > 0 and tstep > 0.',
@@ -1263,6 +1316,10 @@ export function runTran(ctx, { tstop, tstep, tmax, uic = false, method = 'trap',
   let tBuf = new Float64Array(cap);
   let vBufs = Array.from({ length: nNodes }, () => new Float64Array(cap));
   let iBufs = Array.from({ length: nElems }, () => new Float64Array(cap));
+  const pinIBufs = includePinI
+    ? ctx.elements.map((e) => Array.from({ length: e.nodes.length }, () => new Float64Array(cap)))
+    : null;
+  const probesOut = includePinI ? new Array(nElems) : undefined;
   const tempI = new Float64Array(nElems);
 
   const grow = () => {
@@ -1280,6 +1337,16 @@ export function runTran(ctx, { tstop, tstep, tmax, uic = false, method = 'trap',
       ni.set(iBufs[j]);
       iBufs[j] = ni;
     }
+    if (pinIBufs) {
+      for (let j = 0; j < nElems; j++) {
+        const bufs = pinIBufs[j];
+        for (let p = 0; p < bufs.length; p++) {
+          const np = new Float64Array(nextCap);
+          np.set(bufs[p]);
+          bufs[p] = np;
+        }
+      }
+    }
     cap = nextCap;
   };
 
@@ -1290,9 +1357,16 @@ export function runTran(ctx, { tstop, tstep, tmax, uic = false, method = 'trap',
       const row = ctx.nodeOrderIdxToMna[j];
       vBufs[j][len] = row < 0 ? 0 : ctx.x[row];
     }
-    evaluateProbes(ctx, { iArr: tempI });
+    evaluateProbes(ctx, { iArr: tempI, probesOut });
     for (let j = 0; j < nElems; j++) {
       iBufs[j][len] = tempI[j];
+      if (pinIBufs) {
+        const pi = probesOut[j]?.i;
+        const bufs = pinIBufs[j];
+        for (let p = 0; p < bufs.length; p++) {
+          bufs[p][len] = pi && p < pi.length ? pi[p] : 0;
+        }
+      }
     }
     len++;
   };
@@ -1310,6 +1384,13 @@ export function runTran(ctx, { tstop, tstep, tmax, uic = false, method = 'trap',
   for (let j = 0; j < nElems; j++) {
     iOut[ctx.elemOrder[j]] = iBufs[j].subarray(0, len);
   }
+  let pinIOut;
+  if (pinIBufs) {
+    pinIOut = {};
+    for (let j = 0; j < nElems; j++) {
+      pinIOut[ctx.elemOrder[j]] = pinIBufs[j].map((b) => b.subarray(0, len));
+    }
+  }
 
   const elapsedMs = performance.now() - tStartWall;
   return {
@@ -1317,6 +1398,7 @@ export function runTran(ctx, { tstop, tstep, tmax, uic = false, method = 'trap',
     t: tOut,
     v: vOut,
     i: iOut,
+    ...(pinIOut ? { pinI: pinIOut } : {}),
     stats: {
       steps: stepper.steps,
       rejected: stepper.rejected,
@@ -1444,7 +1526,7 @@ export function createRealtime(
 /**
  * Runs DC OP and extracts the public CONTRACT §8.1 result shape.
  */
-export function runOP(ctx) {
+export function runOP(ctx, { includePinI = false } = {}) {
   const warnings = [];
   const res = solveDCOP(ctx, { warnings });
   if (!res.ok) return res;
@@ -1452,12 +1534,21 @@ export function runOP(ctx) {
   const v = extractNodeVoltagesObject(ctx);
   const i = {};
   const p = {};
-  evaluateProbes(ctx, { iObj: i, pObj: p });
+  const probesOut = includePinI ? new Array(ctx.elements.length) : undefined;
+  evaluateProbes(ctx, { iObj: i, pObj: p, probesOut });
+  let pinI;
+  if (includePinI) {
+    pinI = {};
+    for (let idx = 0; idx < ctx.elemOrder.length; idx++) {
+      pinI[ctx.elemOrder[idx]] = probesOut[idx]?.i ? [...probesOut[idx].i] : [];
+    }
+  }
   return {
     ok: true,
     v,
     i,
     p,
+    ...(pinI ? { pinI } : {}),
     iters: res.iters,
     method: res.method,
     warnings

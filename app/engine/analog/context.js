@@ -520,8 +520,9 @@ export function estimateLTERatio(ctx, dt, dt1, dt2, method, order, historyCount)
     const iScale = Math.max(Math.abs(c0[slot]), Math.abs(c1[slot]));
     const qTol = trtol * (reltol * qScale + abstol * dt);
     const iTol = trtol * (reltol * iScale + abstol);
+    const tolI = Math.max(iTol, qTol / dt);
 
-    const ratio = Math.max(errQ / qTol, errI / iTol);
+    const ratio = errI / tolI;
     if (ratio > maxRatio) maxRatio = ratio;
   }
 

@@ -653,4 +653,45 @@ describe('Analog Engine — Realtime, Robustness & Performance', () => {
     assert.equal(rtUic.reset().ok, true);
     assert.equal(rtUic.state().t, 0);
   });
+
+  it('never returns truncated ok:true when dt collapses at dtMin (returns E_TIMESTEP)', () => {
+    const jitterDevs = {
+      ...testDevices,
+      LTE_BOMB: {
+        type: 'LTE_BOMB',
+        pins: ['a', 'b'],
+        nonlinear: true,
+        branches: 0,
+        states: 1,
+        setup(el, c) {
+          el.n = el.nodes.map(c.node);
+          el.s0 = c.state(el, 0);
+        },
+        load(el, s) {
+          const [a, b] = el.n;
+          const v = s.x(a) - s.x(b);
+          // Discontinuous huge state jump when t > 1 us so LTE stays > 1 even at dtMin
+          const q = (s.mode === 'tran' && s.t > 1e-6) ? 1e3 * Math.sin(s.t * 1e18) : 1e-9 * v;
+          const { geq, ceq } = s.integrate(el, el.s0, q, 1e-9);
+          const g = 1e-3 + geq;
+          s.G(a, a, g); s.G(a, b, -g); s.G(b, a, -g); s.G(b, b, g);
+          s.I(a, -ceq); s.I(b, ceq);
+        },
+        probe() { return { i: [0, 0], p: 0 }; }
+      }
+    };
+    const ckt = createCircuit(
+      {
+        nodes: ['0', 'a'],
+        elements: [
+          { id: 'V1', type: 'V', nodes: ['a', '0'], params: { V: 5 } },
+          { id: 'B1', type: 'LTE_BOMB', nodes: ['a', '0'], params: {} }
+        ]
+      },
+      { devices: jitterDevs, options: { dtMin: 1e-9 } }
+    );
+    const res = ckt.tran({ tstop: 1e-3, tstep: 1e-6, tmax: 1e-6 });
+    assert.equal(res.ok, false);
+    assert.equal(res.code, 'E_TIMESTEP');
+  });
 });

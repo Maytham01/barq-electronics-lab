@@ -8,6 +8,7 @@ Pure ES-module analog and mixed-signal device physics implementing **CONTRACT §
 |---|---|---|
 | [`index.js`](./index.js) | `devices`, `models`, `LED_COLOR_MODEL` | Registry mapping every CONTRACT §8.2 & §3 part type to its device descriptor and sourced model parameters |
 | [`models.js`](./models.js) | `models`, `LED_COLOR_MODEL` | Frozen library of datasheet/SPICE-sourced diodes, Zeners, LEDs, BJTs, MOSFETs, Op-Amps, and digital families |
+| [`_helpers.js`](./_helpers.js) | `num`, `expSafe`, `depletionQC`, `stampConductance`, `stampTerminalResistor`, `smoothStep` | Shared engineering-notation parsing (`Infinity`-safe), overflow-safe exponentials, junction depletion charge, and MNA stamping utilities |
 | [`passive.js`](./passive.js) | `R`, `POT`, `C`, `CPOL`, `L`, `K`, `XFMR`, `SW`, `PB`, `SPDT` | Linear passives, charge/flux integration, mutual coupling, switches |
 | [`sources.js`](./sources.js) | `V`, `VDC`, `BAT`, `VSIN`, `VPULSE`, `VPWL`, `FGEN`, `AMMETER`, `I`, `IDC`, `ISIN`, `IPULSE`, `IPWL`, `E`, `G`, `F`, `H` | Independent sources (with $O(\text{window})$ breakpoints), live function generator, controlled sources |
 | [`diode.js`](./diode.js) | `D`, `ZD`, `LED`, `LAMP` | Shockley + Zener breakdown + depletion/diffusion charge, LED optical output, thermal tungsten filament lamp |
@@ -58,7 +59,7 @@ For SPICE-style `K`, resolves `c.branchOf(L1)` and `c.branchOf(L2)` with $M = k\
 ### Switches `SW` (`a, b`), `PB` (`a, b`), `SPDT` (`c, a, b`)
 Transitions smoothly in log-conductance over $\tau_{\text{sw}} = 5\,\mu\text{s}$ using $C^1$ cubic smoothstep $u(t) = 3s^2 - 2s^3$:
 $$g(u) = \exp\!\big(\ln G_{\text{off}} + u (\ln G_{\text{on}} - \ln G_{\text{off}})\big), \qquad G_{\text{on}} = 100\,\text{S}\;(10\,\text{m}\Omega), \quad G_{\text{off}} = 10^{-9}\,\text{S}\;(1\,\text{G}\Omega)$$
-Live-settable via `set('closed')` (`SW`/`PB`), `set('press')` (`PB`), or `set('pos', 'a'|'b')` (`SPDT`).
+Optional `Ron`/`Roff` overrides are supported, `breakpoints()` guides the solver cleanly across $\tau_{\text{sw}}$ even under coarse `tmax`, and live control works via `set('closed')` (`SW`/`PB`), `set('press')` (`PB`), or `set('pos', 'a'|'b')` (`SPDT`).
 
 ---
 
@@ -131,19 +132,19 @@ Behavioral 3-pin (`inp, inn, out`) macro-model with an internal dominant-pole no
 - Input differential resistance $R_{\text{in}}$ and input offset $V_{\text{os}}$: $v_{\text{diff}} = (V_{\text{inp}} - V_{\text{inn}}) + V_{\text{os}}$.
 - Transconductance $g_m = 2\pi\,\text{GBW}\,C_p$, DC pole conductance $g_p = g_m / A_0$.
 - Transient slew-rate saturation via $i_g = (SR \cdot C_p)\tanh\!\left(\frac{g_m v_{\text{diff}}}{SR \cdot C_p}\right) + 10^{-6} g_m v_{\text{diff}}$.
-- Smooth softplus anti-windup clamp on $v_p$ and smooth softplus output rail clip within $[v_- + V_{\text{head-}},\, v_+ - V_{\text{head+}}]$ behind series $R_{\text{out}}$.
+- Smooth softplus anti-windup clamp offset outside the rails ($[V_{\text{lo}} - 0.045\,\text{V},\, V_{\text{hi}} + 0.045\,\text{V}]$, $\Delta = 4\,\text{mV}$) so open-loop gain stays exact down to $50\,\text{mV}$ from the rails, paired with a smooth output clip ($\Delta = 2.5\,\text{mV}$) behind series $R_{\text{out}}$.
 
 ---
 
 ## 7. Mixed-Signal Bridges (`digital_bridge.js`) & 555 Timer (`timer555.js`)
 
 ### `DOUT` (`y`) & `DIN` (`a`)
-- **`DOUT`**: Thevenin output stage (`VOL`, `VOH`, `Rout`) supporting `0`, `1`, `2` (`X`: mid-voltage, $2 R_{\text{out}}$), and `3` (`Z`: $g_{\min}$) with linear voltage and log-conductance transition ramp over $t_r$ when `level` changes via `set('level', val)`.
+- **`DOUT`**: Thevenin output stage (`VOL`, `VOH`, `Rout`) supporting `0`, `1`, `2` (`X`: mid-voltage, $2 R_{\text{out}}$), and `3` (`Z`: $g_{\min}$) with linear voltage and log-conductance transition ramp over $t_r$ when `level` changes via `set('level', val)`, plus `breakpoints()` at `tEdge + tr`.
 - **`DIN`**: Input load $R_{\text{in}}$ (plus optional $C_{\text{in}}$) reporting hysteresis logic state (`VIH`, `VIL`) in `probe()`.
 
 ### `TIMER555` (`gnd, trig, out, reset, ctrl, thr, dis, vcc`)
 - Internal $5\,\text{k}\Omega$ / $10\,\text{k}\Omega$ reference divider (`ctrl` $= \frac{2}{3} V_{CC}$ when unloaded, lower comparator reference $= \frac{1}{2}(V_{\text{ctrl}} + V_{\text{gnd}})$), weak $100\,\text{k}\Omega$ `reset` pull-up to `vcc`, and $1\,\text{G}\Omega$ comparator input impedances.
-- SR latch (active-low `reset` priority, trigger dominant over threshold) updated in `accept(el, s)` with $50\,\text{ns}$ smooth output (`out`) and open-collector discharge (`dis`) transitions. Astable oscillation matches $f \approx \frac{1}{\ln(2)(R_1 + 2 R_2) C} \approx \frac{1.44}{(R_1 + 2 R_2)C}$.
+- SR latch (active-low `reset` priority, trigger dominant over threshold) updated in `accept(el, s)` with $50\,\text{ns}$ smooth output (`out`) and open-collector discharge (`dis`) transitions tracked by `s.integrate` so adaptive LTE cleanly resolves edges without trapezoidal smearing. Astable oscillation matches $f \approx \frac{1}{\ln(2)(R_1 + 2 R_2) C} \approx \frac{1.44}{(R_1 + 2 R_2)C}$.
 
 ---
 

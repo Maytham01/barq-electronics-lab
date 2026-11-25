@@ -204,9 +204,25 @@ export function buildMoveOps(doc, catalog, selectedIds, dx, dy, opts = {}) {
 
   if (opts.connectOnDrop !== false && newParts.length > 0) {
     const usedIds = collectUsedIds(doc);
-    const stationaryWires = (doc?.wires ?? []).filter((w) => !selSet.has(w.id));
+    // Apply rubber-band point updates to stationary wires before checking connect-on-drop
+    // so a pin sliding along an already-attached wire does not re-split it.
+    const rubberMap = new Map(rubberOps.map((o) => [o.id, o.value]));
+    const stationaryWires = (doc?.wires ?? [])
+      .filter((w) => !selSet.has(w.id))
+      .map((w) => (rubberMap.has(w.id) ? { ...w, points: rubberMap.get(w.id) } : w));
     const connectOps = buildConnectOnDropWireOps(stationaryWires, newParts, catalog, usedIds);
-    ops.push(...connectOps);
+    // Deduplicate multiple set ops targeting the same wire id (keep latest points)
+    const setIdxByWire = new Map();
+    for (let i = 0; i < ops.length; i++) {
+      if (ops[i].op === 'set' && ops[i].path === 'points') setIdxByWire.set(ops[i].id, i);
+    }
+    for (const cOp of connectOps) {
+      if ((cOp.op === 'set' || cOp.op === 'remove') && setIdxByWire.has(cOp.id)) {
+        ops[setIdxByWire.get(cOp.id)] = cOp;
+      } else {
+        ops.push(cOp);
+      }
+    }
   }
 
   return ops.length === 1 ? ops[0] : { op: 'batch', ops };
