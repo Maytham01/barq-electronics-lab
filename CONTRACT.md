@@ -385,3 +385,12 @@ Node 22 does not accept a directory for `node --test`. Use a glob: `node --test 
 Account 5 ran out of quota for the week at 02:33. **A04 now owns `app/catalog/**`, `app/model/**` and `app/examples/**`** in
 addition to `app/engine/digital/**`. Requests that were addressed to A05 go to `.orchestra/requests/A04.md` (A04 also reads the
 open items in `.orchestra/requests/A05.md`). A05's last state is in `progress/A05.md`.
+
+### A4 (03:45) — accounts 9 and 12 out of quota; new owners
+Quota is per account and covers every model (verified), so an exhausted account is gone for the week.
+- **A02 now also owns `app/runtime/**`** (session, worker, scheduler, streams, history — A12's code, 14 tests green) except
+  `river.js`. Priority: the app's Play button must run the real engines on the current document and emit real `sim:frame`s.
+- **A07 now also owns `app/runtime/river.js`** (Time River UI in `#barq-river`, DESIGN.md §4), built on `app/runtime/history.js`.
+- **A10 now also owns `app/labs/**` and `app/dev/labs.html`** (A09 wrote 25 labs in `app/labs/catalog/` + `grader.js`; missing:
+  `index.js` UI runner, KaTeX theory, `report.js`, teacher export, tests).
+Requests for those paths go to the new owner's `.orchestra/requests/<ID>.md`.

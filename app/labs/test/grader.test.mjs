@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { parseEng, formatEng, normalizeDigits } from '../units.js';
+import { parseEng, formatEng } from '../units.js';
 import {
+  normalizeDigits,
   parseLabValue,
   checkTolerance,
   measureWaveform,
@@ -24,7 +25,7 @@ test('units: parseEng & formatEng follow CONTRACT §2', () => {
   assert.equal(parseEng('47pF'), 47e-12);
   assert.equal(parseEng('1.5GHz'), 1.5e9);
   assert.equal(normalizeDigits('٤٫٧'), '4.7');
-  assert.equal(parseEng('٤٫٧k'), 4700);
+  assert.equal(parseLabValue('٤٫٧k'), 4700);
   assert.equal(formatEng(4700, 'Ω'), '4.7 kΩ');
   assert.equal(formatEng(0.005, 'A'), '5 mA');
 });

@@ -31,9 +31,18 @@ const CORE_ASSETS = [
   './ui/logo.svg',
   './ui/favicon.svg',
   './vendor/katex/katex.min.css',
+  './vendor/katex/katex.min.js',
   './vendor/fonts/jetbrains-mono-latin-wght-normal.woff2',
+  './vendor/fonts/ibm-plex-sans-arabic-arabic-300-normal.woff2',
   './vendor/fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2',
+  './vendor/fonts/ibm-plex-sans-arabic-arabic-500-normal.woff2',
+  './vendor/fonts/ibm-plex-sans-arabic-arabic-600-normal.woff2',
+  './vendor/fonts/ibm-plex-sans-arabic-arabic-700-normal.woff2',
+  './vendor/fonts/ibm-plex-sans-arabic-latin-300-normal.woff2',
   './vendor/fonts/ibm-plex-sans-arabic-latin-400-normal.woff2',
+  './vendor/fonts/ibm-plex-sans-arabic-latin-500-normal.woff2',
+  './vendor/fonts/ibm-plex-sans-arabic-latin-600-normal.woff2',
+  './vendor/fonts/ibm-plex-sans-arabic-latin-700-normal.woff2',
 ];
 
 self.addEventListener('install', (event) => {
@@ -95,6 +104,8 @@ self.addEventListener('fetch', (event) => {
           return res;
         })
         .catch(async () => {
+          const cachedReq = await caches.match(request);
+          if (cachedReq) return cachedReq;
           const cached = await caches.match('./index.html');
           return cached || Response.error();
         }),

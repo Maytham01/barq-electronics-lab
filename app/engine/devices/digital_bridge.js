@@ -60,7 +60,7 @@ export const DOUT = {
     const lvl = normalizeLevel(el.params?.level ?? 0);
     const tgt = targetFromLevel(lvl, fam, gmin);
 
-    if (s.mode !== 'tran' || (s.first && (s.t ?? 0) === 0)) {
+    if (s.mode !== 'tran' || (s.t ?? 0) <= 1e-11) {
       el._level = lvl;
       el._vStart = tgt.v;
       el._gStart = tgt.g;

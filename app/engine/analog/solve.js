@@ -533,41 +533,44 @@ export function solveDCOP(ctx, { preserveGuess = false, warnings = [] } = {}) {
   let srcFailed = false;
   const savedState0 = new Float64Array(ctx.numStates);
 
-  // Establish 0-source baseline
-  s.srcFactor = 0;
-  const r0 = solveNewton(ctx, { maxIters: 30, diagGmin: 0, warnings });
-  totalIters += r0.iters || 0;
-  if (!r0.ok) {
-    if (r0.code === 'E_SINGULAR') {
-      s.srcFactor = 1;
-      return r0;
+  try {
+    // Establish 0-source baseline
+    s.srcFactor = 0;
+    const r0 = solveNewton(ctx, { maxIters: 30, diagGmin: 0, warnings });
+    totalIters += r0.iters || 0;
+    if (!r0.ok) {
+      if (r0.code === 'E_SINGULAR') {
+        return r0;
+      }
+      srcFailed = true;
     }
-    srcFailed = true;
-  }
 
-  let guard = 0;
-  while (!srcFailed && factor < 1 - 1e-12 && guard++ < 250) {
-    const nextFactor = Math.min(1, factor + step);
-    savedX.set(ctx.x);
-    savedState0.set(ctx.state0);
-    s.srcFactor = nextFactor;
-    const r = solveNewton(ctx, { maxIters: 35, diagGmin: 0, warnings });
-    totalIters += r.iters || 0;
-    if (r.ok) {
-      factor = nextFactor;
-      if (r.iters <= 8) step = Math.min(0.25, step * 1.5);
-    } else {
-      ctx.x.set(savedX);
-      ctx.state0.set(savedState0);
-      step *= 0.5;
-      if (step < 1e-4) {
-        srcFailed = true;
-        break;
+    let guard = 0;
+    while (!srcFailed && factor < 1 - 1e-12 && guard++ < 250) {
+      const nextFactor = Math.min(1, factor + step);
+      savedX.set(ctx.x);
+      savedState0.set(ctx.state0);
+      s.srcFactor = nextFactor;
+      const r = solveNewton(ctx, { maxIters: 35, diagGmin: 0, warnings });
+      totalIters += r.iters || 0;
+      if (r.ok) {
+        factor = nextFactor;
+        if (r.iters <= 8) step = Math.min(0.25, step * 1.5);
+      } else {
+        ctx.x.set(savedX);
+        ctx.state0.set(savedState0);
+        step *= 0.5;
+        if (step < 1e-4) {
+          srcFailed = true;
+          break;
+        }
       }
     }
+  } finally {
+    s.srcFactor = 1;
+    s.gmin = opts.gmin;
   }
 
-  s.srcFactor = 1;
   if (!srcFailed && factor >= 1 - 1e-12) {
     return { ok: true, method: 'source', iters: totalIters, warnings };
   }
@@ -969,6 +972,7 @@ export class TransientStepper {
       const remaining = tTarget - this.t;
       let dtTry = Math.min(this.dt, this.tmax, remaining);
       let hittingBp = false;
+      let clampedToEnd = false;
       const bp = this._peekBreakpoint();
 
       if (bp !== undefined) {
@@ -979,6 +983,13 @@ export class TransientStepper {
         } else if (toBp - dtTry < 0.1 * dtTry) {
           // Avoid tiny step right before breakpoint
           dtTry = 0.5 * toBp;
+        }
+      }
+      if (!hittingBp && bp === undefined) {
+        if (dtTry === remaining && remaining < this.dt) {
+          clampedToEnd = true;
+        } else if (remaining > dtTry && remaining - dtTry < 0.1 * dtTry) {
+          dtTry = 0.5 * remaining;
         }
       }
 
@@ -1157,11 +1168,14 @@ export class TransientStepper {
 
       if (onPoint) onPoint(this.t);
 
-      if (hittingBp) {
+        if (hittingBp) {
         this._peekBreakpoint(); // advance pointer past hit breakpoint
         this.order = 1;
         this.historyCount = 1;
         this.dt = Math.max(dtMin, Math.min(this.dt, this.tmax * 0.25, this.tstep * 0.25));
+      } else if (clampedToEnd && dtTry < 0.9 * this.dt && stepIters <= 25) {
+        this.order = this.method === 'be' ? 1 : 2;
+        // Preserve current adaptive dt when final step was simply trimmed to reach tTarget
       } else {
         this.order = this.method === 'be' ? 1 : 2;
         let nextDt;

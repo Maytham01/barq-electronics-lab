@@ -568,6 +568,190 @@ export const IEC_DRAWERS = {
   BUF:  (ctx, part, colors) => drawIecGateBox(ctx, part, colors, { qualifier: '1', singleInput: true }),
   NOT:  (ctx, part, colors) => drawIecGateBox(ctx, part, colors, { qualifier: '1', singleInput: true, inverted: true }),
 
+  TRIBUF(ctx, part, colors) {
+    const x0 = -1.75, y0 = -1.55, w = 3.5, h = 3.1;
+    line(ctx, -3, 0, x0, 0);
+    line(ctx, x0 + w, 0, 3, 0);
+    if (part?.params?.activeLow) {
+      line(ctx, 0, -2, 0, y0 - 0.24);
+      drawBubble(ctx, 0, y0 - 0.14, 0.2, colors.bg);
+    } else {
+      line(ctx, 0, -2, 0, y0);
+    }
+    ctx.fillStyle = colors.bodyFill;
+    ctx.fillRect(x0, y0, w, h);
+    ctx.strokeRect(x0, y0, w, h);
+    drawUprightText(ctx, 0, -0.35, '1', { rot: part.rot, mirror: part.mirror, color: colors.stroke, font: '600 0.72px "JetBrains Mono", monospace' });
+    drawUprightText(ctx, 0, 0.7, '▽', { rot: part.rot, mirror: part.mirror, color: colors.stroke, font: '600 0.56px "JetBrains Mono", monospace' });
+  },
+
+  TFF(ctx, part, colors) {
+    const x0 = -1.95, y0 = -1.7, w = 3.9, h = 3.4;
+    line(ctx, -3, -1, x0, -1);
+    line(ctx, -3, 1, x0, 1);
+    line(ctx, -1, -2, -1, y0);
+    line(ctx, 1, -2, 1, y0);
+    line(ctx, x0 + w, -1, 3, -1);
+    line(ctx, x0 + w, 1, 3, 1);
+    ctx.fillStyle = colors.bodyFill;
+    ctx.fillRect(x0, y0, w, h);
+    ctx.strokeRect(x0, y0, w, h);
+    drawClockTriangle(ctx, x0, 1);
+    const lbl = { rot: part.rot, mirror: part.mirror, color: colors.stroke, font: '600 0.44px "JetBrains Mono", monospace' };
+    drawUprightText(ctx, -1.35, -1, 'T', lbl);
+    drawUprightText(ctx, -1, -1.25, 'S', { ...lbl, font: '500 0.34px "JetBrains Mono", monospace', color: colors.labelMuted });
+    drawUprightText(ctx, 1, -1.25, 'R', { ...lbl, font: '500 0.34px "JetBrains Mono", monospace', color: colors.labelMuted });
+    drawUprightText(ctx, 1.35, -1, 'Q', lbl);
+    drawUprightText(ctx, 1.3, 1, 'Q̅', lbl);
+  },
+
+  SRLATCH(ctx, part, colors) {
+    const x0 = -1.95, y0 = -1.7, w = 3.9, h = 3.4;
+    line(ctx, -3, -1, x0, -1);
+    line(ctx, -3, 1, x0, 1);
+    line(ctx, x0 + w, -1, 3, -1);
+    line(ctx, x0 + w, 1, 3, 1);
+    ctx.fillStyle = colors.bodyFill;
+    ctx.fillRect(x0, y0, w, h);
+    ctx.strokeRect(x0, y0, w, h);
+    const lbl = { rot: part.rot, mirror: part.mirror, color: colors.stroke, font: '600 0.46px "JetBrains Mono", monospace' };
+    drawUprightText(ctx, -1.35, -1, 'S', lbl);
+    drawUprightText(ctx, -1.35, 1, 'R', lbl);
+    drawUprightText(ctx, 1.35, -1, 'Q', lbl);
+    drawUprightText(ctx, 1.3, 1, 'Q̅', lbl);
+  },
+
+  BCD7SEG(ctx, part, colors) {
+    const x0 = -1.95, y0 = -3.55, w = 3.9, h = 7.1;
+    for (const dy of [-3, -1, 1, 3]) line(ctx, -3, dy, x0, dy);
+    line(ctx, -1, -4, -1, y0);
+    line(ctx, 1, -4, 1, y0);
+    for (let y = -3; y <= 3; y++) line(ctx, x0 + w, y, 3, y);
+    ctx.fillStyle = colors.bodyFill;
+    ctx.fillRect(x0, y0, w, h);
+    ctx.strokeRect(x0, y0, w, h);
+    const lbl = { rot: part.rot, mirror: part.mirror, color: colors.labelMuted, font: '500 0.34px "JetBrains Mono", monospace' };
+    drawUprightText(ctx, 0, -2.1, 'BCD', { rot: part.rot, mirror: part.mirror, color: colors.stroke, font: '700 0.46px "JetBrains Mono", monospace' });
+    drawUprightText(ctx, 0, -1.35, '7SEG', { rot: part.rot, mirror: part.mirror, color: colors.stroke, font: '600 0.36px "JetBrains Mono", monospace' });
+    ['D0', 'D1', 'D2', 'D3'].forEach((t, idx) => drawUprightText(ctx, -1.3, -3 + idx * 2, t, lbl));
+    ['a', 'b', 'c', 'd', 'e', 'f', 'g'].forEach((t, idx) => drawUprightText(ctx, 1.5, -3 + idx, t, lbl));
+  },
+
+  SHIFT8(ctx, part, colors) {
+    const x0 = -1.95, y0 = -4.55, w = 3.9, h = 9.1;
+    for (const iy of [-2, 0, 2]) line(ctx, -3, iy, x0, iy);
+    for (const qy of [-4, -3, -2, -1, 1, 2, 3, 4]) line(ctx, x0 + w, qy, 3, qy);
+    ctx.fillStyle = colors.bodyFill;
+    ctx.fillRect(x0, y0, w, h);
+    ctx.strokeRect(x0, y0, w, h);
+    drawClockTriangle(ctx, x0, 0);
+    const lbl = { rot: part.rot, mirror: part.mirror, color: colors.labelMuted, font: '500 0.34px "JetBrains Mono", monospace' };
+    drawUprightText(ctx, 0, -3.7, 'SHFT8', { rot: part.rot, mirror: part.mirror, color: colors.stroke, font: '700 0.42px "JetBrains Mono", monospace' });
+    drawUprightText(ctx, -1.25, -2, 'SIN', lbl);
+    drawUprightText(ctx, -1.25, 2, 'RST', lbl);
+    ['Q0', 'Q1', 'Q2', 'Q3'].forEach((t, idx) => drawUprightText(ctx, 1.35, -4 + idx, t, lbl));
+    ['Q4', 'Q5', 'Q6', 'Q7'].forEach((t, idx) => drawUprightText(ctx, 1.35, 1 + idx, t, lbl));
+  },
+
+  MUX2(ctx, part, colors) {
+    const x0 = -1.95, y0 = -2.55, w = 3.9, h = 5.1;
+    for (const iy of [-2, 0, 2]) line(ctx, -3, iy, x0, iy);
+    line(ctx, x0 + w, 0, 3, 0);
+    ctx.fillStyle = colors.bodyFill;
+    ctx.fillRect(x0, y0, w, h);
+    ctx.strokeRect(x0, y0, w, h);
+    const lbl = { rot: part.rot, mirror: part.mirror, color: colors.labelMuted, font: '500 0.36px "JetBrains Mono", monospace' };
+    drawUprightText(ctx, 0, -1.2, 'MUX', { rot: part.rot, mirror: part.mirror, color: colors.stroke, font: '700 0.46px "JetBrains Mono", monospace' });
+    drawUprightText(ctx, -1.3, -2, 'D0', lbl);
+    drawUprightText(ctx, -1.3, 0, 'D1', lbl);
+    drawUprightText(ctx, -1.3, 2, 'S', lbl);
+    drawUprightText(ctx, 1.4, 0, 'Y', lbl);
+  },
+
+  MUX4(ctx, part, colors) {
+    const x0 = -1.95, y0 = -3.55, w = 3.9, h = 7.1;
+    for (const iy of [-3, -1, 1, 3]) line(ctx, -3, iy, x0, iy);
+    line(ctx, -1, 4, -1, y0 + h);
+    line(ctx, 1, 4, 1, y0 + h);
+    line(ctx, x0 + w, 0, 3, 0);
+    ctx.fillStyle = colors.bodyFill;
+    ctx.fillRect(x0, y0, w, h);
+    ctx.strokeRect(x0, y0, w, h);
+    const lbl = { rot: part.rot, mirror: part.mirror, color: colors.labelMuted, font: '500 0.34px "JetBrains Mono", monospace' };
+    drawUprightText(ctx, 0, -2.0, 'MUX4', { rot: part.rot, mirror: part.mirror, color: colors.stroke, font: '700 0.44px "JetBrains Mono", monospace' });
+    ['D0', 'D1', 'D2', 'D3'].forEach((t, idx) => drawUprightText(ctx, -1.3, -3 + idx * 2, t, lbl));
+    drawUprightText(ctx, -1, 2.9, 'S0', lbl);
+    drawUprightText(ctx, 1, 2.9, 'S1', lbl);
+    drawUprightText(ctx, 1.4, 0, 'Y', lbl);
+  },
+
+  DEC2TO4(ctx, part, colors) {
+    const x0 = -1.95, y0 = -3.55, w = 3.9, h = 7.1;
+    for (const iy of [-2, 0, 2]) line(ctx, -3, iy, x0, iy);
+    for (const oy of [-3, -1, 1, 3]) line(ctx, x0 + w, oy, 3, oy);
+    ctx.fillStyle = colors.bodyFill;
+    ctx.fillRect(x0, y0, w, h);
+    ctx.strokeRect(x0, y0, w, h);
+    const lbl = { rot: part.rot, mirror: part.mirror, color: colors.labelMuted, font: '500 0.34px "JetBrains Mono", monospace' };
+    drawUprightText(ctx, 0, -2.3, 'DEC', { rot: part.rot, mirror: part.mirror, color: colors.stroke, font: '700 0.44px "JetBrains Mono", monospace' });
+    drawUprightText(ctx, -1.3, -2, 'A0', lbl);
+    drawUprightText(ctx, -1.3, 0, 'A1', lbl);
+    drawUprightText(ctx, -1.3, 2, 'EN', lbl);
+    ['Y0', 'Y1', 'Y2', 'Y3'].forEach((t, idx) => drawUprightText(ctx, 1.35, -3 + idx * 2, t, lbl));
+  },
+
+  ADDER4(ctx, part, colors) {
+    const x0 = -1.95, y0 = -4.55, w = 3.9, h = 9.1;
+    for (const iy of [-4, -3, -2, -1, 1, 2, 3, 4]) line(ctx, -3, iy, x0, iy);
+    line(ctx, 0, -5, 0, y0);
+    for (const oy of [-3, -1, 1, 3, 4]) line(ctx, x0 + w, oy, 3, oy);
+    ctx.fillStyle = colors.bodyFill;
+    ctx.fillRect(x0, y0, w, h);
+    ctx.strokeRect(x0, y0, w, h);
+    const lbl = { rot: part.rot, mirror: part.mirror, color: colors.labelMuted, font: '500 0.32px "JetBrains Mono", monospace' };
+    drawUprightText(ctx, 0, -0.1, 'ADD4', { rot: part.rot, mirror: part.mirror, color: colors.stroke, font: '700 0.44px "JetBrains Mono", monospace' });
+    drawUprightText(ctx, 0, -3.9, 'CI', lbl);
+    ['A0', 'A1', 'A2', 'A3'].forEach((t, idx) => drawUprightText(ctx, -1.35, -4 + idx, t, lbl));
+    ['B0', 'B1', 'B2', 'B3'].forEach((t, idx) => drawUprightText(ctx, -1.35, 1 + idx, t, lbl));
+    ['S0', 'S1', 'S2', 'S3'].forEach((t, idx) => drawUprightText(ctx, 1.35, -3 + idx * 2, t, lbl));
+    drawUprightText(ctx, 1.35, 4, 'CO', lbl);
+  },
+
+  COMP4(ctx, part, colors) {
+    const x0 = -1.95, y0 = -4.55, w = 3.9, h = 9.1;
+    for (const iy of [-4, -3, -2, -1, 1, 2, 3, 4]) line(ctx, -3, iy, x0, iy);
+    for (const oy of [-2, 0, 2]) line(ctx, x0 + w, oy, 3, oy);
+    ctx.fillStyle = colors.bodyFill;
+    ctx.fillRect(x0, y0, w, h);
+    ctx.strokeRect(x0, y0, w, h);
+    const lbl = { rot: part.rot, mirror: part.mirror, color: colors.labelMuted, font: '500 0.32px "JetBrains Mono", monospace' };
+    drawUprightText(ctx, 0, -3.5, 'CMP4', { rot: part.rot, mirror: part.mirror, color: colors.stroke, font: '700 0.42px "JetBrains Mono", monospace' });
+    ['A0', 'A1', 'A2', 'A3'].forEach((t, idx) => drawUprightText(ctx, -1.35, -4 + idx, t, lbl));
+    ['B0', 'B1', 'B2', 'B3'].forEach((t, idx) => drawUprightText(ctx, -1.35, 1 + idx, t, lbl));
+    drawUprightText(ctx, 1.35, -2, '>', lbl);
+    drawUprightText(ctx, 1.35, 0, '=', lbl);
+    drawUprightText(ctx, 1.35, 2, '<', lbl);
+  },
+
+  REG4(ctx, part, colors) {
+    const x0 = -1.95, y0 = -3.55, w = 3.9, h = 7.1;
+    for (const iy of [-3, -1, 1, 3]) line(ctx, -3, iy, x0, iy);
+    line(ctx, -1, -4, -1, y0);
+    line(ctx, 1, -4, 1, y0);
+    line(ctx, -1, 4, -1, y0 + h);
+    for (const oy of [-3, -1, 1, 3]) line(ctx, x0 + w, oy, 3, oy);
+    ctx.fillStyle = colors.bodyFill;
+    ctx.fillRect(x0, y0, w, h);
+    ctx.strokeRect(x0, y0, w, h);
+    const lbl = { rot: part.rot, mirror: part.mirror, color: colors.labelMuted, font: '500 0.32px "JetBrains Mono", monospace' };
+    drawUprightText(ctx, 0, 0, 'REG4', { rot: part.rot, mirror: part.mirror, color: colors.stroke, font: '700 0.42px "JetBrains Mono", monospace' });
+    ['D0', 'D1', 'D2', 'D3'].forEach((t, idx) => drawUprightText(ctx, -1.35, -3 + idx * 2, t, lbl));
+    ['Q0', 'Q1', 'Q2', 'Q3'].forEach((t, idx) => drawUprightText(ctx, 1.35, -3 + idx * 2, t, lbl));
+    drawUprightText(ctx, -1, -2.9, 'EN', lbl);
+    drawUprightText(ctx, 1, -2.9, 'RST', lbl);
+    drawUprightText(ctx, -1, 2.9, 'CLK', lbl);
+  },
+
   DFF(ctx, part, colors) {
     const x0 = -1.95, y0 = -1.7, w = 3.9, h = 3.4;
     line(ctx, -3, -1, x0, -1);

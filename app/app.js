@@ -209,6 +209,8 @@ export async function bootApp(options = {}) {
     settings,
     onboarding,
     modules: moduleStatus,
+    deckEl: document.getElementById('barq-deck'),
+    lensesEl: document.getElementById('barq-lenses'),
     toast(kind, text) {
       bus.emit('ui:toast', { kind, text });
     },
@@ -338,7 +340,7 @@ export async function bootApp(options = {}) {
   const restored = await persist.restoreOnStart(app, params);
   app.history.reset(restored.doc);
   bus.emit('doc:loaded', { doc: app.history.doc, reason: restored.source });
-  if (app.session && typeof app.session.load === 'function') {
+  if (app.session && typeof app.session.load === 'function' && typeof app.session.scrubToTime !== 'function') {
     try { app.session.load(app.history.doc); } catch {}
   }
   setTimeout(() => app.editor?.fit?.(), 0);
@@ -349,16 +351,35 @@ export async function bootApp(options = {}) {
   syncDocumentTitle();
   topbarCtrl.syncAll();
 
-  // Keep session synced on doc:loaded / doc:changed
+  // Keep session synced for minimal stub sessions (runtime/session.js subscribes on bus directly)
   bus.on('doc:loaded', ({ doc }) => {
     syncDocumentTitle();
-    if (app.session && typeof app.session.load === 'function') {
+    if (app.session && typeof app.session.load === 'function' && typeof app.session.scrubToTime !== 'function') {
       try { app.session.load(doc); } catch {}
     }
   });
   bus.on('doc:changed', ({ doc }) => {
-    if (app.session && typeof app.session.load === 'function') {
+    if (app.session && typeof app.session.load === 'function' && typeof app.session.scrubToTime !== 'function') {
       try { app.session.load(doc); } catch {}
+    }
+  });
+
+  // Kind bilingual surface for simulation errors (DESIGN.md §5)
+  bus.on('sim:error', (err) => {
+    if (!err || (app.history.doc?.parts?.length ?? 0) === 0) return;
+    const msg = i18n.pick(err.msg) || err.code || '';
+    const hint = err.hint ? i18n.pick(err.hint) : '';
+    const text = hint ? `${msg} — ${hint}` : msg;
+    if (text) app.toast('error', text);
+    if (Array.isArray(err.parts) && err.parts.length > 0) {
+      app.editor?.highlight?.(err.parts, { style: 'pulse', ms: 3200 });
+    }
+  });
+
+  // Sync external store.set('theme', ...) calls with DOM & storage
+  store.sub('theme', (next) => {
+    if ((next === 'day' || next === 'night') && document.documentElement.dataset.theme !== next) {
+      app.setTheme(next, { animate: true });
     }
   });
 
@@ -600,6 +621,7 @@ function setupTopbar(app) {
       <div class="bq-top-group bq-hide-phone" id="barq-panel-toggles">
         <button type="button" class="bq-icon-btn" id="barq-tog-palette" aria-pressed="true">${svgIcon('ico-cat-passive', 'bq-icon bq-icon--sm')}</button>
         <button type="button" class="bq-icon-btn" id="barq-tog-inspector" aria-pressed="true">${svgIcon('ico-eye', 'bq-icon bq-icon--sm')}</button>
+        <button type="button" class="bq-icon-btn" id="barq-tog-deck" aria-pressed="true">${svgIcon('ico-scope', 'bq-icon bq-icon--sm')}</button>
         <button type="button" class="bq-icon-btn" id="barq-tog-labs" aria-pressed="false">${svgIcon('ico-labs', 'bq-icon bq-icon--sm')}</button>
       </div>
 
@@ -856,6 +878,7 @@ function setupTopbar(app) {
   const panelBtnMap = {
     palette: document.getElementById('barq-tog-palette'),
     inspector: document.getElementById('barq-tog-inspector'),
+    deck: document.getElementById('barq-tog-deck'),
     labs: document.getElementById('barq-tog-labs'),
   };
   for (const [key, btn] of Object.entries(panelBtnMap)) {
@@ -1243,6 +1266,13 @@ function registerCoreCommands(app) {
     category: catView,
     icon: 'ico-eye',
     run: () => store.patch('panels', { inspector: !store.get('panels').inspector }),
+  });
+  commands.register({
+    id: 'view.deck',
+    title: { ar: 'إظهار/إخفاء منصة الأجهزة', en: 'Toggle Instrument Deck' },
+    category: catView,
+    icon: 'ico-scope',
+    run: () => store.patch('panels', { deck: !store.get('panels').deck }),
   });
   commands.register({
     id: 'view.labs',

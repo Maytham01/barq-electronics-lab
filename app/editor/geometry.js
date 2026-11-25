@@ -326,12 +326,14 @@ export function hitTestDoc(doc, catalog, connectivityInfo, sx, sy, view, opts = 
 
 /**
  * Compute bounding view `{ x, y, zoom }` fitting the entire schematic inside viewport `(width, height)`.
+ * Leaves ~12% viewport margin and caps automatic fit zoom at 2.0× per review guidance.
  */
-export function fitDocumentView(doc, catalog, width, height, paddingPx = 64) {
+export function fitDocumentView(doc, catalog, width, height, paddingPx = null) {
   const parts = doc?.parts ?? [];
   const wires = doc?.wires ?? [];
   const w = Math.max(100, width || 800);
   const h = Math.max(100, height || 600);
+  const margin = paddingPx ?? Math.max(48, Math.round(Math.min(w, h) * 0.12));
 
   if (parts.length === 0 && wires.length === 0) {
     return {
@@ -362,11 +364,11 @@ export function fitDocumentView(doc, catalog, width, height, paddingPx = 64) {
 
   const worldW = Math.max(4, maxX - minX);
   const worldH = Math.max(4, maxY - minY);
-  const availW = Math.max(60, w - paddingPx * 2);
-  const availH = Math.max(60, h - paddingPx * 2);
+  const availW = Math.max(60, w - margin * 2);
+  const availH = Math.max(60, h - margin * 2);
 
   const rawZoom = Math.min(availW / (worldW * CELL_PX), availH / (worldH * CELL_PX));
-  const zoom = clamp(Math.round(rawZoom * 100) / 100, MIN_ZOOM, Math.min(2.5, MAX_ZOOM));
+  const zoom = clamp(Math.round(rawZoom * 100) / 100, MIN_ZOOM, Math.min(2.0, MAX_ZOOM));
   const cx = (minX + maxX) / 2;
   const cy = (minY + maxY) / 2;
 

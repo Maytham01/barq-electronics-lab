@@ -11,7 +11,7 @@
  */
 
 const R_DIV = 5000;
-const G_IN = 1e-7;          // 10 MΩ input impedance on trig/thr
+const G_IN = 1e-9;          // 1 GΩ input impedance on trig/thr (supports MΩ timing networks)
 const G_RST_PULLUP = 1e-5;  // 100 kΩ weak pull-up on reset
 const G_OUT_ON = 0.1;       // 10 Ω output stage Ron
 const G_DIS_ON = 0.2;       // 5 Ω discharge transistor Ron

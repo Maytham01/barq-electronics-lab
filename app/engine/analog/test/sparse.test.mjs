@@ -351,4 +351,72 @@ describe('ComplexSparseMatrix', () => {
       assert.ok(Math.hypot(yRe[i] - bRe[i], yIm[i] - bIm[i]) < 1e-12);
     }
   });
+
+  it('triggers automatic Markowitz re-pivot on pivot breakdown for real & complex sparse matrices', () => {
+    // Real: initial diagonal is 1 at (0,0), (1,1), then numeric refactor flips (0,0)->0 while (0,1)=1,(1,0)=1 stay nonzero
+    const n = 20;
+    const mat = new SparseMatrix(n, { denseThreshold: 8 });
+    mat.add(0, 0, 2);
+    mat.add(0, 1, 1);
+    mat.add(1, 0, 1);
+    mat.add(1, 1, 2);
+    for (let i = 2; i < n; i++) mat.add(i, i, 3);
+    assert.equal(mat.factor().ok, true);
+    assert.equal(mat.symbolicCount, 1);
+
+    // Refactor with diagonal (0,0) === 0 (must re-pivot off-diagonal!)
+    mat.zero();
+    mat.add(0, 0, 0);
+    mat.add(0, 1, 1);
+    mat.add(1, 0, 1);
+    mat.add(1, 1, 0);
+    for (let i = 2; i < n; i++) mat.add(i, i, 3);
+    const xTrue = new Float64Array(n).map((_, i) => i + 1);
+    const b = mat.matvec(xTrue);
+    assert.equal(mat.factor().ok, true);
+    assert.equal(mat.symbolicCount, 2);
+    const x = new Float64Array(n);
+    assert.equal(mat.solve(b, x), true);
+    for (let i = 0; i < n; i++) assert.ok(Math.abs(x[i] - xTrue[i]) < 1e-12);
+
+    // Complex pivot breakdown
+    const cmat = new ComplexSparseMatrix(n, { denseThreshold: 8 });
+    cmat.add(0, 0, 2, 1);
+    cmat.add(0, 1, 1, -0.5);
+    cmat.add(1, 0, 1, 0.5);
+    cmat.add(1, 1, 2, -1);
+    for (let i = 2; i < n; i++) cmat.add(i, i, 4, 2);
+    assert.equal(cmat.factor().ok, true);
+    assert.equal(cmat.symbolicCount, 1);
+
+    cmat.zero();
+    cmat.add(0, 0, 0, 0);
+    cmat.add(0, 1, 1, -0.5);
+    cmat.add(1, 0, 1, 0.5);
+    cmat.add(1, 1, 0, 0);
+    for (let i = 2; i < n; i++) cmat.add(i, i, 4, 2);
+    const xrTrue = new Float64Array(n).map((_, i) => i + 0.5);
+    const xiTrue = new Float64Array(n).map((_, i) => -0.25 * (i + 1));
+    const br = new Float64Array(n);
+    const bi = new Float64Array(n);
+    cmat.matvec(xrTrue, xiTrue, br, bi);
+    assert.equal(cmat.factor().ok, true);
+    assert.equal(cmat.symbolicCount, 2);
+    const xr = new Float64Array(n);
+    const xi = new Float64Array(n);
+    assert.equal(cmat.solve(br, bi, xr, xi), true);
+    for (let i = 0; i < n; i++) {
+      assert.ok(Math.hypot(xr[i] - xrTrue[i], xi[i] - xiTrue[i]) < 1e-12);
+    }
+  });
+
+  it('handles n=0 and n=1 degenerate sizes cleanly', () => {
+    for (const Cls of [SparseMatrix, ComplexSparseMatrix]) {
+      const m0 = new Cls(0);
+      assert.equal(m0.factor().ok, true);
+      const m1 = new Cls(1);
+      m1.add(0, 0, 4, 0);
+      assert.equal(m1.factor().ok, true);
+    }
+  });
 });

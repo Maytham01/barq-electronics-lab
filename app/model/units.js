@@ -26,6 +26,35 @@ export const SI_PREFIXES = Object.freeze({
   T: 1e12,
 });
 
+const SI_EXPONENTS = Object.freeze({
+  f: -15,
+  p: -12,
+  n: -9,
+  u: -6,
+  '\u00b5': -6,
+  '\u03bc': -6,
+  m: -3,
+  k: 3,
+  K: 3,
+  meg: 6,
+  M: 6,
+  G: 9,
+  T: 12,
+});
+
+function scaleDecimalStr(numStr, exp) {
+  if (!exp) return Number(numStr);
+  const eIdx = numStr.search(/[eE]/);
+  if (eIdx === -1) {
+    const val = Number(`${numStr}e${exp}`);
+    return Number.isFinite(val) ? val : NaN;
+  }
+  const mant = numStr.slice(0, eIdx);
+  const baseExp = Number(numStr.slice(eIdx + 1));
+  const val = Number(`${mant}e${baseExp + exp}`);
+  return Number.isFinite(val) ? val : NaN;
+}
+
 // Ordered from largest to smallest for formatting
 const FORMAT_SCALES = [
   { exp: 12, prefix: 'T' },
@@ -76,16 +105,15 @@ export function parseEng(input) {
   if (shorthand) {
     const [, whole, prefix, frac, unitTail] = shorthand;
     if (unitTail && !KNOWN_UNITS.has(unitTail.toLowerCase())) return NaN;
-    const scale = SI_PREFIXES[prefix];
-    const num = Number(`${whole}.${frac}`);
-    return Number.isFinite(num) ? num * scale : NaN;
+    return scaleDecimalStr(`${whole}.${frac}`, SI_EXPONENTS[prefix]);
   }
 
   // Standard number + optional prefix + optional unit
   const match = /^([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)\s*(.*)$/.exec(str);
   if (!match) return NaN;
 
-  const base = Number(match[1]);
+  const numStr = match[1];
+  const base = Number(numStr);
   if (!Number.isFinite(base)) return NaN;
 
   const tail = match[2].trim();
@@ -95,7 +123,7 @@ export function parseEng(input) {
   if (/^meg/i.test(tail)) {
     const rest = tail.slice(3).trim();
     if (!rest || KNOWN_UNITS.has(rest.toLowerCase())) {
-      return base * 1e6;
+      return scaleDecimalStr(numStr, 6);
     }
     return NaN;
   }
@@ -112,11 +140,11 @@ export function parseEng(input) {
   if (tail === 'F') return base;
 
   const firstChar = tail[0];
-  if (Object.prototype.hasOwnProperty.call(SI_PREFIXES, firstChar)) {
-    const scale = SI_PREFIXES[firstChar];
+  if (Object.prototype.hasOwnProperty.call(SI_EXPONENTS, firstChar)) {
+    const exp = SI_EXPONENTS[firstChar];
     const rest = tail.slice(1).trim();
     if (!rest || KNOWN_UNITS.has(rest.toLowerCase())) {
-      return base * scale;
+      return scaleDecimalStr(numStr, exp);
     }
     return NaN;
   }

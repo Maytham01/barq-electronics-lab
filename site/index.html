@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en" dir="ltr" data-theme="night">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#070A12">
+  <title>BARQ | بَرْق — The Observatory of Charge</title>
+  <meta name="description" content="Open, zero-install browser electronics laboratory: SPICE-grade analog, event-driven digital, live probe lenses, Time River replay, and 25 bilingual university labs.">
+  <meta property="og:title" content="BARQ | بَرْق — The Observatory of Charge">
+  <meta property="og:description" content="Observe charge as light. SPICE-grade electronics laboratory in the browser — bilingual Arabic/English, offline-first, open.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="../app/ui/og-card.png">
+  <link rel="icon" type="image/svg+xml" href="../app/ui/favicon.svg">
+  <link rel="stylesheet" href="../app/ui/theme.css">
+  <link rel="stylesheet" href="../app/ui/kit.css">
+  <link rel="stylesheet" href="./site.css">
+</head>
+<body>
+  <!-- Top Horizon Navigation -->
+  <header class="site-nav">
+    <div class="site-wrap site-nav-inner">
+      <a href="./index.html" class="site-brand">
+        <img src="../app/ui/logo.svg" width="32" height="32" alt="BARQ">
+        <span class="site-brand-word" id="nav-wordmark"></span>
+      </a>
+      <nav class="site-links" aria-label="Primary">
+        <a href="#observatory" data-i18n="navObservatory">Observatory</a>
+        <a href="#lenses" data-i18n="navLenses">Lenses</a>
+        <a href="#river" data-i18n="navRiver">Time River</a>
+        <a href="#labs" data-i18n="navLabs">Labs</a>
+        <a href="#accuracy" data-i18n="navAccuracy">Accuracy</a>
+        <a href="./docs/" data-i18n="navDocs">Docs</a>
+      </nav>
+      <div class="site-actions">
+        <button type="button" class="bq-btn bq-btn--ghost bq-btn--sm" id="btn-lang" aria-label="Switch language">عربي</button>
+        <button type="button" class="bq-icon-btn bq-icon-btn--sm" id="btn-theme" aria-label="Toggle theme"></button>
+        <a href="../app/" class="bq-btn bq-btn--primary bq-btn--sm" data-i18n="navLaunch">Open Lab</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero Section -->
+    <section class="hero" id="observatory">
+      <div class="site-wrap hero-grid">
+        <div class="hero-copy">
+          <div class="hero-eyebrow">
+            <span class="bq-dot" style="color: var(--v-teal);"></span>
+            <span data-i18n="heroEyebrow">SPICE-Grade Analog · Event-Driven Digital · Offline</span>
+          </div>
+          <h1 class="hero-title" data-i18n="heroTitle">Observe charge as light.</h1>
+          <p class="hero-sub" data-i18n="heroSub">
+            An open electronics laboratory in your browser. Watch voltage illuminate the sky, current flow as comets, probe any wire with astrolabe lenses, and run 25 bilingual university labs with zero installation.
+          </p>
+          <div class="hero-cta-row">
+            <a href="../app/" class="bq-btn bq-btn--primary bq-btn--lg" id="cta-open" data-i18n="heroOpen">Launch Laboratory</a>
+            <a href="#labs" class="bq-btn bq-btn--outline bq-btn--lg" data-i18n="heroLabs">Explore 25 Labs</a>
+            <a href="./docs/" class="bq-btn bq-btn--ghost bq-btn--lg" data-i18n="heroDocs">Read Guide</a>
+          </div>
+          <div class="hero-stats">
+            <div class="hero-stat">
+              <span class="hero-stat-val" id="stat-pass">—</span>
+              <span class="hero-stat-lbl" data-i18n="statPassLbl">Analytic Verification</span>
+            </div>
+            <div class="hero-stat">
+              <span class="hero-stat-val" id="stat-labs">25</span>
+              <span class="hero-stat-lbl" data-i18n="statLabsLbl">University Experiments</span>
+            </div>
+            <div class="hero-stat">
+              <span class="hero-stat-val">0 B</span>
+              <span class="hero-stat-lbl" data-i18n="statDepsLbl">External Dependencies</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Circuit Stage -->
+        <div class="hero-stage" aria-label="Live BARQ Circuit Observatory">
+          <div class="hero-stage-bar">
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span class="bq-badge bq-badge--brass" id="hero-engine-badge">LIVE SOLVER</span>
+              <span class="bq-mono bq-muted">VSIN → R1 · C1 · L1 → D1/D2</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <button type="button" class="bq-btn bq-btn--sm" id="hero-play-btn">Pause</button>
+              <button type="button" class="bq-btn bq-btn--sm bq-btn--ghost" id="hero-freq-btn">1.2 Hz</button>
+            </div>
+          </div>
+
+          <div class="hero-canvas-wrap">
+            <canvas id="hero-ink-canvas"></canvas>
+            <div id="hero-flow-host"></div>
+          </div>
+
+          <div class="hero-readout-strip">
+            <div class="hero-telemetry">
+              <span class="bq-mono" style="color: var(--ch-2);" id="hero-vin">V(in) = +0.00 V</span>
+              <span class="bq-mono" style="color: var(--ch-1);" id="hero-vout">V(out) = +0.00 V</span>
+              <span class="bq-mono" style="color: var(--ch-4);" id="hero-curr">I(R1) = 0.00 mA</span>
+            </div>
+            <span class="bq-mono bq-muted" id="hero-sim-t">t = 0.00 s</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- What BARQ Is -->
+    <section class="site-section">
+      <div class="site-wrap">
+        <div class="section-head">
+          <span class="bq-label" data-i18n="pillarsTag">Architecture</span>
+          <h2 class="section-title" data-i18n="pillarsTitle">Built like an observatory, powered like SPICE.</h2>
+          <p class="section-sub" data-i18n="pillarsSub">
+            Every circuit is solved mathematically in a local Web Worker and rendered as light, heat, and magnetic fields at 60 frames per second.
+          </p>
+        </div>
+        <div class="pillars-grid">
+          <article class="pillar-card">
+            <div class="pillar-icon" id="p-ico-1"></div>
+            <h3 data-i18n="p1Title">Real Mixed-Signal Solvers</h3>
+            <p class="bq-muted" data-i18n="p1Body">
+              Modified Nodal Analysis with sparse LU factorization, Newton-Raphson nonlinear convergence, trapezoidal/BDF2 transient integration, and lock-step 4-state digital simulation.
+            </p>
+          </article>
+          <article class="pillar-card">
+            <div class="pillar-icon" id="p-ico-2"></div>
+            <h3 data-i18n="p2Title">Perceptual Voltage Light</h3>
+            <p class="bq-muted" data-i18n="p2Body">
+              Voltage maps from violet (−V) through indigo (0 V) to teal, gold, and ember (+V). Current travels as velocity-scaled comets while resistors glow warm and LEDs bloom.
+            </p>
+          </article>
+          <article class="pillar-card">
+            <div class="pillar-icon" id="p-ico-3"></div>
+            <h3 data-i18n="p3Title">Bilingual &amp; Offline-First</h3>
+            <p class="bq-muted" data-i18n="p3Body">
+              First-class Modern Standard Arabic and English across every tool, lab manual, and schematic parameter. Zero CDN calls, zero accounts, works offline anywhere.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Lens Instruments -->
+    <section class="site-section" id="lenses">
+      <div class="site-wrap lenses-showcase">
+        <div class="lens-stage">
+          <div style="display:flex; align-items:center; justify-content:space-between;">
+            <span class="bq-label" data-i18n="lensTag">Signature Interaction</span>
+            <span class="bq-mono bq-muted">Ø 180 px · Rete Bezel</span>
+          </div>
+          <div class="lens-svg-box">
+            <svg viewBox="0 0 360 230" width="100%" style="max-inline-size: 380px;" aria-label="Astrolabe Probe Lens Diagram">
+              <!-- Wire across sky -->
+              <line x1="20" y1="115" x2="340" y2="115" stroke="var(--v-teal)" stroke-width="2.5" stroke-opacity="0.7"/>
+              <circle cx="110" cy="115" r="4" fill="var(--brass-2)"/>
+              <line x1="110" y1="115" x2="152" y2="115" stroke="var(--brass)" stroke-width="1.4" stroke-dasharray="3 3"/>
+              <!-- Astrolabe Lens Disc -->
+              <circle cx="220" cy="115" r="82" fill="var(--sky-1)" stroke="var(--brass)" stroke-width="1.6"/>
+              <circle cx="220" cy="115" r="68" fill="var(--sky-0)" stroke="var(--line-brass)" stroke-width="1"/>
+              <!-- Calibration Bezel Ticks -->
+              <g stroke="var(--brass)" stroke-width="1.2" opacity="0.75">
+                <line x1="220" y1="33" x2="220" y2="41"/>
+                <line x1="220" y1="189" x2="220" y2="197"/>
+                <line x1="138" y1="115" x2="146" y2="115"/>
+                <line x1="294" y1="115" x2="302" y2="115"/>
+                <line x1="162" y1="57" x2="168" y2="63"/>
+                <line x1="278" y1="57" x2="272" y2="63"/>
+                <line x1="162" y1="173" x2="168" y2="167"/>
+                <line x1="278" y1="173" x2="272" y2="167"/>
+              </g>
+              <!-- Graticule -->
+              <line x1="158" y1="115" x2="282" y2="115" stroke="var(--line-2)" stroke-width="0.8"/>
+              <line x1="220" y1="53" x2="220" y2="177" stroke="var(--line-2)" stroke-width="0.8"/>
+              <!-- Live Waveform -->
+              <path d="M158 115 C172 74, 190 74, 204 115 C218 156, 236 156, 250 115 C262 82, 273 88, 282 115"
+                    fill="none" stroke="var(--ch-1)" stroke-width="2.4" stroke-linecap="round"/>
+              <text x="220" y="164" text-anchor="middle" fill="var(--ink-2)" font-family="var(--font-mono)" font-size="10">2 V/div · 500 µs</text>
+            </svg>
+          </div>
+          <p class="bq-muted" style="font-size: var(--text-sm);" data-i18n="lensCaption">
+            Drop a probe lens directly onto any wire. Drag its outer bezel for volts/div and inner ring for time/div — double-click to dock it into the 4-channel Observatory Deck.
+          </p>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap: var(--space-4);">
+          <div class="section-head" style="margin-block-end: 0;">
+            <span class="bq-label" data-i18n="instTag">Observatory Deck</span>
+            <h2 class="section-title" data-i18n="instTitle">Instruments are lenses on the sky.</h2>
+            <p class="section-sub" data-i18n="instSub">
+              Seven laboratory instruments integrated with the running simulation and saved right inside your `.barq` file.
+            </p>
+          </div>
+          <div class="instrument-list">
+            <div class="inst-item"><span id="i-ico-scope"></span><div><strong data-i18n="instScope">4-Channel Oscilloscope</strong><div class="bq-muted" style="font-size:var(--text-xs);" data-i18n="instScopeD">Edge trigger, FFT, XY Lissajous, cursors, auto-set</div></div></div>
+            <div class="inst-item"><span id="i-ico-dmm"></span><div><strong data-i18n="instDmm">Crescent Multimeter</strong><div class="bq-muted" style="font-size:var(--text-xs);" data-i18n="instDmmD">DC/AC RMS voltage, branch current, ohmmeter</div></div></div>
+            <div class="inst-item"><span id="i-ico-bode"></span><div><strong data-i18n="instBode">Bode Plotter</strong><div class="bq-muted" style="font-size:var(--text-xs);" data-i18n="instBodeD">AC magnitude &amp; phase, −3 dB cutoff, gain margin</div></div></div>
+            <div class="inst-item"><span id="i-ico-logic"></span><div><strong data-i18n="instLogic">Logic Analyzer</strong><div class="bq-muted" style="font-size:var(--text-xs);" data-i18n="instLogicD">UART, I²C, SPI protocol decoders &amp; VCD export</div></div></div>
+            <div class="inst-item"><span id="i-ico-curve"></span><div><strong data-i18n="instCurve">I–V Curve Tracer</strong><div class="bq-muted" style="font-size:var(--text-xs);" data-i18n="instCurveD">Diode knees, Zener breakdown, BJT/MOSFET families</div></div></div>
+            <div class="inst-item"><span id="i-ico-fgen"></span><div><strong data-i18n="instFgen">Function Gen &amp; PSU</strong><div class="bq-muted" style="font-size:var(--text-xs);" data-i18n="instFgenD">Live sine, square, triangle, ramp &amp; DC rails</div></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Time River -->
+    <section class="site-section" id="river">
+      <div class="site-wrap">
+        <div class="section-head">
+          <span class="bq-label" data-i18n="riverTag">Temporal Replay</span>
+          <h2 class="section-title" data-i18n="riverTitle">The Time River. Drag back through every instant.</h2>
+          <p class="section-sub" data-i18n="riverSub">
+            A living ribbon of total circuit power and dominant voltage along the bottom edge. Scrub backwards to rewind comets, glow, and waveforms to any millisecond.
+          </p>
+        </div>
+        <div class="river-demo">
+          <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px;">
+            <span class="bq-label" data-i18n="riverTry">Drag the brass cursor to scrub history</span>
+            <div style="display:flex; gap:16px; font-size:var(--text-sm);">
+              <span class="bq-mono" id="river-time">t = 42.0 ms</span>
+              <span class="bq-mono" style="color:var(--ch-2);" id="river-volt">V = +4.82 V</span>
+              <span class="bq-mono" style="color:var(--ch-4);" id="river-pwr">P = 68.4 mW</span>
+            </div>
+          </div>
+          <div class="river-track" id="river-track" role="slider" aria-label="Time River scrubber" aria-valuemin="0" aria-valuemax="100" aria-valuenow="72" tabindex="0">
+            <canvas id="river-canvas"></canvas>
+            <div class="river-cursor" id="river-cursor" style="left: 72%;"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- University Labs -->
+    <section class="site-section" id="labs">
+      <div class="site-wrap">
+        <div class="section-head">
+          <span class="bq-label" data-i18n="labsTag">Curriculum · Iraqi &amp; Global Engineering Syllabi</span>
+          <h2 class="section-title" data-i18n="labsTitle">25 guided university experiments, graded against the real engine.</h2>
+          <p class="section-sub" data-i18n="labsSub">
+            Interactive steps, bilingual theory with KaTeX equations, live verification against the SPICE solver, and printable A4 laboratory reports.
+          </p>
+        </div>
+        <div class="labs-courses" id="labs-courses"></div>
+        <div class="labs-grid" id="labs-grid"></div>
+      </div>
+    </section>
+
+    <!-- Measured Accuracy -->
+    <section class="site-section" id="accuracy">
+      <div class="site-wrap">
+        <div class="section-head">
+          <span class="bq-label" data-i18n="accTag">Verified Against Closed-Form Equations</span>
+          <h2 class="section-title" data-i18n="accTitle">Measured accuracy — never guessed.</h2>
+          <p class="section-sub" data-i18n="accSub">
+            Every figure below is read directly from <code>app/verify/results.json</code>, generated by running BARQ's solvers against textbook analytical benchmarks.
+          </p>
+        </div>
+
+        <div class="accuracy-summary" id="acc-summary"></div>
+        <div class="acc-table-wrap">
+          <table class="acc-table">
+            <thead>
+              <tr>
+                <th data-i18n="thBench">Benchmark</th>
+                <th data-i18n="thCat">Category</th>
+                <th data-i18n="thExpected">Expected</th>
+                <th data-i18n="thMeasured">BARQ</th>
+                <th data-i18n="thErr">Rel. Error</th>
+                <th data-i18n="thStatus">Status</th>
+              </tr>
+            </thead>
+            <tbody id="acc-tbody"></tbody>
+          </table>
+        </div>
+        <div style="margin-block-start: var(--space-4); display:flex; flex-wrap:wrap; gap:var(--space-3); align-items:center; justify-content:space-between;">
+          <span class="bq-muted" style="font-size: var(--text-xs);" id="acc-meta">Loading verification ledger…</span>
+          <a href="../app/verify/accuracy.html" class="bq-btn bq-btn--outline bq-btn--sm" data-i18n="accFullReport">Open Full Accuracy Ledger</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Offline / Open CTA -->
+    <section class="site-section" style="border-block-end: 0;">
+      <div class="site-wrap" style="text-align:center; display:flex; flex-direction:column; align-items:center; gap:var(--space-4); max-inline-size: 62ch;">
+        <img src="../app/ui/logo.svg" width="52" height="52" alt="BARQ">
+        <h2 class="section-title" data-i18n="ctaTitle">Zero install. Offline-first. Free and open forever.</h2>
+        <p class="section-sub" data-i18n="ctaSub">
+          Open the workbench in any modern browser — desktop or tablet, Arabic or English, online or disconnected.
+        </p>
+        <div class="hero-cta-row" style="justify-content:center;">
+          <a href="../app/" class="bq-btn bq-btn--primary bq-btn--lg" data-i18n="heroOpen">Launch Laboratory</a>
+          <a href="./docs/" class="bq-btn bq-btn--outline bq-btn--lg" data-i18n="heroDocs">Read Guide</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="site-wrap footer-grid">
+      <div style="display:flex; align-items:center; gap:12px;">
+        <img src="../app/ui/logo.svg" width="24" height="24" alt="">
+        <span>BARQ | بَرْق — <span data-i18n="footerTag">The Observatory of Charge · Open Electronics Laboratory</span></span>
+      </div>
+      <div class="footer-links">
+        <a href="../app/" data-i18n="navLaunch">Open Lab</a>
+        <a href="./docs/" data-i18n="navDocs">Docs</a>
+        <a href="../app/verify/accuracy.html" data-i18n="navAccuracy">Accuracy</a>
+        <a href="../app/dev/kit.html" data-i18n="footerKit">Design Kit</a>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module" src="./site.js"></script>
+</body>
+</html>

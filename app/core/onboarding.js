@@ -21,13 +21,17 @@ export function createOnboarding(opts = {}) {
   let cardEl = null;
   let pulseEl = null;
   let offLang = null;
+  let onKeyDown = null;
+  let onResize = null;
 
   const steps = [
     {
       anchorId: 'barq-palette',
+      fallbackAnchorId: 'barq-tog-palette',
       titleKey: 'shell:onboard.1.title',
       bodyKey: 'shell:onboard.1.body',
       placement: 'beside-start',
+      maxRingHeight: 88,
     },
     {
       anchorId: 'barq-stage',
@@ -66,12 +70,23 @@ export function createOnboarding(opts = {}) {
       offLang();
       offLang = null;
     }
+    if (onKeyDown && doc) {
+      doc.removeEventListener('keydown', onKeyDown);
+      onKeyDown = null;
+    }
+    if (onResize && typeof globalThis.window !== 'undefined') {
+      globalThis.window.removeEventListener('resize', onResize);
+      onResize = null;
+    }
   }
 
   function positionCard() {
     if (!doc || !cardEl) return;
     const step = steps[stepIndex];
-    const anchor = doc.getElementById(step.anchorId);
+    let anchor = doc.getElementById(step.anchorId);
+    if ((!anchor || anchor.offsetWidth === 0 || anchor.offsetHeight === 0) && step.fallbackAnchorId) {
+      anchor = doc.getElementById(step.fallbackAnchorId);
+    }
     const vw = doc.documentElement.clientWidth || 1200;
     const vh = doc.documentElement.clientHeight || 800;
     const isRtl = i18n.dir === 'rtl';
@@ -97,7 +112,7 @@ export function createOnboarding(opts = {}) {
     const cw = Math.min(310, vw - 32);
 
     if (step.placement === 'beside-start') {
-      const top = Math.min(vh - 180, Math.max(60, r.top + 36));
+      const top = Math.min(vh - 180, Math.max(60, r.top + 24));
       cardEl.style.top = `${top}px`;
       if (isRtl) {
         const right = vw - r.left + 14;
@@ -118,11 +133,16 @@ export function createOnboarding(opts = {}) {
     }
 
     if (pulseEl && step.placement !== 'center-stage') {
+      const targetSub = step.maxRingHeight
+        ? (anchor.querySelector('input, .be-pal-search, .be-pal-head, .bq-label') || anchor)
+        : anchor;
+      const tr = targetSub.getBoundingClientRect();
+      const ringH = step.maxRingHeight ? Math.min(tr.height + 8, step.maxRingHeight) : (tr.height + 8);
       pulseEl.hidden = false;
-      pulseEl.style.top = `${Math.max(2, r.top - 4)}px`;
-      pulseEl.style.left = `${Math.max(2, r.left - 4)}px`;
-      pulseEl.style.width = `${r.width + 8}px`;
-      pulseEl.style.height = `${r.height + 8}px`;
+      pulseEl.style.top = `${Math.max(2, tr.top - 4)}px`;
+      pulseEl.style.left = `${Math.max(2, tr.left - 4)}px`;
+      pulseEl.style.width = `${Math.max(24, tr.width + 8)}px`;
+      pulseEl.style.height = `${Math.max(24, ringH)}px`;
     }
   }
 
@@ -141,6 +161,17 @@ export function createOnboarding(opts = {}) {
 
       host.append(pulseEl, cardEl);
       offLang = i18n.on(() => render());
+      onKeyDown = (e) => {
+        if (e.key === 'Escape') {
+          markDone();
+          cleanup();
+        }
+      };
+      doc.addEventListener('keydown', onKeyDown);
+      if (typeof globalThis.window !== 'undefined') {
+        onResize = () => positionCard();
+        globalThis.window.addEventListener('resize', onResize);
+      }
     }
 
     const step = steps[stepIndex];

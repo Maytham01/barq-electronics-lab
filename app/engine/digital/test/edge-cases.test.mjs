@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createDigital, ZERO, ONE, X, Z } from '../index.js';
+import { createDigital, encodeVcdId, toVCD, ZERO, ONE, X, Z } from '../index.js';
 
 test('nextEventTime() ignores cancelled inertial glitch events', () => {
   const d = createDigital({
@@ -115,4 +115,109 @@ test('determinism, d.signals object, CLOCK duty cycle, and LOGICIN live toggle',
   // 25% duty at 1 kHz: low 0..0.75ms, high 0.75..1.0ms, low 1.0..1.75ms, high 1.75..2.0ms
   assert.equal(r1.signals.clk, ZERO); // at 2.5ms, clk is low (high starts at 2.75ms)
   assert.equal(r1.signals.y, ZERO);
+});
+
+test('driven Z on sequential reset pins propagates X while unwired activeLow set/rst stays inactive', () => {
+  const d = createDigital({
+    gates: [
+      { id: 'TRI', type: 'TRIBUF', pins: { a: 'ta', en: 'ten', y: 'z_rst' }, params: { tpd: 1e-9 } },
+      { id: 'FF_Z', type: 'DFF', pins: { d: 'd', clk: 'clk', rst: 'z_rst', q: 'fq', qn: 'fqn' }, params: { tpd: 1e-9 } },
+      { id: 'FF_AL', type: 'DFF', pins: { d: 'd', clk: 'clk', q: 'alq', qn: 'alqn' }, params: { tpd: 1e-9, activeLowSet: true, activeLowRst: true } },
+      { id: 'CNT_Z', type: 'COUNTER4', pins: { clk: 'clk', rst: 'z_rst', q0: 'cq0', q1: 'cq1', q2: 'cq2', q3: 'cq3' }, params: { tpd: 1e-9 } },
+      { id: 'SH_Z', type: 'SHIFT8', pins: { sin: 'd', clk: 'clk', rst: 'z_rst', q0: 'sq0', q1: 'sq1', q2: 'sq2', q3: 'sq3', q4: 'sq4', q5: 'sq5', q6: 'sq6', q7: 'sq7' }, params: { tpd: 1e-9 } },
+      { id: 'REG_Z', type: 'REG4', pins: { d0: 'd', d1: 'd', d2: 'd', d3: 'd', clk: 'clk', rst: 'z_rst', q0: 'rq0', q1: 'rq1', q2: 'rq2', q3: 'rq3' }, params: { tpd: 1e-9 } },
+    ],
+  });
+
+  d.set('ta', 1, 0);
+  d.set('ten', 1, 0); // pulse z_rst = 1 to clear initial X from uninitialized TRIBUF
+  d.set('d', 1, 0);
+  d.set('clk', 0, 0);
+  d.advanceTo(3e-9);
+  d.set('ta', 0, 3e-9);
+  d.advanceTo(5e-9);
+  d.set('clk', 1, 5e-9);
+  d.advanceTo(10e-9);
+
+  assert.equal(d.get('fq'), ONE);
+  assert.equal(d.get('alq'), ONE); // unwired activeLowSet/activeLowRst must stay inactive
+  assert.equal(d.get('cq0'), ONE);
+  assert.equal(d.get('sq0'), ONE);
+  assert.equal(d.get('rq0'), ONE);
+
+  // Disable TRIBUF -> z_rst = Z (driven high-Z) -> sequential elements must go X
+  d.set('ten', 0, 10e-9);
+  d.advanceTo(15e-9);
+  assert.equal(d.get('z_rst'), Z);
+  assert.equal(d.get('fq'), X);
+  assert.equal(d.get('cq0'), X);
+  assert.equal(d.get('sq0'), X);
+  assert.equal(d.get('rq0'), X);
+  assert.equal(d.get('alq'), ONE);
+});
+
+test('COUNTER4 syncReset, JKFF uncertain clock edges, and live delayMode switching', () => {
+  const d = createDigital({
+    gates: [
+      { id: 'CNT', type: 'COUNTER4', inputs: ['clk', 'rst'], outputs: ['q0', 'q1', 'q2', 'q3'], params: { tpd: 2e-9, syncReset: true } },
+      { id: 'JK', type: 'JKFF', inputs: ['j', 'k', 'jkclk'], outputs: ['jkq', 'jkqn'], params: { tpd: 2e-9 } },
+      { id: 'B', type: 'BUF', inputs: ['bin'], outputs: ['bout'], params: { tpd: 10e-9 } },
+    ],
+  });
+
+  d.set('clk', 0, 0);
+  d.set('rst', 0, 0);
+  d.set('jkclk', 0, 0);
+  d.set('j', 0, 0);
+  d.set('k', 0, 0);
+  d.set('bin', 0, 0);
+  d.advanceTo(15e-9);
+
+  // Increment syncReset counter to 1
+  d.set('clk', 1, 15e-9);
+  d.advanceTo(20e-9);
+  assert.equal(d.get('q0'), ONE);
+
+  // Assert rst=1 while clk stays 1 -> syncReset counter must NOT reset until rising clock edge
+  d.set('rst', 1, 20e-9);
+  d.advanceTo(25e-9);
+  assert.equal(d.get('q0'), ONE);
+
+  d.set('clk', 0, 25e-9);
+  d.advanceTo(30e-9);
+  assert.equal(d.get('q0'), ONE);
+
+  d.set('clk', 1, 30e-9);
+  d.advanceTo(35e-9);
+  assert.equal(d.get('q0'), ZERO);
+
+  // JKFF with J=0, K=0 holds Q=0 on uncertain 0->X clock transition
+  d.set('jkclk', X, 35e-9);
+  d.advanceTo(40e-9);
+  assert.equal(d.get('jkq'), ZERO);
+
+  // With J=1, K=0, uncertain X->1 clock transition produces X
+  d.set('j', 1, 40e-9);
+  d.set('jkclk', 1, 45e-9);
+  d.advanceTo(50e-9);
+  assert.equal(d.get('jkq'), X);
+
+  // Live delayMode switch: schedule transport pulse, then switch to inertial mid-flight
+  d.setParam('B', 'delayMode', 'transport');
+  d.set('bin', 1, 50e-9);
+  d.set('bin', 0, 52e-9);
+  d.advanceTo(55e-9);
+  d.setParam('B', 'delayMode', 'inertial');
+  const ev = d.advanceTo(70e-9).filter((e) => e.signal === 'bout');
+  assert.equal(ev.length, 2);
+  assert.equal(ev[0].value, ONE);
+  assert.equal(ev[1].value, ZERO);
+});
+
+test('encodeVcdId multi-char encoding and empty signal name sanitization', () => {
+  assert.equal(encodeVcdId(0), '!');
+  assert.equal(encodeVcdId(93), '~');
+  assert.equal(encodeVcdId(94), '!!');
+  const vcd = toVCD({ '': { t: [0, 1e-9], y: [0, 1] } }, { timescale: '1ns', date: '2026-11-25T00:00:00Z' });
+  assert.match(vcd, /\$var wire 1 ! sig_0 \$end/);
 });

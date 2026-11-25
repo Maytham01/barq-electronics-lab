@@ -11,6 +11,7 @@ import {
   drawPlusMinus,
   drawBubble,
   drawInductorCoils,
+  drawUprightText,
 } from './primitives.js';
 
 function drawZigzag(ctx) {
@@ -149,4 +150,54 @@ export const ANSI_DRAWERS = {
   XNOR: (ctx, _p, colors) => drawAnsiOr(ctx, colors, { inverted: true, xor: true }),
   BUF:  (ctx, _p, colors) => drawAnsiBuf(ctx, colors, false),
   NOT:  (ctx, _p, colors) => drawAnsiBuf(ctx, colors, true),
+
+  TRIBUF(ctx, part, colors) {
+    drawAnsiBuf(ctx, colors, false);
+    if (part?.params?.activeLow) {
+      line(ctx, 0, -2, 0, -0.92);
+      drawBubble(ctx, 0, -0.78, 0.2, colors.bg);
+    } else {
+      line(ctx, 0, -2, 0, -0.68);
+    }
+  },
+
+  MUX2(ctx, part, colors) {
+    line(ctx, -3, -2, -1.65, -2);
+    line(ctx, -3, 0, -1.65, 0);
+    line(ctx, -3, 2, -1.65, 2);
+    line(ctx, 1.65, 0, 3, 0);
+    ctx.beginPath();
+    ctx.moveTo(-1.65, -2.55);
+    ctx.lineTo(1.65, -1.35);
+    ctx.lineTo(1.65, 1.35);
+    ctx.lineTo(-1.65, 2.55);
+    ctx.closePath();
+    ctx.fillStyle = colors.bodyFill;
+    ctx.fill();
+    ctx.stroke();
+    const lbl = { rot: part.rot, mirror: part.mirror, color: colors.labelMuted, font: '500 0.36px "JetBrains Mono", monospace' };
+    drawUprightText(ctx, 0, 0, 'MUX', { rot: part.rot, mirror: part.mirror, color: colors.stroke, font: '700 0.42px "JetBrains Mono", monospace' });
+    drawUprightText(ctx, -1.15, -2, '0', lbl);
+    drawUprightText(ctx, -1.15, 0, '1', lbl);
+    drawUprightText(ctx, -1.15, 2, 'S', lbl);
+  },
+
+  MUX4(ctx, part, colors) {
+    for (const iy of [-3, -1, 1, 3]) line(ctx, -3, iy, -1.65, iy);
+    line(ctx, -1, 4, -1, 3.25);
+    line(ctx, 1, 4, 1, 2.65);
+    line(ctx, 1.65, 0, 3, 0);
+    ctx.beginPath();
+    ctx.moveTo(-1.65, -3.55);
+    ctx.lineTo(1.65, -2.35);
+    ctx.lineTo(1.65, 2.35);
+    ctx.lineTo(-1.65, 3.55);
+    ctx.closePath();
+    ctx.fillStyle = colors.bodyFill;
+    ctx.fill();
+    ctx.stroke();
+    const lbl = { rot: part.rot, mirror: part.mirror, color: colors.labelMuted, font: '500 0.34px "JetBrains Mono", monospace' };
+    drawUprightText(ctx, 0.1, 0, 'MUX4', { rot: part.rot, mirror: part.mirror, color: colors.stroke, font: '700 0.4px "JetBrains Mono", monospace' });
+    ['0', '1', '2', '3'].forEach((t, idx) => drawUprightText(ctx, -1.15, -3 + idx * 2, t, lbl));
+  },
 };

@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" data-theme="night">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BARQ | بَرْق — Editor Dev Harness</title>
+  <link rel="stylesheet" href="../ui/theme.css">
+  <link rel="stylesheet" href="../ui/kit.css">
+  <link rel="stylesheet" href="../core/shell.css">
+  <style>
+    .dev-badge {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid var(--line-brass);
+      background: var(--brass-glow);
+      color: var(--brass-2);
+    }
+  </style>
+</head>
+<body>
+  <div id="barq-app" style="grid-template-rows: var(--topbar-h) 1fr;">
+    <header id="barq-topbar">
+      <div class="bq-top-group bq-top-start">
+        <span class="bq-brand-mark">
+          <img src="../ui/logo.svg" alt="BARQ" width="22" height="22">
+        </span>
+        <strong class="bq-brand-word" id="dev-brand">BARQ</strong>
+        <span class="dev-badge">A06 EDITOR HARNESS</span>
+      </div>
+      <div class="bq-top-group bq-top-center">
+        <button type="button" class="bq-btn bq-btn--sm" id="dev-sim-btn">▶ Live Sim</button>
+        <button type="button" class="bq-btn bq-btn--sm" id="dev-fit-btn">Fit (F)</button>
+        <button type="button" class="bq-btn bq-btn--sm" id="dev-demo-btn">Load Showcase</button>
+      </div>
+      <div class="bq-top-group bq-top-end">
+        <div class="bq-seg" id="dev-sym-seg" role="group" aria-label="Symbol Standard">
+          <button type="button" class="bq-seg-btn is-active" data-sym="iec">IEC</button>
+          <button type="button" class="bq-seg-btn" data-sym="ansi">ANSI</button>
+        </div>
+        <button type="button" class="bq-btn bq-btn--sm" id="dev-lang-btn">ع / EN</button>
+        <button type="button" class="bq-btn bq-btn--sm" id="dev-theme-btn">Night / Day</button>
+      </div>
+    </header>
+
+    <div id="barq-workspace">
+      <aside id="barq-palette" aria-label="Parts Palette"></aside>
+      <main id="barq-stage" dir="ltr" aria-label="Schematic Stage">
+        <div id="barq-ink"></div>
+      </main>
+      <aside id="barq-inspector" aria-label="Inspector"></aside>
+    </div>
+  </div>
+
+  <script type="module">
+    import { createBus } from '../core/bus.js';
+    import { createStore } from '../core/store.js';
+    import { createI18n } from '../core/i18n.js';
+    import * as catalog from '../catalog/catalog.js';
+    import * as units from '../model/units.js';
+    import * as docMod from '../model/doc.js';
+    import * as histMod from '../model/history.js';
+    import { connectivity } from '../model/connectivity.js';
+    import { mount as mountEditor } from '../editor/index.js';
+    import { getSymbolCacheStats } from '../editor/symbols/index.js';
+
+    const params = new URLSearchParams(window.location.search);
+    const bus = createBus();
+    const store = createStore({
+      theme: params.get('theme') === 'day' ? 'day' : 'night',
+      symbols: params.get('symbols') === 'ansi' ? 'ansi' : 'iec',
+      lang: params.get('lang') === 'ar' ? 'ar' : 'en',
+      view: { x: -2, y: -2, zoom: 1 },
+    });
+    const i18n = createI18n({
+      bus,
+      store,
+      storage: null,
+      defaultLang: params.get('lang') === 'ar' ? 'ar' : 'en',
+    });
+
+    function buildShowcaseDoc() {
+      return docMod.createDoc({
+        meta: {
+          title: { ar: 'دارة العرض التوضيحي — مرصد الشحنة', en: 'Observatory Showcase Circuit' },
+          description: { ar: 'مجزّئ جهد مع مضخّم عمليات ودايود مضيء وبوّابات منطقية', en: 'Analog divider, op-amp buffer, LED indicator, and digital logic' },
+        },
+        parts: [
+          // Power & Analog stage
+          { id: 'V1',  type: 'VDC',      x: 2,  y: 6,  rot: 0,   params: { V: 9 } },           // p:(2,4), n:(2,8)
+          { id: 'G1',  type: 'GND',      x: 2,  y: 8,  rot: 0,   params: {} },                 // g:(2,8)
+          { id: 'SW1', type: 'SW',       x: 6,  y: 2,  rot: 0,   params: { closed: true } },   // a:(4,2), b:(8,2)
+          { id: 'POT1',type: 'POT',      x: 12, y: 2,  rot: 0,   params: { R: 10000, pos: 0.65 } }, // a:(10,2), w:(12,0), b:(14,2)
+          { id: 'R1',  type: 'R',        x: 17, y: 2,  rot: 0,   params: { R: 4700 } },        // a:(15,2), b:(19,2)
+          { id: 'C1',  type: 'C',        x: 14, y: 6,  rot: 90,  params: { C: 10e-6 } },       // a:(14,4), b:(14,8)
+          { id: 'G2',  type: 'GND',      x: 14, y: 8,  rot: 0,   params: {} },
+          { id: 'U1',  type: 'OPAMP',    x: 24, y: 3,  rot: 0,   params: { model: 'TL072', vpos: 15, vneg: -15 } }, // inp:(21,2), inn:(21,4), out:(27,3)
+          { id: 'R2',  type: 'R',        x: 31, y: 3,  rot: 0,   params: { R: 330 } },         // a:(29,3), b:(33,3)
+          { id: 'LED1',type: 'LED',      x: 37, y: 3,  rot: 0,   params: { color: 'green', model: 'LED_GREEN' } }, // a:(35,3), k:(39,3)
+          { id: 'G3',  type: 'GND',      x: 39, y: 6,  rot: 0,   params: {} },
+          { id: 'L_OUT', type: 'LABEL',  x: 28, y: 3,  rot: 270, params: { name: 'VOUT' } },
+
+          // Digital Logic stage
+          { id: 'IN1', type: 'LOGICIN',  x: 4,  y: 14, rot: 0,   params: { value: 1 } },       // y:(6,14)
+          { id: 'CLK1',type: 'CLOCK',    x: 4,  y: 18, rot: 0,   params: { f: 2, duty: 0.5 } }, // y:(6,18)
+          { id: 'U2',  type: 'AND',      x: 13, y: 16, rot: 0,   params: { tpd: 10e-9 } },     // a:(10,15), b:(10,17), y:(16,16)
+          { id: 'U3',  type: 'NOT',      x: 21, y: 16, rot: 0,   params: { tpd: 10e-9 } },     // a:(18,16), y:(24,16)
+          { id: 'OUT1',type: 'LOGICOUT', x: 28, y: 16, rot: 0,   params: {} },                 // a:(26,16)
+          { id: 'DISP1',type:'SEG7',     x: 36, y: 16, rot: 0,   params: { common: 'cathode' } },
+        ],
+        wires: [
+          { id: 'w1',  points: [[2, 4], [2, 2], [4, 2]] },
+          { id: 'w2',  points: [[8, 2], [10, 2]] },
+          { id: 'w3',  points: [[14, 2], [15, 2]] },
+          { id: 'w4',  points: [[14, 2], [14, 4]] }, // T-junction!
+          { id: 'w5',  points: [[19, 2], [21, 2]] },
+          { id: 'w6',  points: [[27, 3], [29, 3]] },
+          { id: 'w7',  points: [[27, 3], [27, 6], [20, 6], [20, 4], [21, 4]] }, // feedback loop!
+          { id: 'w8',  points: [[33, 3], [35, 3]] },
+          { id: 'w9',  points: [[39, 3], [39, 6]] },
+          // Digital wires
+          { id: 'w10', points: [[6, 14], [8, 14], [8, 15], [10, 15]] },
+          { id: 'w11', points: [[6, 18], [8, 18], [8, 17], [10, 17]] },
+          { id: 'w12', points: [[16, 16], [18, 16]] },
+          { id: 'w13', points: [[24, 16], [26, 16]] },
+        ],
+      });
+    }
+
+    const initialDoc = params.get('demo') === '1' || !params.has('empty')
+      ? buildShowcaseDoc()
+      : docMod.createDoc();
+
+    const history = histMod.createHistory(initialDoc);
+    const model = { ...docMod, ...histMod, ...units, connectivity };
+
+    // Live mock runtime session for testing telemetry + interactive SW/POT/LOGICIN
+    const liveOverrides = {};
+    let simTimer = 0;
+    let simT = 0;
+
+    const session = {
+      topology: null,
+      frame: null,
+      setParam(partId, key, val) {
+        liveOverrides[`${partId}.${key}`] = val;
+      },
+      play() {
+        store.patch('sim', { status: 'running' });
+        bus.emit('sim:status', { status: 'running', t: simT, speed: 1 });
+        emitMockTopology();
+        if (!simTimer) {
+          simTimer = setInterval(tickMockSim, 50);
+        }
+      },
+      pause() {
+        store.patch('sim', { status: 'paused' });
+        bus.emit('sim:status', { status: 'paused', t: simT, speed: 1 });
+        clearInterval(simTimer);
+        simTimer = 0;
+      },
+    };
+
+    function emitMockTopology() {
+      const conn = connectivity(history.doc);
+      const nets = conn.nets.map((n) => n.id);
+      const parts = history.doc.parts.map((p) => p.id);
+      const pins = [];
+      for (const p of history.doc.parts) {
+        const def = catalog.part(p.type);
+        for (const pin of def?.pins ?? []) pins.push([p.id, pin.id]);
+      }
+      session.topology = { nets, parts, pins };
+      bus.emit('sim:topology', session.topology);
+    }
+
+    function tickMockSim() {
+      simT += 0.05;
+      const topo = session.topology;
+      if (!topo) return;
+      const conn = connectivity(history.doc);
+      const v = new Float32Array(topo.nets.length);
+      const dig = new Uint8Array(topo.nets.length);
+      dig.fill(255);
+      const pwr = new Float32Array(topo.parts.length);
+      const pinI = new Float32Array(topo.pins.length);
+
+      const swPart = history.doc.parts.find((p) => p.id === 'SW1');
+      const swClosed = 'SW1.closed' in liveOverrides ? liveOverrides['SW1.closed'] : Boolean(swPart?.params?.closed);
+      const potPart = history.doc.parts.find((p) => p.id === 'POT1');
+      const potPos = 'POT1.pos' in liveOverrides ? Number(liveOverrides['POT1.pos']) : Number(potPart?.params?.pos ?? 0.65);
+      const inPart = history.doc.parts.find((p) => p.id === 'IN1');
+      const inVal = 'IN1.value' in liveOverrides ? Number(liveOverrides['IN1.value']) : Number(inPart?.params?.value ?? 1);
+
+      const clkVal = Math.floor(simT * 2) % 2;
+      const andVal = inVal && clkVal ? 1 : 0;
+      const notVal = andVal ? 0 : 1;
+
+      const vSrc = 9;
+      const vPot = swClosed ? vSrc * potPos : 0;
+      const vLedAnode = swClosed ? Math.max(0, vPot - 1.9) : 0;
+      const iLed = swClosed ? Math.max(0, (vPot - 2.0) / 330) : 0;
+
+      for (let i = 0; i < topo.nets.length; i++) {
+        const nid = topo.nets[i];
+        if (nid === '0') v[i] = 0;
+        else if (nid === conn.pinNet['V1.p']) v[i] = vSrc;
+        else if (nid === conn.pinNet['POT1.a']) v[i] = swClosed ? vSrc : 0;
+        else if (nid === conn.pinNet['R1.a'] || nid === conn.pinNet['U1.inp']) v[i] = vPot;
+        else if (nid === 'VOUT' || nid === conn.pinNet['U1.out']) v[i] = vPot;
+        else if (nid === conn.pinNet['LED1.a']) v[i] = swClosed && vPot > 2 ? 2.1 : vPot;
+        else if (nid === conn.pinNet['IN1.y']) { dig[i] = inVal; v[i] = inVal ? 5 : 0; }
+        else if (nid === conn.pinNet['CLK1.y']) { dig[i] = clkVal; v[i] = clkVal ? 5 : 0; }
+        else if (nid === conn.pinNet['U2.y']) { dig[i] = andVal; v[i] = andVal ? 5 : 0; }
+        else if (nid === conn.pinNet['U3.y']) { dig[i] = notVal; v[i] = notVal ? 5 : 0; }
+        else v[i] = 1.5 * Math.sin(simT * 2 + i);
+      }
+
+      const r1Idx = topo.parts.indexOf('R1');
+      if (r1Idx >= 0) pwr[r1Idx] = iLed * iLed * 4700;
+      const ledIdx = topo.parts.indexOf('LED1');
+      if (ledIdx >= 0) pwr[ledIdx] = 2.1 * iLed;
+
+      topo.pins.forEach(([pid, pinId], idx) => {
+        if (pid === 'LED1') pinI[idx] = pinId === 'a' ? iLed : -iLed;
+        else if (pid === 'R2') pinI[idx] = pinId === 'a' ? iLed : -iLed;
+      });
+
+      const segDigits = ['1111110', '0110000', '1101101', '1111001', '0110011', '1011011', '1011111', '1110000'];
+      const display = {
+        LED1: Math.min(1, iLed / 0.015),
+        OUT1: notVal,
+        DISP1: segDigits[Math.floor(simT * 2) % segDigits.length],
+      };
+
+      session.frame = { t: simT, v, pinI, p: pwr, dig, display };
+      bus.emit('sim:frame', session.frame);
+    }
+
+    const app = { bus, store, i18n, history, catalog, model, session, editor: null };
+
+    // Theme + Lang bindings
+    function applyTheme(next) {
+      document.documentElement.dataset.theme = next;
+      store.set('theme', next);
+      bus.emit('theme:changed', { theme: next });
+    }
+    applyTheme(store.get('theme'));
+
+    history.onChange(({ doc, op, source }) => {
+      if (source !== 'reset') bus.emit('doc:changed', { doc, op, source });
+      if (store.get('sim').status === 'running') emitMockTopology();
+    });
+
+    // Mount Editor (auto-mounts Palette + Inspector!)
+    const inkEl = document.getElementById('barq-ink');
+    const editorApi = mountEditor(inkEl, app);
+    editorApi.fit();
+
+    const initSel = params.get('select');
+    if (initSel) {
+      editorApi.select(initSel.split(','));
+    } else if (params.get('demo') === '1') {
+      editorApi.select(['U1']);
+    }
+
+    // Wire dev topbar controls
+    const simBtn = document.getElementById('dev-sim-btn');
+    simBtn.addEventListener('click', () => {
+      if (store.get('sim').status === 'running') {
+        session.pause();
+        simBtn.textContent = '▶ Live Sim';
+      } else {
+        session.play();
+        simBtn.textContent = '⏸ Pause Sim';
+      }
+    });
+    if (params.get('sim') === '1') {
+      session.play();
+      simBtn.textContent = '⏸ Pause Sim';
+    }
+
+    document.getElementById('dev-fit-btn').addEventListener('click', () => editorApi.fit({ animate: true }));
+    document.getElementById('dev-demo-btn').addEventListener('click', () => {
+      history.reset(buildShowcaseDoc());
+      bus.emit('doc:loaded', { doc: history.doc });
+      editorApi.fit();
+      editorApi.select(['U1']);
+    });
+
+    const symSeg = document.getElementById('dev-sym-seg');
+    function syncSymBtns() {
+      const s = store.get('symbols');
+      symSeg.querySelectorAll('[data-sym]').forEach((b) => {
+        b.classList.toggle('is-active', b.dataset.sym === s);
+      });
+    }
+    symSeg.querySelectorAll('[data-sym]').forEach((b) => {
+      b.addEventListener('click', () => {
+        store.set('symbols', b.dataset.sym);
+        syncSymBtns();
+      });
+    });
+    syncSymBtns();
+
+    document.getElementById('dev-lang-btn').addEventListener('click', () => {
+      i18n.toggle();
+    });
+    document.getElementById('dev-theme-btn').addEventListener('click', () => {
+      applyTheme(store.get('theme') === 'night' ? 'day' : 'night');
+    });
+
+    // Automated inspection hook for CONTRACT §11 screenshot harness
+    window.__barqTest = () => ({
+      stats: editorApi.getStats(),
+      cache: getSymbolCacheStats(),
+      nets: connectivity(history.doc).nets.map((n) => n.id),
+      selection: store.get('selection'),
+      theme: store.get('theme'),
+      lang: i18n.lang(),
+      symbols: store.get('symbols'),
+      wireCount: editorApi.wireGeometry().length,
+      r1PinA: editorApi.pinWorld('R1', 'a'),
+    });
+    window.__barqApp = app;
+  </script>
+</body>
+</html>

@@ -44,8 +44,9 @@ export function encodeVcdId(idx) {
  * @param {string} name
  * @returns {string}
  */
-function sanitizeVcdName(name) {
-  return String(name).replace(/\s+/g, '_');
+function sanitizeVcdName(name, fallbackIdx) {
+  const cleaned = String(name ?? '').replace(/\s+/g, '_');
+  return cleaned || (fallbackIdx !== undefined ? `sig_${fallbackIdx}` : 'barq');
 }
 
 export class VcdRecorder {
@@ -116,7 +117,7 @@ export class VcdRecorder {
     for (let i = 0; i < signalOrder.length; i++) {
       const id = encodeVcdId(i);
       ids[i] = id;
-      lines.push(`$var wire 1 ${id} ${sanitizeVcdName(signalOrder[i])} $end`);
+      lines.push(`$var wire 1 ${id} ${sanitizeVcdName(signalOrder[i], i)} $end`);
     }
 
     lines.push('$upscope $end');

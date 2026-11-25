@@ -17,6 +17,14 @@ const TWO_PIN_BRIDGE_TYPES = new Set([
 
 const PORTAL_TYPES = new Set(['GND', 'LABEL']);
 
+const DIGITAL_DRIVER_PINS = new Set([
+  'CLOCK.y', 'LOGICIN.y', 'NOT.y', 'BUF.y',
+  'AND.y', 'OR.y', 'NAND.y', 'NOR.y', 'XOR.y', 'XNOR.y',
+  'DFF.q', 'DFF.qn', 'JKFF.q', 'JKFF.qn',
+  'COUNTER4.q0', 'COUNTER4.q1', 'COUNTER4.q2', 'COUNTER4.q3',
+  'DAC4.out', 'DAC4.y',
+]);
+
 /**
  * Quantized spatial key for grid/sub-grid vertex deduplication.
  * @param {number} x
@@ -417,6 +425,7 @@ export function buildNetGraphs(wires = [], pins = [], options = {}) {
           y,
           pins: [],
           portalPins: [],
+          driverPins: [],
           monitoredPins: [],
         });
       }
@@ -426,10 +435,16 @@ export function buildNetGraphs(wires = [], pins = [], options = {}) {
     for (const p of data.pins) {
       const vi = getVert(p.x, p.y);
       const isPortal = Boolean(p.isPortal) || (activePinKeys ? !activePinKeys.has(p.key) : false);
-      const rec = { key: p.key, partId: p.partId, pinId: p.pinId, isPortal };
+      const isDriver = !isPortal && DIGITAL_DRIVER_PINS.has(`${p.partType}.${p.pinId}`);
+      const rec = { key: p.key, partId: p.partId, pinId: p.pinId, isPortal, isDriver };
       vertices[vi].pins.push(rec);
       if (isPortal) vertices[vi].portalPins.push(rec);
-      else vertices[vi].monitoredPins.push(rec);
+      else if (isDriver) {
+        vertices[vi].driverPins.push(rec);
+        vertices[vi].monitoredPins.push(rec);
+      } else {
+        vertices[vi].monitoredPins.push(rec);
+      }
     }
 
     const netEdges = [];
@@ -513,14 +528,16 @@ export function buildNetGraphs(wires = [], pins = [], options = {}) {
       }
       const compEdges = Array.from(edgeSet);
       const portalVerts = [];
+      const driverVerts = [];
       const monitoredVerts = [];
       for (const vi of verts) {
         if (vertices[vi].portalPins.length > 0) portalVerts.push(vi);
+        if (vertices[vi].driverPins.length > 0) driverVerts.push(vi);
         if (vertices[vi].monitoredPins.length > 0) monitoredVerts.push(vi);
       }
 
       if (compEdges.length === 0) {
-        components.push({ kind: 'point', verts, edges: compEdges, portalVerts, monitoredVerts });
+        components.push({ kind: 'point', verts, edges: compEdges, portalVerts, driverVerts, monitoredVerts });
         continue;
       }
 
@@ -560,6 +577,7 @@ export function buildNetGraphs(wires = [], pins = [], options = {}) {
           verts,
           edges: compEdges,
           portalVerts,
+          driverVerts,
           monitoredVerts,
           order,
           parent,
@@ -609,6 +627,7 @@ export function buildNetGraphs(wires = [], pins = [], options = {}) {
           verts,
           edges: compEdges,
           portalVerts,
+          driverVerts,
           monitoredVerts,
           root,
           reducedVerts,
@@ -708,16 +727,25 @@ export function solveNetCurrents(compiled, pinCurrents) {
         if (freeTermVerts[vi]) freeList.push(vi);
       }
 
-      // Balance residual KCL deficit across free terminals first (GND / LABEL),
-      // else across monitored pins (tiny Float32 rounding drift), else all vertices.
+      // Balance residual KCL deficit across free terminals first (GND / LABEL / NaN),
+      // then zero-current digital drivers on mixed-signal nets, then monitored pins, else all vertices.
       let sumB = 0;
       for (let k = 0; k < comp.verts.length; k++) {
         sumB += b[comp.verts[k]];
       }
       if (Math.abs(sumB) > 1e-13) {
-        const targets = freeList.length > 0
-          ? freeList
-          : (comp.monitoredVerts.length > 0 ? comp.monitoredVerts : comp.verts);
+        let targets = freeList;
+        if (targets.length === 0 && comp.driverVerts?.length > 0) {
+          const idleDrivers = [];
+          for (let k = 0; k < comp.driverVerts.length; k++) {
+            const dvi = comp.driverVerts[k];
+            if (Math.abs(b[dvi]) < 1e-12) idleDrivers.push(dvi);
+          }
+          if (idleDrivers.length > 0) targets = idleDrivers;
+        }
+        if (targets.length === 0) {
+          targets = comp.monitoredVerts.length > 0 ? comp.monitoredVerts : comp.verts;
+        }
         const corr = sumB / targets.length;
         for (let k = 0; k < targets.length; k++) {
           b[targets[k]] -= corr;

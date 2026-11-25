@@ -66,6 +66,26 @@
       background: linear-gradient(90deg, var(--v-zero), var(--v-teal), var(--v-gold), var(--v-pos));
       opacity: 0.78;
     }
+    .stub-deck {
+      height: 180px;
+      display: flex;
+      flex-direction: column;
+    }
+    .stub-deck-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 12px;
+      border-block-end: 1px solid var(--line);
+      font-size: 12px;
+    }
+    .stub-deck-body {
+      flex: 1;
+      display: grid;
+      place-items: center;
+      color: var(--ink-2);
+      font-size: 12px;
+    }
   </style>
 </head>
 <body>
@@ -75,23 +95,26 @@
     <div id="barq-workspace">
       <aside id="barq-palette" aria-label="Parts Palette"></aside>
 
-      <main id="barq-stage" dir="ltr" aria-label="Schematic Stage">
-        <div id="barq-ink"></div>
-        <div id="barq-flow" aria-hidden="true"></div>
-        <div id="barq-lenses"></div>
-        <div id="barq-stage-standby" class="bq-stage-standby">
-          <div class="bq-empty">
-            <div class="bq-empty-title" id="barq-standby-title">Standby</div>
-            <div class="bq-empty-desc" id="barq-standby-desc"></div>
-            <button type="button" class="bq-btn bq-btn--outline bq-btn--sm" id="barq-standby-btn"></button>
+      <div id="barq-stage-col">
+        <main id="barq-stage" dir="ltr" aria-label="Schematic Stage">
+          <div id="barq-ink"></div>
+          <div id="barq-flow" aria-hidden="true"></div>
+          <div id="barq-lenses"></div>
+          <div id="barq-stage-standby" class="bq-stage-standby">
+            <div class="bq-empty">
+              <div class="bq-empty-title" id="barq-standby-title">Standby</div>
+              <div class="bq-empty-desc" id="barq-standby-desc"></div>
+              <button type="button" class="bq-btn bq-btn--outline bq-btn--sm" id="barq-standby-btn"></button>
+            </div>
           </div>
-        </div>
-      </main>
+        </main>
+
+        <section id="barq-deck" aria-label="Instrument Deck"></section>
+      </div>
 
       <aside id="barq-inspector" aria-label="Inspector"></aside>
     </div>
 
-    <section id="barq-deck" aria-label="Instrument Deck"></section>
     <footer id="barq-river" aria-label="Time River"></footer>
 
     <nav id="barq-mobile-bar" aria-label="Workspace Panels"></nav>
@@ -274,11 +297,30 @@
       }),
       flow: async () => ({ mount() { return {}; } }),
       instruments: async () => ({
-        mount(el) {
+        mount(el, app) {
           const lens = document.createElement('div');
           lens.className = 'stub-lens';
           lens.innerHTML = '<span>CH1 · 3.54 V</span>';
           el.appendChild(lens);
+
+          const deck = document.getElementById('barq-deck');
+          if (deck) {
+            const renderDeck = () => {
+              const ar = app.i18n.lang === 'ar';
+              deck.innerHTML = `<div class="stub-deck">
+                <div class="stub-deck-bar">
+                  <span class="bq-label">${ar ? 'منصة الرصد (تجريبي)' : 'Observatory Deck (Stub)'}</span>
+                  <button type="button" class="bq-btn bq-btn--xs bq-btn--ghost" id="stub-deck-collapse">${ar ? 'طي' : 'Collapse'}</button>
+                </div>
+                <div class="stub-deck-body bq-mono">${ar ? 'راسم الإشارة CH1 · 2.00 V/div · 500 µs/div' : 'Oscilloscope CH1 · 2.00 V/div · 500 µs/div'}</div>
+              </div>`;
+              deck.querySelector('#stub-deck-collapse')?.addEventListener('click', () => {
+                deck.classList.toggle('is-collapsed');
+              });
+            };
+            app.i18n.on(renderDeck);
+            renderDeck();
+          }
           return {};
         },
       }),

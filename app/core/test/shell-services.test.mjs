@@ -106,6 +106,20 @@ describe('commands.js', () => {
     assert.equal(prevented, true);
     assert.equal(saveCount, 1);
     assert.deepEqual(ran, ['file.save']);
+
+    // Dynamic provider commands can also be searched and run by id
+    let placed = null;
+    cmds.addProvider(() => [
+      {
+        id: 'place.R',
+        title: { ar: 'إضافة: مقاومة (R)', en: 'Place: Resistor (R)' },
+        run: () => { placed = 'R'; },
+      },
+    ]);
+    assert.equal(cmds.search('مقاومه')[0].id, 'place.R');
+    assert.equal(cmds.run('place.R'), true);
+    assert.equal(placed, 'R');
+    assert.deepEqual(ran, ['file.save', 'place.R']);
   });
 });
 
@@ -243,5 +257,63 @@ describe('onboarding.js & manifest.webmanifest', () => {
     assert.equal(manifest.display, 'standalone');
     assert.equal(manifest.start_url, './index.html');
     assert.ok(manifest.name.includes('BARQ'));
+  });
+
+  it('caps onboarding coach ring height on tall side panels and dismisses on Escape', () => {
+    const storage = makeMemoryStorage();
+    const listeners = new Map();
+    const makeEl = (tag) => ({
+      tagName: tag.toUpperCase(),
+      style: {},
+      className: '',
+      children: [],
+      attrs: {},
+      offsetWidth: 248,
+      offsetHeight: 800,
+      setAttribute(k, v) { this.attrs[k] = v; },
+      addEventListener(evt, fn) {
+        const set = listeners.get(evt) || new Set();
+        set.add(fn);
+        listeners.set(evt, set);
+      },
+      append(...nodes) { this.children.push(...nodes); },
+      replaceChildren(...nodes) { this.children = [...nodes]; },
+      querySelector() { return null; },
+      getBoundingClientRect() { return { top: 44, left: 0, right: 248, bottom: 844, width: 248, height: 800 }; },
+      remove() { this.removed = true; },
+    });
+    const host = makeEl('div');
+    const pal = makeEl('aside');
+    const mockDoc = {
+      documentElement: { clientWidth: 1400, clientHeight: 900 },
+      body: host,
+      createElement: makeEl,
+      getElementById(id) {
+        if (id === 'barq-coach') return host;
+        if (id === 'barq-palette') return pal;
+        return null;
+      },
+      addEventListener(evt, fn) {
+        const set = listeners.get(evt) || new Set();
+        set.add(fn);
+        listeners.set(evt, set);
+      },
+      removeEventListener(evt, fn) {
+        listeners.get(evt)?.delete(fn);
+      },
+    };
+    const bus = createBus();
+    const i18n = createI18n({ bus, store: createStore(), storage, doc: null });
+    const ob = createOnboarding({ storage, i18n, doc: mockDoc });
+    assert.equal(ob.start(true), true);
+    const ring = host.children[0];
+    assert.equal(ring.className, 'bq-coach-ring');
+    // Must never span the full 800px height of the side panel
+    assert.ok(parseInt(ring.style.height, 10) <= 88);
+
+    // Escape dismisses and marks onboarding done
+    for (const fn of [...(listeners.get('keydown') || [])]) fn({ key: 'Escape' });
+    assert.equal(ob.isDone(), true);
+    assert.equal(ring.removed, true);
   });
 });

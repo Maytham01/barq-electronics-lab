@@ -316,7 +316,7 @@ function drawPartPins(ctx, part, def, colors, opts) {
 
 /**
  * Draw crisp reference designator (`R1`) and primary value (`1 kΩ`) in JetBrains Mono.
- * Skipped gracefully below zoom 0.42 to keep overview charts uncluttered.
+ * Font size is clamped to 11–15 CSS px on screen regardless of zoom level.
  */
 function drawPartLabels(ctx, part, def, colors, opts) {
   const { zoom = 1, selected = false, ghost = false } = opts;
@@ -352,38 +352,47 @@ function drawPartLabels(ctx, part, def, colors, opts) {
 
   ctx.save();
   ctx.translate(anchorX, anchorY);
-  const scale = 1 / 20;
-  ctx.scale(scale, scale);
+  // Cancel world transform (zoom * 20) so label typography renders in fixed CSS pixels (11–15 px)
+  const invScale = 1 / (20 * zoom);
+  ctx.scale(invScale, invScale);
 
-  const fontSize = zoom < 0.65 ? 10 : 11;
+  const idPx = Math.max(11, Math.min(15, Math.round(10.5 + zoom * 1.5)));
+  const valPx = Math.max(11, Math.min(14, idPx - 1));
   ctx.textAlign = align;
   ctx.textBaseline = baseline;
 
   if (isTall) {
     if (showId && valStr) {
-      ctx.font = `600 ${fontSize}px "JetBrains Mono", monospace`;
+      ctx.font = `600 ${idPx}px "JetBrains Mono", monospace`;
       ctx.fillStyle = selected ? colors.strokeBright : colors.ink;
-      ctx.fillText(part.id, 0, -7);
-      ctx.font = `400 ${fontSize - 1}px "JetBrains Mono", monospace`;
+      ctx.fillText(part.id, 0, -Math.round(idPx * 0.62));
+      ctx.font = `400 ${valPx}px "JetBrains Mono", monospace`;
       ctx.fillStyle = colors.ink2;
-      ctx.fillText(valStr, 0, 7);
+      ctx.fillText(valStr, 0, Math.round(valPx * 0.65));
     } else {
-      ctx.font = `600 ${fontSize}px "JetBrains Mono", monospace`;
+      ctx.font = `600 ${idPx}px "JetBrains Mono", monospace`;
       ctx.fillStyle = selected ? colors.strokeBright : colors.ink2;
       ctx.fillText(showId ? part.id : valStr, 0, 0);
     }
   } else if (showId && valStr) {
-    const idW = part.id.length * 6.8;
-    ctx.font = `600 ${fontSize}px "JetBrains Mono", monospace`;
-    ctx.fillStyle = selected ? colors.strokeBright : colors.ink;
-    ctx.textAlign = 'right';
-    ctx.fillText(part.id, -3 + idW * 0.1, 0);
-    ctx.font = `400 ${fontSize - 0.5}px "JetBrains Mono", monospace`;
-    ctx.fillStyle = colors.ink2;
+    ctx.font = `600 ${idPx}px "JetBrains Mono", monospace`;
+    const idW = ctx.measureText(part.id).width;
+    ctx.font = `400 ${valPx}px "JetBrains Mono", monospace`;
+    const valW = ctx.measureText(valStr).width;
+    const gap = 6;
+    const totalW = idW + gap + valW;
+    const startX = -totalW / 2;
+
     ctx.textAlign = 'left';
-    ctx.fillText(valStr, 4 + idW * 0.1, 0);
+    ctx.font = `600 ${idPx}px "JetBrains Mono", monospace`;
+    ctx.fillStyle = selected ? colors.strokeBright : colors.ink;
+    ctx.fillText(part.id, startX, 0);
+
+    ctx.font = `400 ${valPx}px "JetBrains Mono", monospace`;
+    ctx.fillStyle = colors.ink2;
+    ctx.fillText(valStr, startX + idW + gap, 0);
   } else {
-    ctx.font = `600 ${fontSize}px "JetBrains Mono", monospace`;
+    ctx.font = `600 ${idPx}px "JetBrains Mono", monospace`;
     ctx.fillStyle = selected ? colors.strokeBright : colors.ink2;
     ctx.fillText(showId ? part.id : valStr, 0, 0);
   }

@@ -477,4 +477,180 @@ describe('Analog Engine — Realtime, Robustness & Performance', () => {
       `100-node transient step took ${res.stats.msPerStep.toFixed(3)} ms (budget < 2 ms)`
     );
   });
+
+  it('exercises source stepping fallback, E_NO_CONVERGE, E_TIMESTEP, E_UNKNOWN_DEVICE, E_INVALID_ARG, and empty circuits', () => {
+    // 1. Source stepping device: diverges at full source / gmin stepping unless srcFactor ramps up from 0
+    const srcDevs = {
+      ...testDevices,
+      SRC_ONLY: {
+        type: 'SRC_ONLY',
+        pins: ['a', 'b'],
+        nonlinear: true,
+        branches: 0,
+        states: 0,
+        setup(el, c) {
+          el.n = el.nodes.map(c.node);
+        },
+        load(el, s) {
+          const [a, b] = el.n;
+          const v = s.x(a) - s.x(b);
+          // For any high source (srcFactor ~ 1) from v=0, huge exponential/oscillatory kick without damping,
+          // while tracking from v=0 as srcFactor grows converges cleanly!
+          const th = Math.tanh(40 * (v - 1.5));
+          const i = 1e-3 * v + 0.05 * (1 + th) + s.gmin * v;
+          const g = 1e-3 + 2.0 * (1 - th * th) + s.gmin;
+          // Force direct Newton and gmin stepping to fail by declaring noncon when jumping directly from 0 at high V
+          if (s.srcFactor === 1 && s.gmin > 1e-11) s.noncon();
+          const ieq = i - g * v;
+          s.G(a, a, g);
+          s.G(a, b, -g);
+          s.G(b, a, -g);
+          s.G(b, b, g);
+          s.I(a, -ieq);
+          s.I(b, ieq);
+        },
+        probe(el, s) {
+          const [a, b] = el.n;
+          const v = s.x(a) - s.x(b);
+          const i = 1e-3 * v + 0.05 * (1 + Math.tanh(40 * (v - 1.5)));
+          return { i: [i, -i], p: v * i };
+        }
+      },
+      NEVER_CONVERGE: {
+        type: 'NEVER_CONVERGE',
+        pins: ['a', 'b'],
+        nonlinear: true,
+        branches: 0,
+        states: 0,
+        setup(el, c) {
+          el.n = el.nodes.map(c.node);
+        },
+        load(el, s) {
+          const [a, b] = el.n;
+          s.G(a, a, 1e-3);
+          s.G(a, b, -1e-3);
+          s.G(b, a, -1e-3);
+          s.G(b, b, 1e-3);
+          s.noncon();
+        },
+        probe() {
+          return { i: [0, 0], p: 0 };
+        }
+      },
+      TRAN_STALL: {
+        type: 'TRAN_STALL',
+        pins: ['a', 'b'],
+        nonlinear: true,
+        branches: 0,
+        states: 0,
+        setup(el, c) {
+          el.n = el.nodes.map(c.node);
+        },
+        load(el, s) {
+          const [a, b] = el.n;
+          s.G(a, a, 1e-3);
+          s.G(a, b, -1e-3);
+          s.G(b, a, -1e-3);
+          s.G(b, b, 1e-3);
+          if (s.mode === 'tran' && s.t > 0) s.noncon();
+        },
+        probe() {
+          return { i: [0, 0], p: 0 };
+        }
+      }
+    };
+
+    const srcCkt = createCircuit(
+      {
+        nodes: ['0', 'a', 'b'],
+        elements: [
+          { id: 'V1', type: 'V', nodes: ['a', '0'], params: { V: 5 } },
+          { id: 'R1', type: 'R', nodes: ['a', 'b'], params: { R: 100 } },
+          { id: 'S1', type: 'SRC_ONLY', nodes: ['b', '0'], params: {} }
+        ]
+      },
+      { devices: srcDevs, options: { itl: 5 } }
+    );
+    const srcOp = srcCkt.op();
+    assert.equal(srcOp.ok, true);
+    assert.equal(srcOp.method, 'source');
+
+    // 2. E_NO_CONVERGE bilingual error
+    const noConvCkt = createCircuit(
+      {
+        nodes: ['0', 'a'],
+        elements: [
+          { id: 'V1', type: 'V', nodes: ['a', '0'], params: { V: 5 } },
+          { id: 'BAD1', type: 'NEVER_CONVERGE', nodes: ['a', '0'], params: {} }
+        ]
+      },
+      { devices: srcDevs, options: { itl: 6 } }
+    );
+    const errNc = noConvCkt.op();
+    assert.equal(errNc.ok, false);
+    assert.equal(errNc.code, 'E_NO_CONVERGE');
+    assert.ok(errNc.msg.ar.length > 5 && errNc.msg.en.length > 5);
+    assert.ok(errNc.hint.ar.length > 5 && errNc.hint.en.length > 5);
+
+    // 3. E_TIMESTEP bilingual error
+    const stallCkt = createCircuit(
+      {
+        nodes: ['0', 'a'],
+        elements: [
+          { id: 'V1', type: 'V', nodes: ['a', '0'], params: { V: 5 } },
+          { id: 'ST1', type: 'TRAN_STALL', nodes: ['a', '0'], params: {} }
+        ]
+      },
+      { devices: srcDevs, options: { itl: 5, dtMin: 1e-6 } }
+    );
+    const errTs = stallCkt.tran({ tstop: 1e-3, tstep: 1e-4, tmax: 1e-4 });
+    assert.equal(errTs.ok, false);
+    assert.equal(errTs.code, 'E_TIMESTEP');
+    assert.ok(errTs.msg.ar.length > 5 && errTs.msg.en.length > 5);
+
+    // 4. E_UNKNOWN_DEVICE & E_INVALID_ARG never throw
+    const unkCkt = createCircuit(
+      { nodes: ['0', 'a'], elements: [{ id: 'X1', type: 'NOPE', nodes: ['a', '0'], params: {} }] },
+      { devices: testDevices }
+    );
+    assert.equal(unkCkt.op().code, 'E_UNKNOWN_DEVICE');
+    assert.equal(unkCkt.tran({ tstop: 1, tstep: 0.1 }).code, 'E_UNKNOWN_DEVICE');
+    assert.equal(unkCkt.ac({ fstart: 1, fstop: 10, points: 2 }).code, 'E_UNKNOWN_DEVICE');
+    assert.equal(unkCkt.dc({ source: 'V1', start: 0, stop: 1, step: 1 }).code, 'E_UNKNOWN_DEVICE');
+    assert.equal(unkCkt.realtime({ tmax: 1e-4 }).advance(1e-4).code, 'E_UNKNOWN_DEVICE');
+
+    const emptyCkt = createCircuit({ nodes: ['0'], elements: [] }, { devices: testDevices });
+    assert.equal(emptyCkt.op().ok, true);
+    assert.equal(emptyCkt.tran({ tstop: -1, tstep: 1 }).code, 'E_INVALID_ARG');
+    assert.equal(emptyCkt.ac({ fstart: 100, fstop: 10, points: 5 }).code, 'E_INVALID_ARG');
+    assert.equal(emptyCkt.dc({ source: 'MISSING', start: 0, stop: 1, step: 0.5 }).code, 'E_INVALID_ARG');
+  });
+
+  it('handles inductor/cap cut-sets and realtime probe/reset cleanly', () => {
+    // Inductor cut-set: series L1 + L2 between V1 and R1
+    const net = {
+      nodes: ['0', 'vin', 'mid', 'out'],
+      elements: [
+        { id: 'V1', type: 'V', nodes: ['vin', '0'], params: { V: 10 } },
+        { id: 'L1', type: 'L', nodes: ['vin', 'mid'], params: { L: 1e-3, ic: 0 } },
+        { id: 'L2', type: 'L', nodes: ['mid', 'out'], params: { L: 1e-3, ic: 0 } },
+        { id: 'R1', type: 'R', nodes: ['out', '0'], params: { R: 200 } }
+      ]
+    };
+    const ckt = createCircuit(net, { devices: testDevices });
+
+    // 1. DC-OP initialized realtime -> steady state I_L = 10 / 200 = 0.05 A
+    const rtDc = ckt.realtime({ tmax: 1e-6 });
+    assert.equal(rtDc.advance(5e-6).ok, true);
+    assert.ok(Math.abs(rtDc.probe('L1').i[0] - 0.05) < 1e-9);
+
+    // 2. UIC initialized realtime -> starts at 0 A and ramps with tau = 2 mH / 200 = 10 us
+    const rtUic = ckt.realtime({ tmax: 5e-7, uic: true });
+    assert.equal(rtUic.advance(10e-6).ok, true);
+    const pr = rtUic.probe('L1');
+    assert.ok(Math.abs(pr.i[0] - rtUic.probe('L2').i[0]) < 1e-9);
+    assert.ok(Math.abs(pr.i[0] - 0.05 * (1 - Math.exp(-1))) < 5e-4, `got ${pr.i[0]}`);
+    assert.equal(rtUic.reset().ok, true);
+    assert.equal(rtUic.state().t, 0);
+  });
 });

@@ -63,7 +63,7 @@ $$\\Delta V_r \\approx \\frac{V_p}{f R_L C_1} \\approx 1.5\\text{–}1.8\\,\\tex
     ],
     connect: [
       ['V1.p', 'D1.a', 4],
-      ['V1.p', 'D2.a', 12],
+      ['D1.a', 'D2.a'],
       ['D1.k', 'R1.a', 4],
       ['D2.k', 'C1.a', 12],
       ['C1.a', 'R2.a', 12],

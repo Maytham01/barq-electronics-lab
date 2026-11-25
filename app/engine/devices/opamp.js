@@ -25,7 +25,7 @@ function resolveOpampModel(el) {
   const vLo = Math.min(vHi - 0.05, vneg + headNeg);
 
   return {
-    A0: Math.max(10, Number(p.A0 ?? base.A0 ?? 1e6)),
+    A0: Math.max(10, Number(p.A0 ?? p.AOL ?? base.A0 ?? base.AOL ?? 1e6)),
     GBW: Math.max(1, Number(p.GBW ?? base.GBW ?? 1e8)),
     SR: Math.max(1, Number(p.SR ?? base.SR ?? 1e9)),
     Rout: Math.max(1e-4, Number(p.Rout ?? base.Rout ?? 1e-3)),
@@ -34,7 +34,7 @@ function resolveOpampModel(el) {
     vHi,
     vLo,
     vMid: 0.5 * (vHi + vLo),
-    isIdeal: rawName === 'ideal',
+    isIdeal: rawName === 'ideal' || rawName === 'ideal_opamp',
   };
 }
 

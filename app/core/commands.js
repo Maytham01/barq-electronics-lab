@@ -300,7 +300,10 @@ export function createCommands(opts = {}) {
   }
 
   function run(id, ctx) {
-    const cmd = registry.get(id);
+    let cmd = registry.get(id);
+    if (!cmd) {
+      cmd = allCommands().find((c) => c.id === id);
+    }
     if (!cmd) return false;
     if (cmd.when && !cmd.when()) return false;
     const res = cmd.run(ctx);

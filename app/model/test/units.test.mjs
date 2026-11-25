@@ -37,6 +37,9 @@ describe('units.js — parseEng', () => {
     assert.equal(parseEng('10M'), 10e6);
     assert.equal(parseEng('10meg'), 10e6);
     assert.equal(parseEng('10F'), 10);
+    assert.equal(parseEng('10uF'), 1e-5);
+    assert.equal(parseEng('10µF'), 1e-5);
+    assert.equal(parseEng('100n'), 1e-7);
     assert.ok(Math.abs(parseEng('10f') - 10e-15) < 1e-27);
     assert.ok(Math.abs(parseEng('10fF') - 10e-15) < 1e-27);
   });

@@ -201,7 +201,7 @@ export function createDigital(digitalNetlist = {}, options = {}) {
         stats.eventsScheduled++;
       },
       cancelSelf() {
-        gateGen[this.gIdx]++;
+        gateGen[this.gIdx] = ((gateGen[this.gIdx] + 1) >>> 0) || 1;
       },
       recordSetupViolation(t) {
         stats.setupViolations++;
@@ -440,7 +440,7 @@ export function createDigital(digitalNetlist = {}, options = {}) {
       const val = evScratch.val;
 
       if (kind === 0) {
-        if (!gateContexts[driverGateList[target]].transport) {
+        if (evScratch.gen !== 0) {
           drvHasPending[target] = 0;
         }
         drvCurrent[target] = val;
@@ -481,7 +481,20 @@ export function createDigital(digitalNetlist = {}, options = {}) {
       const num = Number(v);
       ctx.tpd = Number.isFinite(num) && num >= 0 ? num : DEFAULT_TPD;
     } else if (key === 'delayMode' || key === 'transport') {
+      const wasTransport = ctx.transport;
       ctx.transport = ctx.params.delayMode === 'transport' || Boolean(ctx.params.transport);
+      if (wasTransport !== ctx.transport) {
+        const outs = ctx.outDrivers;
+        for (let i = 0; i < outs.length; i++) {
+          const drvId = outs[i];
+          if (drvId < 0) continue;
+          if (ctx.transport) {
+            drvLastScheduled[drvId] = drvHasPending[drvId] ? drvPendingVal[drvId] : drvCurrent[drvId];
+          } else {
+            drvHasPending[drvId] = 0;
+          }
+        }
+      }
     }
     ctx.behaviour.onParam?.(ctx, key, v, simTime);
     return true;

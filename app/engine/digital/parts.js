@@ -90,10 +90,12 @@ function makeMultiGate(fn) {
  */
 function handleAsyncSetReset(ctx, setIdx, rstIdx) {
   const s = ctx.state;
-  const rawSet = ctx.readIn(setIdx);
-  const rawRst = ctx.readIn(rstIdx);
-  const setVal = rawSet === Z ? ZERO : (ctx.params.activeLowSet ? not4(rawSet) : rawSet);
-  const rstVal = rawRst === Z ? ZERO : (ctx.params.activeLowRst ? not4(rawRst) : rawRst);
+  const setWired = ctx.inSigs[setIdx] >= 0;
+  const rstWired = ctx.inSigs[rstIdx] >= 0;
+  const rawSet = setWired ? ctx.readIn(setIdx) : ZERO;
+  const rawRst = rstWired ? ctx.readIn(rstIdx) : ZERO;
+  const setVal = !setWired ? ZERO : (ctx.params.activeLowSet ? not4(rawSet) : buf4(rawSet));
+  const rstVal = !rstWired ? ZERO : (ctx.params.activeLowRst ? not4(rawRst) : buf4(rawRst));
 
   if (setVal === ONE && rstVal === ONE) {
     s.q = X;
@@ -252,7 +254,7 @@ export const parts = {
             s.q = buf4(d);
             s.qn = not4(s.q);
           }
-        } else if (s.prevClk === ZERO && clk !== ZERO) {
+        } else if ((s.prevClk === ZERO && clk !== ZERO) || ((s.prevClk === X || s.prevClk === Z) && clk === ONE)) {
           if (buf4(d) !== s.q) {
             s.q = X;
             s.qn = X;
@@ -296,9 +298,12 @@ export const parts = {
             s.q = X;
           }
           s.qn = not4(s.q);
-        } else if (s.prevClk === ZERO && clk !== ZERO) {
-          s.q = X;
-          s.qn = X;
+        } else if ((s.prevClk === ZERO && clk !== ZERO) || ((s.prevClk === X || s.prevClk === Z) && clk === ONE)) {
+          const holds = (j === ZERO && k === ZERO) || (j === ZERO && s.q === ZERO) || (k === ZERO && s.q === ONE);
+          if (!holds) {
+            s.q = X;
+            s.qn = X;
+          }
         }
       }
       s.prevClk = clk;
@@ -329,7 +334,7 @@ export const parts = {
             s.q = X;
           }
           s.qn = not4(s.q);
-        } else if (s.prevClk === ZERO && clk !== ZERO) {
+        } else if ((s.prevClk === ZERO && clk !== ZERO) || ((s.prevClk === X || s.prevClk === Z) && clk === ONE)) {
           if (tIn !== ZERO) {
             s.q = X;
             s.qn = X;
@@ -506,9 +511,9 @@ export const parts = {
     eval(ctx) {
       const s = ctx.state;
       const clk = ctx.readIn(0);
-      const rawRst = ctx.readIn(1);
-      const rst = rawRst === Z ? ZERO : rawRst;
+      const rst = buf4(ctx.readIn(1));
       const syncReset = Boolean(ctx.params.syncReset);
+      const uncertainEdge = (s.prevClk === ZERO && clk !== ZERO) || ((s.prevClk === X || s.prevClk === Z) && clk === ONE);
 
       if (!syncReset) {
         if (rst === ONE) {
@@ -517,7 +522,7 @@ export const parts = {
           s.bits[0] = s.bits[1] = s.bits[2] = s.bits[3] = X;
         } else if (s.prevClk === ZERO && clk === ONE) {
           incrementBits4(s.bits);
-        } else if (s.prevClk === ZERO && clk !== ZERO) {
+        } else if (uncertainEdge) {
           s.bits[0] = s.bits[1] = s.bits[2] = s.bits[3] = X;
         }
       } else {
@@ -529,8 +534,14 @@ export const parts = {
           } else {
             incrementBits4(s.bits);
           }
-        } else if (s.prevClk === ZERO && clk !== ZERO) {
-          s.bits[0] = s.bits[1] = s.bits[2] = s.bits[3] = X;
+        } else if (uncertainEdge) {
+          if (rst === ONE) {
+            for (let i = 0; i < 4; i++) {
+              if (s.bits[i] !== ZERO) s.bits[i] = X;
+            }
+          } else {
+            s.bits[0] = s.bits[1] = s.bits[2] = s.bits[3] = X;
+          }
         }
       }
 
@@ -554,8 +565,7 @@ export const parts = {
       const s = ctx.state;
       const sin = ctx.readIn(0);
       const clk = ctx.readIn(1);
-      const rawRst = ctx.readIn(2);
-      const rst = rawRst === Z ? ZERO : rawRst;
+      const rst = buf4(ctx.readIn(2));
 
       if (rst === ONE) {
         s.bits.fill(ZERO);
@@ -564,7 +574,7 @@ export const parts = {
       } else if (s.prevClk === ZERO && clk === ONE) {
         for (let i = 7; i >= 1; i--) s.bits[i] = s.bits[i - 1];
         s.bits[0] = buf4(sin);
-      } else if (s.prevClk === ZERO && clk !== ZERO) {
+      } else if ((s.prevClk === ZERO && clk !== ZERO) || ((s.prevClk === X || s.prevClk === Z) && clk === ONE)) {
         s.bits.fill(X);
       }
 
@@ -733,8 +743,7 @@ export const parts = {
       const s = ctx.state;
       const clk = ctx.readIn(4);
       const en = ctx.readIn(5);
-      const rawRst = ctx.readIn(6);
-      const rst = rawRst === Z ? ZERO : rawRst;
+      const rst = buf4(ctx.readIn(6));
 
       if (rst === ONE) {
         s.bits.fill(ZERO);
@@ -749,8 +758,12 @@ export const parts = {
             if (d !== s.bits[i]) s.bits[i] = X;
           }
         }
-      } else if (s.prevClk === ZERO && clk !== ZERO) {
-        if (en !== ZERO) s.bits.fill(X);
+      } else if ((s.prevClk === ZERO && clk !== ZERO) || ((s.prevClk === X || s.prevClk === Z) && clk === ONE)) {
+        if (en !== ZERO) {
+          for (let i = 0; i < 4; i++) {
+            if (en !== ONE || buf4(ctx.readIn(i)) !== s.bits[i]) s.bits[i] = X;
+          }
+        }
       }
 
       s.prevClk = clk;

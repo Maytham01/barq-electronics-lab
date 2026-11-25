@@ -20,29 +20,32 @@
     <div id="barq-workspace">
       <aside id="barq-palette" aria-label="Parts Palette"></aside>
 
-      <main id="barq-stage" dir="ltr" aria-label="Schematic Stage">
-        <div id="barq-ink"></div>
-        <div id="barq-flow" aria-hidden="true"></div>
-        <div id="barq-lenses"></div>
-        <div id="barq-stage-standby" class="bq-stage-standby">
-          <div class="bq-empty">
-            <div class="bq-empty-figure" aria-hidden="true">
-              <svg class="bq-icon bq-icon--lg" viewBox="0 0 24 24">
-                <circle cx="12" cy="12" r="9"/>
-                <path d="M13 6 L8.5 13 H12 L11 18 L15.5 11 H12 Z"/>
-              </svg>
+      <div id="barq-stage-col">
+        <main id="barq-stage" dir="ltr" aria-label="Schematic Stage">
+          <div id="barq-ink"></div>
+          <div id="barq-flow" aria-hidden="true"></div>
+          <div id="barq-lenses"></div>
+          <div id="barq-stage-standby" class="bq-stage-standby">
+            <div class="bq-empty">
+              <div class="bq-empty-figure" aria-hidden="true">
+                <svg class="bq-icon bq-icon--lg" viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="9"/>
+                  <path d="M13 6 L8.5 13 H12 L11 18 L15.5 11 H12 Z"/>
+                </svg>
+              </div>
+              <div class="bq-empty-title" id="barq-standby-title">The Sky Is Ready</div>
+              <div class="bq-empty-desc" id="barq-standby-desc">Pick a component from the palette or open an example to begin.</div>
+              <button type="button" class="bq-btn bq-btn--outline bq-btn--sm" id="barq-standby-btn">Browse Examples</button>
             </div>
-            <div class="bq-empty-title" id="barq-standby-title">The Sky Is Ready</div>
-            <div class="bq-empty-desc" id="barq-standby-desc">Pick a component from the palette or open an example to begin.</div>
-            <button type="button" class="bq-btn bq-btn--outline bq-btn--sm" id="barq-standby-btn">Browse Examples</button>
           </div>
-        </div>
-      </main>
+        </main>
+
+        <section id="barq-deck" aria-label="Instrument Deck"></section>
+      </div>
 
       <aside id="barq-inspector" aria-label="Inspector"></aside>
     </div>
 
-    <section id="barq-deck" aria-label="Instrument Deck"></section>
     <footer id="barq-river" aria-label="Time River"></footer>
 
     <nav id="barq-mobile-bar" aria-label="Workspace Panels"></nav>

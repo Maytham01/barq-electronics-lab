@@ -61,7 +61,7 @@ $$v_{\\min} \\approx -0.65\\,\\text{V}, \\qquad v_{\\max} \\approx 2 V_m - V_D \
     ],
     connect: [
       ['V1.p', 'R1.a', 4],
-      ['V1.p', 'C1.a', 15],
+      ['R1.a', 'C1.a'],
       ['R1.b', 'D1.a', 4],
       ['D1.k', 'Vbias.p'],
       ['Vbias.n', 'GND1.g', 12],

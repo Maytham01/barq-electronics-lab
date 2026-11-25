@@ -14,7 +14,7 @@ body {
 
 #barq-app {
   display: grid;
-  grid-template-rows: var(--topbar-h) 1fr auto auto;
+  grid-template-rows: var(--topbar-h) minmax(0, 1fr) auto;
   height: 100dvh;
   width: 100%;
   overflow: hidden;
@@ -318,6 +318,14 @@ body {
   z-index: var(--z-panels);
 }
 
+#barq-stage-col {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
 /* Stage: NEVER mirrors in RTL (CONTRACT §6 & DESIGN §2) */
 #barq-stage {
   position: relative;
@@ -381,12 +389,17 @@ body {
 
 #barq-deck {
   block-size: auto;
-  max-block-size: min(var(--deck-h), 36vh);
+  max-block-size: min(280px, 42vh);
   min-height: 0;
   overflow: auto;
   background-color: var(--sky-1);
   border-block-start: 1px solid var(--line);
   z-index: var(--z-panels);
+}
+
+#barq-deck.is-collapsed {
+  max-block-size: 38px;
+  overflow: hidden;
 }
 
 #barq-deck[hidden],
@@ -409,6 +422,7 @@ body {
 
 #barq-labs {
   z-index: var(--z-panels);
+  border-color: var(--line);
   transform: translateX(0);
 }
 
@@ -728,10 +742,10 @@ body {
 .bq-coach-ring {
   position: fixed;
   z-index: var(--z-tooltip);
-  border: 1.5px solid var(--brass);
+  border: 1px solid var(--line-brass);
   border-radius: var(--radius);
   pointer-events: none;
-  box-shadow: 0 0 0 4px var(--brass-glow);
+  box-shadow: 0 0 0 3px var(--brass-glow);
 }
 
 .bq-coach-card {
@@ -867,7 +881,7 @@ body {
     inline-size: 100%;
     block-size: min(56vh, 420px);
     border: 0;
-    border-block-start: 1px solid var(--line-brass);
+    border-block-start: 1px solid var(--line);
     border-start-start-radius: var(--radius);
     border-start-end-radius: var(--radius);
     box-shadow: var(--shadow-float);

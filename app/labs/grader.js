@@ -3,7 +3,17 @@
  * Runs in Node 22, Web Workers, and browsers — NO window/document/DOM usage.
  */
 
-import { parseEng, formatEng, normalizeDigits } from './units.js';
+import { parseEng, formatEng } from './units.js';
+
+/** Normalize Arabic-Indic digits and decimal separators to ASCII Latin. */
+export function normalizeDigits(str) {
+  if (typeof str !== 'string') return String(str ?? '');
+  return str
+    .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+    .replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
+    .replace(/٫/g, '.')
+    .replace(/−/g, '-');
+}
 
 /**
  * Parse a student-entered or extracted lab reading into a normalized value.
@@ -637,7 +647,11 @@ export function gradeLabHeadless(lab, engines) {
     // Run requested analyses from lab.sim or step checks
     const simSpec = lab.circuit?.sim || {};
     if (simSpec.tstop) {
-      const tran = ckt.tran?.({ tstop: simSpec.tstop, tstep: simSpec.tstep ?? simSpec.tstop / 500 });
+      const tran = ckt.tran?.({
+        tstop: simSpec.tstop,
+        tstep: simSpec.tstep ?? simSpec.tstop / 500,
+        method: simSpec.method,
+      });
       if (tran?.ok) simResults.tran = tran;
     }
     if (simSpec.ac) {
