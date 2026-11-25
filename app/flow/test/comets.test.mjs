@@ -148,3 +148,23 @@ test('comet tail trims cleanly near 90-degree bend start so tails never poke pas
     }
   }
 });
+
+test('replay scrub at dt=0 immediately clears zero-current branches and populates active ones', () => {
+  const sys = createCometSystem({ maxComets: 128 });
+  const edgeActive = { x0: 0, y0: 0, x1: 8, y1: 0, len: 8, uKey: '0,0', vKey: '8,0', current: 0.1, vNorm: 0.8 };
+  const edgeZero = { x0: 0, y0: 4, x1: 8, y1: 4, len: 8, uKey: '0,4', vKey: '8,4', current: 0, vNorm: 0 };
+
+  const r1 = sys.update([edgeActive, edgeZero], 0.016);
+  assert.ok(r1.count >= 4);
+
+  // Scrub backward in time at dt=0: branch 1 drops to 0 A, branch 2 rises to 0.1 A
+  const r2 = sys.update(
+    [{ ...edgeActive, current: 0 }, { ...edgeZero, current: 0.1 }],
+    0
+  );
+  assert.ok(r2.count >= 4);
+  for (let i = 0; i < r2.count; i++) {
+    const wy = r2.instanceData[i * FLOATS_PER_COMET + 1];
+    assert.ok(Math.abs(wy - 4) < 1e-4, `expected old y=0 comets cleared immediately, got y=${wy}`);
+  }
+});

@@ -105,7 +105,7 @@
     table.rt-table {
       inline-size: 100%;
       border-collapse: collapse;
-      font-family: var(--font-mono);
+      font-family: var(--font-sans);
       font-size: 12px;
     }
     table.rt-table th, table.rt-table td {
@@ -113,17 +113,21 @@
       border-block-end: 1px solid var(--line);
       text-align: start;
     }
-    table.rt-table td:nth-child(2), table.rt-table td:nth-child(3) {
-      direction: ltr;
-      unicode-bidi: isolate;
-      white-space: nowrap;
+    table.rt-table td {
+      font-family: var(--font-mono);
     }
     table.rt-table th {
       position: sticky;
       top: 0;
       background: var(--sky-2);
       color: var(--ink-2);
-      font-weight: 500;
+      font-weight: 600;
+      letter-spacing: 0;
+    }
+    table.rt-table td:nth-child(2), table.rt-table td:nth-child(3) {
+      direction: ltr;
+      unicode-bidi: isolate;
+      white-space: nowrap;
     }
     .rt-select {
       background: var(--sky-2);
@@ -403,6 +407,8 @@
 
       ctx.fillStyle = cs.getPropertyValue('--ink-2').trim() || '#A9A69C';
       ctx.font = '11px "JetBrains Mono", monospace';
+      ctx.textAlign = 'left';
+      ctx.direction = 'ltr';
       ctx.fillText(`min=${formatEng(yMin, 'V')} max=${formatEng(yMax, 'V')}`, 10, 14);
     }
 
@@ -415,7 +421,7 @@
         ? `auto (${formatEng(session.effectiveSpeed, 's/s')})`
         : `${session.speed}`;
       elHist.textContent = String(session.history?.length ?? 0);
-      elFramesBadge.textContent = `${frameCount} frames`;
+      elFramesBadge.textContent = i18n.lang === 'ar' ? `${frameCount} لقطة` : `${frameCount} frames`;
 
       const netRows = [];
       for (let i = 0; i < topo.nets.length; i++) {

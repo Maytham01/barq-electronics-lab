@@ -221,15 +221,15 @@ function pick(obj) {
 
 function buildWordmarkSvg(lang) {
   if (lang === 'ar') {
-    return `<svg viewBox="0 0 120 48" width="68" height="27" fill="none" aria-label="بَرْق">
-      <path d="M106 17.5 V28 H77 V24 Q76.5 34 64 38" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M101 34.2 L103.6 36.8 L101 39.4 L98.4 36.8 Z" fill="currentColor"/>
-      <path d="M105.5 10.2 L97.5 13.8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+    return `<svg viewBox="0 0 120 48" width="72" height="29" fill="none" aria-label="بَرْق">
+      <path d="M97 17.5 V28 H77 V23 Q76.5 34 64 38" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M92 34.2 L94.6 36.8 L92 39.4 L89.4 36.8 Z" fill="currentColor"/>
+      <path d="M96.5 10.2 L88.5 13.8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
       <circle cx="76.5" cy="12" r="2.5" stroke="currentColor" stroke-width="1.8"/>
-      <path d="M40 23.5 V19.5 A2.5 2.5 0 0 1 42.5 17 H48.5 A2.5 2.5 0 0 1 51 19.5 V26 H42.5 A2.5 2.5 0 0 1 40 23.5 Z" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M51 24 V30.5 C51 37.5 44 40 33 40 C22 40 16 35 16 25.5" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M42.2 8.5 L44.7 11 L42.2 13.5 L39.7 11 Z" fill="currentColor"/>
-      <path d="M48.8 8.5 L51.3 11 L48.8 13.5 L46.3 11 Z" fill="currentColor"/>
+      <path d="M46 23.5 V19.5 A2.5 2.5 0 0 1 48.5 17 H54.5 A2.5 2.5 0 0 1 57 19.5 V26 H48.5 A2.5 2.5 0 0 1 46 23.5 Z" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round"/>
+      <path d="M57 24 V30.5 C57 37.5 50 40 39 40 C28 40 22 35 22 25.5" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M48.2 8.5 L50.7 11 L48.2 13.5 L45.7 11 Z" fill="currentColor"/>
+      <path d="M54.8 8.5 L57.3 11 L54.8 13.5 L52.3 11 Z" fill="currentColor"/>
     </svg>`;
   }
   return `<svg viewBox="0 0 168 32" width="110" height="21" fill="none" aria-label="BARQ">
@@ -421,26 +421,26 @@ async function initHeroLiveCircuit() {
         modified: new Date().toISOString(),
       },
       parts: [
-        { id: 'V1', type: 'VSIN', x: -9, y: 0, rot: 0, params: { VA: 6, VO: 0, f: heroFreq } },
-        { id: 'R1', type: 'R', x: -4, y: -4, rot: 0, params: { R: 120 } },
-        { id: 'L1', type: 'L', x: 2, y: -4, rot: 0, params: { L: 0.05, Rs: 0.5 } },
-        { id: 'C1', type: 'C', x: 6, y: 0, rot: 90, params: { C: 220e-6 } },
-        { id: 'D1', type: 'LED', x: 10, y: 0, rot: 90, params: { color: 'green', model: 'LED_GREEN' } },
-        { id: 'D2', type: 'LED', x: 14, y: 0, rot: 270, params: { color: 'yellow', model: 'LED_YELLOW' } },
+        { id: 'V1', type: 'VSIN', x: -11, y: 0, rot: 0, params: { VA: 6, VO: 0, f: heroFreq } },
+        { id: 'R1', type: 'R', x: -5, y: -4, rot: 0, params: { R: 120 } },
+        { id: 'L1', type: 'L', x: 1, y: -4, rot: 0, params: { L: 0.05, Rs: 0.5 } },
+        { id: 'C1', type: 'C', x: 5, y: 0, rot: 90, params: { C: 220e-6 } },
+        { id: 'D1', type: 'LED', x: 11, y: 0, rot: 90, params: { color: 'green', model: 'LED_GREEN' } },
+        { id: 'D2', type: 'LED', x: 16, y: 0, rot: 270, params: { color: 'yellow', model: 'LED_YELLOW' } },
         { id: 'GND1', type: 'GND', x: 0, y: 4, rot: 0, params: {} },
-        { id: 'L_IN', type: 'LABEL', x: -9, y: -4, rot: 0, params: { name: 'in' } },
-        { id: 'L_OUT', type: 'LABEL', x: 6, y: -4, rot: 0, params: { name: 'out' } },
+        { id: 'L_IN', type: 'LABEL', x: -11, y: -4, rot: 0, params: { name: 'in' } },
+        { id: 'L_OUT', type: 'LABEL', x: 5, y: -4, rot: 0, params: { name: 'out' } },
       ],
       wires: [
-        { id: 'w1', points: [[-9, -2], [-9, -4], [-6, -4]] },
-        { id: 'w2', points: [[-2, -4], [0, -4]] },
-        { id: 'w3', points: [[4, -4], [6, -4], [6, -2]] },
-        { id: 'w4', points: [[6, -4], [10, -4], [10, -2]] },
-        { id: 'w5', points: [[10, -4], [14, -4], [14, -2]] },
-        { id: 'w6', points: [[-9, 2], [-9, 4], [0, 4]] },
-        { id: 'w7', points: [[6, 2], [6, 4], [0, 4]] },
-        { id: 'w8', points: [[10, 2], [10, 4], [6, 4]] },
-        { id: 'w9', points: [[14, 2], [14, 4], [10, 4]] },
+        { id: 'w1', points: [[-11, -2], [-11, -4], [-7, -4]] },
+        { id: 'w2', points: [[-3, -4], [-1, -4]] },
+        { id: 'w3', points: [[3, -4], [5, -4], [5, -2]] },
+        { id: 'w4', points: [[5, -4], [11, -4], [11, -2]] },
+        { id: 'w5', points: [[11, -4], [16, -4], [16, -2]] },
+        { id: 'w6', points: [[-11, 2], [-11, 4], [0, 4]] },
+        { id: 'w7', points: [[5, 2], [5, 4], [0, 4]] },
+        { id: 'w8', points: [[11, 2], [11, 4], [5, 4]] },
+        { id: 'w9', points: [[16, 2], [16, 4], [11, 4]] },
       ],
       probes: [],
       sim: { mode: 'realtime', speed: 1 },
@@ -670,9 +670,12 @@ function renderAccuracy() {
   const total = cases.length;
 
   if (statPassEl) {
-    const base = state.lang === 'ar' ? `${passed}/${total} ناجحة` : `${passed}/${total} passed`;
-    statPassEl.textContent = skipped > 0
-      ? (state.lang === 'ar' ? `${base} · ${skipped} معلّقة` : `${base} · ${skipped} pending`)
+    const num = `<span class="bq-mono">${passed}/${total}</span>`;
+    const base = state.lang === 'ar' ? `${num} <span>ناجحة</span>` : `${num} <span>passed</span>`;
+    statPassEl.innerHTML = skipped > 0
+      ? (state.lang === 'ar'
+        ? `${base} · <span class="bq-mono">${skipped}</span> <span>معلّقة</span>`
+        : `${base} · <span class="bq-mono">${skipped}</span> <span>pending</span>`)
       : base;
   }
 

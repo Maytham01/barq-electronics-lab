@@ -144,11 +144,15 @@ body {
   font-size: clamp(34px, 4.6vw, 56px);
   font-weight: 700;
   line-height: 1.12;
-  letter-spacing: -0.015em;
   color: var(--ink);
 }
 
-[dir="rtl"] .hero-title {
+:lang(en) .hero-title {
+  letter-spacing: -0.015em;
+}
+
+[dir="rtl"] .hero-title,
+:lang(ar) .hero-title {
   line-height: 1.28;
   letter-spacing: 0;
 }
@@ -182,12 +186,13 @@ body {
 }
 
 .hero-stat-val {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: var(--text-lg);
   font-weight: 600;
   color: var(--brass-2);
-  direction: ltr;
-  unicode-bidi: isolate;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35em;
 }
 
 .hero-stat-lbl {

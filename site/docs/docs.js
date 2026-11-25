@@ -117,15 +117,15 @@ const state = {
 
 function buildWordmarkSvg(lang) {
   if (lang === 'ar') {
-    return `<svg viewBox="0 0 120 48" width="68" height="27" fill="none" aria-label="بَرْق">
-      <path d="M106 17.5 V28 H77 V24 Q76.5 34 64 38" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M101 34.2 L103.6 36.8 L101 39.4 L98.4 36.8 Z" fill="currentColor"/>
-      <path d="M105.5 10.2 L97.5 13.8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+    return `<svg viewBox="0 0 120 48" width="72" height="29" fill="none" aria-label="بَرْق">
+      <path d="M97 17.5 V28 H77 V23 Q76.5 34 64 38" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M92 34.2 L94.6 36.8 L92 39.4 L89.4 36.8 Z" fill="currentColor"/>
+      <path d="M96.5 10.2 L88.5 13.8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
       <circle cx="76.5" cy="12" r="2.5" stroke="currentColor" stroke-width="1.8"/>
-      <path d="M40 23.5 V19.5 A2.5 2.5 0 0 1 42.5 17 H48.5 A2.5 2.5 0 0 1 51 19.5 V26 H42.5 A2.5 2.5 0 0 1 40 23.5 Z" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M51 24 V30.5 C51 37.5 44 40 33 40 C22 40 16 35 16 25.5" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M42.2 8.5 L44.7 11 L42.2 13.5 L39.7 11 Z" fill="currentColor"/>
-      <path d="M48.8 8.5 L51.3 11 L48.8 13.5 L46.3 11 Z" fill="currentColor"/>
+      <path d="M46 23.5 V19.5 A2.5 2.5 0 0 1 48.5 17 H54.5 A2.5 2.5 0 0 1 57 19.5 V26 H48.5 A2.5 2.5 0 0 1 46 23.5 Z" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round"/>
+      <path d="M57 24 V30.5 C57 37.5 50 40 39 40 C28 40 22 35 22 25.5" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M48.2 8.5 L50.7 11 L48.2 13.5 L45.7 11 Z" fill="currentColor"/>
+      <path d="M54.8 8.5 L57.3 11 L54.8 13.5 L52.3 11 Z" fill="currentColor"/>
     </svg>`;
   }
   return `<svg viewBox="0 0 168 32" width="110" height="21" fill="none" aria-label="BARQ">

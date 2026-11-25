@@ -433,14 +433,23 @@ kbd {
   unicode-bidi: isolate;
 }
 
-/* Small-caps engraved label (no letter-spacing in Arabic to keep cursive ligatures intact) */
+/* Addendum A6: Never apply letter-spacing or small-caps/uppercase to Arabic text */
+:lang(ar),
+[dir="rtl"] {
+  letter-spacing: 0;
+}
+
+/* Small-caps engraved label (tracking scoped strictly to Latin; never applied in Arabic) */
 .bq-label {
   font-size: var(--text-xs);
   font-weight: 500;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--ink-2);
   line-height: 1.35;
+}
+
+:lang(en) .bq-label {
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 [dir="rtl"] .bq-label,

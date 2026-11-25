@@ -820,11 +820,15 @@
   font-size: 11px;
   font-weight: 500;
   color: var(--ink-3);
+}
+
+:lang(en) .bq-menu-header {
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
-[dir="rtl"] .bq-menu-header {
+[dir="rtl"] .bq-menu-header,
+:lang(ar) .bq-menu-header {
   letter-spacing: 0;
   text-transform: none;
 }

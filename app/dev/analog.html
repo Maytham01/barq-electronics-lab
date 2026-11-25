@@ -55,7 +55,7 @@
     table.an-tbl {
       inline-size: 100%;
       border-collapse: collapse;
-      font-family: var(--font-mono);
+      font-family: var(--font-sans);
       font-size: 12px;
     }
     table.an-tbl th, table.an-tbl td {
@@ -63,11 +63,14 @@
       border-block-end: 1px solid var(--line);
       text-align: start;
     }
-    table.an-tbl td:nth-child(3), table.an-tbl td:nth-child(4), table.an-tbl td:nth-child(5) {
+    table.an-tbl td {
+      font-family: var(--font-mono);
+    }
+    table.an-tbl td:nth-child(1), table.an-tbl td:nth-child(3), table.an-tbl td:nth-child(4), table.an-tbl td:nth-child(5) {
       direction: ltr;
       unicode-bidi: isolate;
     }
-    table.an-tbl th { color: var(--ink-2); font-weight: 500; background: var(--sky-2); }
+    table.an-tbl th { color: var(--ink-2); font-weight: 600; background: var(--sky-2); letter-spacing: 0; }
     .an-pass { color: var(--ok); }
     .an-fail { color: var(--error); }
     canvas.an-cv {
@@ -100,18 +103,18 @@
     <section class="an-card an-card--full">
       <div class="an-title" id="lbl-suite">Analytic &amp; Performance Benchmarks (SPICE-grade MNA)</div>
       <table class="an-tbl">
-        <thead><tr><th>Case</th><th>Method</th><th>Expected</th><th>Measured</th><th>Error / Timing</th><th>Status</th></tr></thead>
+        <thead><tr><th id="th-case">Case</th><th id="th-method">Method</th><th id="th-exp">Expected</th><th id="th-meas">Measured</th><th id="th-err">Error / Timing</th><th id="th-stat">Status</th></tr></thead>
         <tbody id="tb-results"></tbody>
       </table>
     </section>
 
     <section class="an-card">
-      <div class="an-title">RLC Underdamped Ringing (Trap)</div>
+      <div class="an-title" id="lbl-rlc">RLC Underdamped Ringing (Trap)</div>
       <canvas class="an-cv" id="cv-rlc"></canvas>
     </section>
 
     <section class="an-card">
-      <div class="an-title">100-Node RC Ladder Transient Step (&lt; 2 ms/step)</div>
+      <div class="an-title" id="lbl-ladder">100-Node RC Ladder Transient Step (&lt; 2 ms/step)</div>
       <canvas class="an-cv" id="cv-ladder"></canvas>
     </section>
   </main>
@@ -172,6 +175,8 @@
 
       ctx.fillStyle = cs.getPropertyValue('--ink-2').trim() || '#A9A69C';
       ctx.font = '11px "JetBrains Mono", monospace';
+      ctx.textAlign = 'left';
+      ctx.direction = 'ltr';
       ctx.fillText(label, 10, 14);
     }
 
@@ -292,7 +297,38 @@
       };
     }
 
+    const I18N = {
+      en: {
+        title: 'BARQ Analog Solver Diagnostic & Benchmark',
+        rerun: 'Run All Benchmarks',
+        suite: 'Analytic & Performance Benchmarks (SPICE-grade MNA)',
+        rlc: 'RLC Underdamped Ringing (Trap)',
+        ladder: '100-Node RC Ladder Transient Step (< 2 ms/step)',
+        cols: ['Case', 'Method', 'Expected', 'Measured', 'Error / Timing', 'Status']
+      },
+      ar: {
+        title: 'تشخيص وقياس أداء المحرّك التماثلي (BARQ)',
+        rerun: 'إعادة تشغيل الاختبارات',
+        suite: 'اختبارات الدقّة التحليلية والأداء (MNA)',
+        rlc: 'استجابة رنين RLC مخمَّد (التكامل شبه المنحرف)',
+        ladder: 'سلّم RC من 100 عقدة (< 2 ms لكل خطوة)',
+        cols: ['الاختبار', 'الطريقة', 'المتوقع', 'النتيجة المقاسة', 'الخطأ / الزمن', 'الحالة']
+      }
+    };
+
     function syncChrome() {
+      const lang = document.documentElement.lang === 'ar' ? 'ar' : 'en';
+      const t = I18N[lang];
+      document.getElementById('an-title').textContent = t.title;
+      document.getElementById('btn-rerun').textContent = t.rerun;
+      document.getElementById('lbl-suite').textContent = t.suite;
+      document.getElementById('lbl-rlc').textContent = t.rlc;
+      document.getElementById('lbl-ladder').textContent = t.ladder;
+      ['th-case', 'th-method', 'th-exp', 'th-meas', 'th-err', 'th-stat'].forEach((id, i) => {
+        document.getElementById(id).textContent = t.cols[i];
+      });
+      document.getElementById('btn-ar').setAttribute('aria-pressed', String(lang === 'ar'));
+      document.getElementById('btn-en').setAttribute('aria-pressed', String(lang === 'en'));
       const th = getTheme();
       document.getElementById('btn-theme').replaceChildren(icon(th === 'night' ? 'theme-day' : 'theme-night'));
     }
@@ -301,14 +337,12 @@
     document.getElementById('btn-ar').addEventListener('click', () => {
       document.documentElement.lang = 'ar';
       document.documentElement.dir = 'rtl';
-      document.getElementById('btn-ar').setAttribute('aria-pressed', 'true');
-      document.getElementById('btn-en').setAttribute('aria-pressed', 'false');
+      syncChrome();
     });
     document.getElementById('btn-en').addEventListener('click', () => {
       document.documentElement.lang = 'en';
       document.documentElement.dir = 'ltr';
-      document.getElementById('btn-ar').setAttribute('aria-pressed', 'false');
-      document.getElementById('btn-en').setAttribute('aria-pressed', 'true');
+      syncChrome();
     });
     document.getElementById('btn-theme').addEventListener('click', () => {
       setTheme(getTheme() === 'night' ? 'day' : 'night', { animate: true });

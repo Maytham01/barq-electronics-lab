@@ -371,6 +371,13 @@ body {
   padding: var(--space-2) var(--space-3);
 }
 
+[dir="rtl"] .acc-group-row td,
+:lang(ar) .acc-group-row td,
+[dir="rtl"] .acc-badge,
+:lang(ar) .acc-badge {
+  letter-spacing: 0;
+}
+
 .acc-group-row--approx td {
   color: var(--info);
 }
@@ -433,6 +440,7 @@ body {
   border: 1px solid var(--line);
   background-color: var(--sky-0);
   overflow: hidden;
+  direction: ltr;
 }
 
 .acc-canvas-wrap canvas {

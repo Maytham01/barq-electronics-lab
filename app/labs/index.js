@@ -201,7 +201,7 @@ export function mount(el, app = {}) {
     if (app.bus) {
       app.bus.emit('doc:loaded', { doc, reason: 'lab', labId: lab.id });
     }
-    if (app.session && typeof app.session.load === 'function') {
+    if (app.session && typeof app.session.load === 'function' && (!app.bus || typeof app.session.scrubToTime !== 'function')) {
       try {
         app.session.load(doc);
       } catch {

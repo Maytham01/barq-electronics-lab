@@ -494,3 +494,48 @@ test('Full sourced models library instantiates cleanly and has source citations'
   }
 });
 
+test('BJT reverse-active BR, MOSFET GAMMA body effect, and LED live color switch', () => {
+  // BJT reverse-active (emitter & collector swapped on 2N2222: BR = 6.092)
+  const revBjt = createCircuit({
+    elements: [
+      { id: 'Ve', type: 'VDC', nodes: ['ve', '0'], params: { V: 5 } },
+      { id: 'Ib', type: 'IDC', nodes: ['0', 'b'], params: { I: 100e-6 } },
+      { id: 'Re', type: 'R', nodes: ['ve', 'e'], params: { R: 1000 } },
+      { id: 'Q1', type: 'NPN', nodes: ['0', 'b', 'e'], params: { model: '2N2222', RB: 0, RC: 0, RE: 0, ISE: 0, IKF: Infinity, VAF: Infinity } },
+    ],
+  }, { devices });
+  const opRev = revBjt.op();
+  assert.equal(opRev.ok, true);
+  // Reverse emitter current Ie = BR * Ib ≈ 6.092 * 0.1 mA = 0.6092 mA -> Ve ≈ 5 - 0.6092 = 4.391 V
+  const ieRev = (5 - opRev.v.e) / 1000;
+  assert.ok(Math.abs(ieRev / 100e-6 - models['2N2222'].BR) < 0.05, `Reverse beta=${ieRev / 100e-6}`);
+
+  // MOSFET GAMMA body effect: with RS > 0, source rises above external body (s), making vbs < 0 and lowering Id
+  const mkBody = (gamma) => createCircuit({
+    elements: [
+      { id: 'Vg', type: 'VDC', nodes: ['g', '0'], params: { V: 5 } },
+      { id: 'Vd', type: 'VDC', nodes: ['d', '0'], params: { V: 8 } },
+      { id: 'M1', type: 'NMOS', nodes: ['d', 'g', '0'], params: { model: '2N7000', RD: 0, RS: 2, GAMMA: gamma, PHI: 0.6 } },
+    ],
+  }, { devices }).op();
+  const opG0 = mkBody(0);
+  const opG1 = mkBody(0.8);
+  assert.ok(opG0.ok && opG1.ok);
+  assert.ok(opG1.i.M1 < opG0.i.M1 * 0.9, `Body effect should raise Vth and lower Id (${opG1.i.M1} vs ${opG0.i.M1})`);
+
+  // LED live color change switches Vf from ~1.8 V (red) to ~3.0 V (blue)
+  const ledCkt = createCircuit({
+    elements: [
+      { id: 'I1', type: 'IDC', nodes: ['0', 'a'], params: { I: 0.015 } },
+      { id: 'L1', type: 'LED', nodes: ['a', '0'], params: { color: 'red' } },
+    ],
+  }, { devices });
+  const rtLed = ledCkt.realtime({ tmax: 1e-4 });
+  assert.ok(Math.abs(rtLed.state().v[rtLed.nodeOrder.indexOf('a')] - 1.8) < 0.1);
+  rtLed.setParam('L1', 'color', 'blue');
+  rtLed.advance(2e-4);
+  const vfBlue = rtLed.state().v[rtLed.nodeOrder.indexOf('a')];
+  assert.ok(Math.abs(vfBlue - 3.0) < 0.15, `LED live color->blue Vf=${vfBlue}`);
+  assert.equal(rtLed.probe('L1').color, 'blue');
+});
+

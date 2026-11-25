@@ -379,7 +379,7 @@ export function mount(el, app = {}) {
 
     // Update smooth voltage auto-ranger
     if (simActive && frame?.v) {
-      ranger.update(frame.v, dt, immediateRange || isReducedMotion());
+      ranger.update(frame.v, dt, immediateRange || simStatus === 'replay' || isReducedMotion());
     }
 
     // Populate netStateData texture rows

@@ -187,6 +187,7 @@ export function buildReportHtml(data) {
       gap: 16px;
     }
     .brand { font-size: 11px; color: #8A6424; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+    [dir="rtl"] .brand { letter-spacing: 0; text-transform: none; }
     h1 { margin: 4px 0 0; font-size: 20px; color: #1B1A17; }
     .course-tag { font-size: 12px; color: #5B574D; }
     .meta-grid {

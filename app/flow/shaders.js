@@ -346,8 +346,8 @@ void main() {
     vec3 coreCol = mix(v_color, vec3(1.0, 0.97, 0.92), 0.48);
     nightLin = (srgbToLin(coreCol) * core * 1.15 + srgbToLin(v_color) * (mid * 0.72 + outer * 0.38)) * inten;
     nightA = clamp((core * 0.62 + mid * 0.44 + outer * 0.20) * inten, 0.0, 0.82);
-    dayCol = mix(v_color, coreCol, core * 0.30);
-    dayA = clamp((core * 0.38 + mid * 0.24 + outer * 0.12) * inten, 0.0, 0.54);
+    dayCol = mix(v_color, coreCol, core * 0.25);
+    dayA = clamp((core * 0.30 + mid * 0.18 + outer * 0.08) * inten, 0.0, 0.44);
   } else if (t == 4) {
     // Lamp blackbody warmth
     if (r > 1.0) discard;
@@ -356,8 +356,8 @@ void main() {
     vec3 warmCore = mix(v_color, vec3(1.0, 0.96, 0.88), 0.58 * min(1.0, inten));
     nightLin = (srgbToLin(warmCore) * core * 1.18 + srgbToLin(v_color) * halo * 0.68) * inten;
     nightA = clamp((core * 0.64 + halo * 0.38) * inten, 0.0, 0.84);
-    dayCol = mix(v_color, vec3(1.0, 0.95, 0.82), core * 0.32);
-    dayA = clamp((core * 0.40 + halo * 0.22) * inten, 0.0, 0.55);
+    dayCol = mix(v_color, vec3(1.0, 0.95, 0.82), core * 0.26);
+    dayA = clamp((core * 0.32 + halo * 0.16) * inten, 0.0, 0.46);
   } else if (t == 5) {
     // Junction pulse where current splits (calibrated ~30% softer than wires so junctions read cleanly)
     if (r > 1.0) discard;
@@ -555,6 +555,10 @@ in vec2 v_uv;
 out vec4 fragColor;
 
 void main() {
+  if (u_themeMix > 0.98) {
+    fragColor = vec4(0.0);
+    return;
+  }
   // 4-tap box prefilter to avoid single-pixel fireflies
   vec2 d = u_texelSize * 0.5;
   vec3 c = 0.25 * (
