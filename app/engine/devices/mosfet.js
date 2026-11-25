@@ -38,7 +38,7 @@ function resolveMosModel(el, defaultPolarity) {
     CBD: Math.max(0, num(p.CBD, num(base.CBD, 0))),
     MJ: Math.min(0.9, Math.max(0.01, num(p.MJ, num(base.MJ, 0.5)))),
     PB: Math.max(0.1, num(p.PB, num(base.PB, 0.8))),
-    IS_BD: Math.max(1e-20, num(p.IS, 1e-14)),
+    IS_BD: Math.max(1e-20, num(p.IS, num(base.IS, 1e-14))),
   };
 }
 

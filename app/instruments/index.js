@@ -10,6 +10,8 @@ import {
   normalizeTarget,
   resolvePartPinNets,
   measureResistanceOnCopy,
+  inferCircuitSignalNets,
+  resolveNetMatch,
 } from './probes.js';
 import { createScopeLens, createDmmLens, flyLensToDeck } from './lenses.js';
 import { createDeck } from './deck.js';
@@ -31,10 +33,11 @@ function ensureStylesheetLoaded() {
   document.head.appendChild(link);
 }
 
-function createDefaultState(kind, target, ui = {}) {
+function createDefaultState(kind, target, ui = {}, app = null, nets = []) {
+  const { inNet, outNet } = inferCircuitSignalNets(app, nets, target);
   if (kind === 'scope') {
-    const ch0Net = target.net || 'VIN';
-    const ch1Net = target.netB || 'VOUT';
+    const ch0Net = resolveNetMatch(nets, target.net) || target.net || inNet;
+    const ch1Net = resolveNetMatch(nets, target.netB) || target.netB || outNet;
     return {
       timePerDiv: ui.timePerDiv ?? 500e-6,
       viewMode: ui.viewMode ?? 'yt',
@@ -64,13 +67,17 @@ function createDefaultState(kind, target, ui = {}) {
     const rawMode = DMM_MODES.has(ui.dmmMode)
       ? ui.dmmMode
       : (DMM_MODES.has(ui.mode) ? ui.mode : null);
+    const partType = target.part
+      ? app?.history?.doc?.parts?.find((p) => p.id === target.part)?.type
+      : null;
+    const defaultMode = partType === 'AMMETER' ? 'idc' : 'vdc';
     return {
-      mode: rawMode || (target.part && !target.net ? 'idc' : 'vdc'),
+      mode: rawMode || defaultMode,
       manualRange: ui.manualRange || 'auto',
     };
   }
   if (kind === 'bode') {
-    return { inNet: target.netB || 'VIN', outNet: target.net || 'VOUT' };
+    return { inNet, outNet };
   }
   if (kind === 'logic') {
     return { decoder: ui.decoder || 'uart', span: ui.span || 0.002 };
@@ -165,7 +172,12 @@ export function mount(el, app = {}) {
       if (res.ok) {
         const manLim = inst.state.manualRange && inst.state.manualRange !== 'auto'
           ? Number(inst.state.manualRange) : 0;
-        const reading = inst.tracker.update(res.r, 'Ω', manLim);
+        const isDiode = inst.state.mode === 'diode';
+        const val = isDiode
+          ? (Number.isFinite(res.r) && Number.isFinite(res.vDrop) && res.vDrop >= -0.2 && res.vDrop <= 3.5 ? res.vDrop : NaN)
+          : res.r;
+        const unit = isDiode ? 'V' : 'Ω';
+        const reading = inst.tracker.update(val, unit, manLim);
         inst.lastReading = reading;
         return reading;
       }
@@ -201,14 +213,12 @@ export function mount(el, app = {}) {
         getAvailableParts,
         onOpenKind(kind) {
           const nets = getAvailableNets();
-          const nonGnd = nets.filter((n) => n !== '0');
-          const defaultNet = nonGnd[0] || 'VIN';
-          const defaultNetB = nonGnd[1] || defaultNet;
+          const { inNet, outNet } = inferCircuitSignalNets(app, nets);
           const target = kind === 'bode'
-            ? { net: defaultNetB, netB: defaultNet }
+            ? { net: outNet, netB: inNet }
             : kind === 'scope'
-              ? { net: defaultNet, netB: defaultNetB }
-              : { net: defaultNet };
+              ? { net: inNet, netB: outNet }
+              : { net: outNet || inNet };
           open(kind, target, { mode: 'deck' });
         },
         onCloseInst: (id) => close(id),
@@ -283,9 +293,13 @@ export function mount(el, app = {}) {
         triggerDmmResistance(inst);
         return;
       }
-      const spec = (m === 'idc' || m === 'iac')
-        ? { kind: 'i', part: inst.target?.part || 'AM1', pin: inst.target?.pin || 'a' }
-        : resolveDmmVoltageSpec(inst);
+      let spec;
+      if (m === 'idc' || m === 'iac') {
+        spec = { kind: 'i', part: inst.target?.part || 'AM1' };
+        if (inst.target?.pin) spec.pin = inst.target.pin;
+      } else {
+        spec = resolveDmmVoltageSpec(inst);
+      }
       const sub = session.subscribe(spec, { maxRate: 30 });
       sub.on(({ t, y }) => {
         inst.buffers[0].push(t, y);
@@ -316,15 +330,34 @@ export function mount(el, app = {}) {
   function updateDmmFromBuffer(inst) {
     const mode = inst.state.mode;
     if (mode === 'res' || mode === 'diode') return;
-    const { t, y } = inst.buffers[0].toArrays();
-    if (!y.length) return;
+    const raw = inst.buffers[0].toArrays();
+    if (!raw.y.length) return;
     const unit = mode.startsWith('i') ? 'A' : 'V';
-    const meas = measureWaveform(t, y);
-    let val;
-    if (mode === 'vdc' || mode === 'idc') val = meas.vavg;
-    else val = meas.vacRms > 1e-6 ? meas.vacRms : meas.vrms;
     const manLim = inst.state.manualRange && inst.state.manualRange !== 'auto'
       ? Number(inst.state.manualRange) : 0;
+    if (raw.y.length === 1) {
+      const val = (mode === 'vdc' || mode === 'idc') ? raw.y[0] : 0;
+      inst.lastReading = inst.tracker.update(val, unit, manLim);
+      return;
+    }
+    const maxN = 2048;
+    const t = raw.t.length > maxN ? raw.t.subarray(raw.t.length - maxN) : raw.t;
+    const y = raw.y.length > maxN ? raw.y.subarray(raw.y.length - maxN) : raw.y;
+    const meas = measureWaveform(t, y);
+    let val;
+    if (mode === 'vdc' || mode === 'idc') {
+      if (Number.isFinite(meas.freq) && meas.freq > 0) {
+        val = meas.vavg;
+      } else {
+        // Non-periodic / DC step: average recent window so PSU adjustments respond crisply
+        const dcStart = Math.max(0, y.length - 128);
+        let sum = 0;
+        for (let k = dcStart; k < y.length; k++) sum += y[k];
+        val = sum / (y.length - dcStart);
+      }
+    } else {
+      val = meas.vacRms > 1e-6 ? meas.vacRms : meas.vrms;
+    }
     inst.lastReading = inst.tracker.update(val, unit, manLim);
   }
 
@@ -403,6 +436,9 @@ export function mount(el, app = {}) {
     const mode = candidateMode === 'lens' && lensesEl ? 'lens' : 'deck';
     const ui = { ...rawUi, mode };
 
+    const availNets = getAvailableNets();
+    const state = createDefaultState(normKind, normTarget, ui, app, availNets);
+
     const inst = {
       id,
       kind: normKind,
@@ -410,7 +446,7 @@ export function mount(el, app = {}) {
       mode,
       ui,
       persist: opts.persist !== false,
-      state: createDefaultState(normKind, normTarget, ui),
+      state,
       buffers: [
         new TimeSeriesBuffer(8192),
         new TimeSeriesBuffer(8192),
@@ -583,7 +619,7 @@ export function mount(el, app = {}) {
     }));
     cleanups.push(app.bus.on('sim:frame', (frame) => {
       for (const inst of instances.values()) {
-        if (inst.kind === 'dmm' && inst.buffers[0].count === 0) {
+        if (inst.kind === 'dmm' && inst.buffers[0].count <= 1) {
           updateDmmFromFrame(inst, frame);
         }
       }
@@ -618,6 +654,14 @@ export function mount(el, app = {}) {
       deck?.renderFrame();
       for (const lv of lensViews.values()) lv.renderFrame();
     }));
+    if (lensesEl?.parentElement) {
+      const stageEl = lensesEl.parentElement;
+      const syncToolCursor = (tool) => {
+        stageEl.classList.toggle('bi-probe-cursor', String(tool || '').startsWith('probe:'));
+      };
+      syncToolCursor(app.store.get?.('tool'));
+      cleanups.push(app.store.sub('tool', syncToolCursor));
+    }
   }
 
   cleanups.push(i18n.onChange(() => {
@@ -669,16 +713,13 @@ export function mount(el, app = {}) {
 
   // Register bilingual commands (CONTRACT §7)
   if (app?.commands?.register) {
-    const pickNets = () => {
-      const nonGnd = getAvailableNets().filter((n) => n !== '0');
-      return [nonGnd[0] || 'VIN', nonGnd[1] || nonGnd[0] || 'VOUT'];
-    };
+    const pickSigNets = () => inferCircuitSignalNets(app, getAvailableNets());
     const cmds = [
-      { id: 'instruments.scope', title: { ar: i18n.t('cmd.openScope'), en: 'Instruments: Open Oscilloscope' }, run: () => open('scope', { net: pickNets()[0] }) },
-      { id: 'instruments.dmm', title: { ar: i18n.t('cmd.openDmm'), en: 'Instruments: Open Multimeter' }, run: () => open('dmm', { net: pickNets()[1] }) },
+      { id: 'instruments.scope', title: { ar: i18n.t('cmd.openScope'), en: 'Instruments: Open Oscilloscope' }, run: () => open('scope', { net: pickSigNets().outNet }) },
+      { id: 'instruments.dmm', title: { ar: i18n.t('cmd.openDmm'), en: 'Instruments: Open Multimeter' }, run: () => open('dmm', { net: pickSigNets().outNet }) },
       { id: 'instruments.fgen', title: { ar: i18n.t('cmd.openFgen'), en: 'Instruments: Open Function Generator' }, run: () => open('fgen', {}, { mode: 'deck' }) },
       { id: 'instruments.psu', title: { ar: i18n.t('cmd.openPsu'), en: 'Instruments: Open Power Supply' }, run: () => open('psu', {}, { mode: 'deck' }) },
-      { id: 'instruments.bode', title: { ar: i18n.t('cmd.openBode'), en: 'Instruments: Open Bode Plotter' }, run: () => { const [n0, n1] = pickNets(); open('bode', { net: n1, netB: n0 }, { mode: 'deck' }); } },
+      { id: 'instruments.bode', title: { ar: i18n.t('cmd.openBode'), en: 'Instruments: Open Bode Plotter' }, run: () => { const { inNet, outNet } = pickSigNets(); open('bode', { net: outNet, netB: inNet }, { mode: 'deck' }); } },
       { id: 'instruments.logic', title: { ar: i18n.t('cmd.openLogic'), en: 'Instruments: Open Logic Analyzer' }, run: () => open('logic', {}, { mode: 'deck' }) },
       { id: 'instruments.curve', title: { ar: i18n.t('cmd.openCurve'), en: 'Instruments: Open I–V Tracer' }, run: () => open('curve', {}, { mode: 'deck' }) },
       { id: 'instruments.probeScope', title: { ar: 'أداة مجسّ راسم الإشارة', en: 'Probe Tool: Scope Lens' }, run: () => app.store?.set?.('tool', 'probe:scope') },

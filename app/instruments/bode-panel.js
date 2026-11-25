@@ -6,7 +6,12 @@
 
 import { formatEng, parseEng } from './units.js';
 import { analyzeBode } from './dsp.js';
+import { inferCircuitSignalNets, resolveNetMatch } from './probes.js';
 import { getThemeTokens, syncCanvasSize, strokeTrace } from './render.js';
+
+function formatBodeMetricLabel(text) {
+  return String(text).replace(/(−3 dB|I–V|dB)/g, '<span class="bq-ltr">$1</span>');
+}
 
 export function createBodePanel(inst, ctxObj) {
   const { app, i18n, getAvailableNets } = ctxObj;
@@ -20,11 +25,11 @@ export function createBodePanel(inst, ctxObj) {
       <div class="bi-row bi-row--2col">
         <div class="bi-field">
           <label class="bi-field-label" data-k="bode.inNet">${i18n.t('bode.inNet')}</label>
-          <select class="bi-select bi-bode-in"></select>
+          <select class="bi-select bi-bode-in bq-mono"></select>
         </div>
         <div class="bi-field">
           <label class="bi-field-label" data-k="bode.outNet">${i18n.t('bode.outNet')}</label>
-          <select class="bi-select bi-bode-out"></select>
+          <select class="bi-select bi-bode-out bq-mono"></select>
         </div>
       </div>
       <div class="bi-row bi-row--2col">
@@ -39,11 +44,12 @@ export function createBodePanel(inst, ctxObj) {
       </div>
       <button type="button" class="bi-btn bi-btn--brass bi-bode-run">${i18n.t('bode.run')}</button>
 
-      <div class="bi-bode-metrics bi-metrics-grid bq-mono bq-num">
-        <div><span>${i18n.t('bode.f3db')}:</span> <b data-m="f3db">—</b></div>
-        <div><span>${i18n.t('bode.ugf')}:</span> <b data-m="ugf">—</b></div>
-        <div><span>${i18n.t('bode.pm')}:</span> <b data-m="pm">—</b></div>
-        <div><span>${i18n.t('bode.gm')}:</span> <b data-m="gm">—</b></div>
+      <div class="bi-bode-metrics bi-metrics-grid">
+        <div><span data-lbl="f3db">${formatBodeMetricLabel(i18n.t('bode.f3db'))}:</span> <b class="bq-mono bq-num" data-m="f3db">—</b></div>
+        <div><span data-lbl="phase3db">${formatBodeMetricLabel(i18n.t('bode.phase3db'))}:</span> <b class="bq-mono bq-num" data-m="phase3db">—</b></div>
+        <div><span data-lbl="pm">${i18n.t('bode.pm')}:</span> <b class="bq-mono bq-num" data-m="pm">—</b></div>
+        <div><span data-lbl="ugf">${i18n.t('bode.ugf')}:</span> <b class="bq-mono bq-num" data-m="ugf">—</b></div>
+        <div><span data-lbl="gm">${i18n.t('bode.gm')}:</span> <b class="bq-mono bq-num" data-m="gm">—</b></div>
       </div>
     </div>
 
@@ -69,25 +75,55 @@ export function createBodePanel(inst, ctxObj) {
 
   let bodeData = null;
   let activeMarker = 0; // 0 for M1, 1 for M2 (shift-click or right half moves M2)
+  let userMovedM1 = false;
   const markersFrac = [0.42, 0.72];
 
   function populateNets() {
     const nets = getAvailableNets?.() || ['0', 'VIN', 'VOUT', 'VCC'];
+    const nonGnd = nets.filter((n) => n !== '0');
     inSel.innerHTML = '';
     outSel.innerHTML = '';
     const noneOpt = document.createElement('option');
     noneOpt.value = '';
-    noneOpt.textContent = '1 V (Ref)';
+    noneOpt.textContent = i18n.t('bode.ref1v');
     inSel.appendChild(noneOpt);
-    for (const n of nets) {
-      if (n === '0') continue;
+    for (const n of nonGnd) {
       const o1 = document.createElement('option'); o1.value = n; o1.textContent = n;
       const o2 = document.createElement('option'); o2.value = n; o2.textContent = n;
       inSel.appendChild(o1);
       outSel.appendChild(o2);
     }
-    inSel.value = st.inNet ?? (nets.includes('VIN') ? 'VIN' : '');
-    outSel.value = st.outNet ?? (nets.includes('VOUT') ? 'VOUT' : (nets[1] || 'VOUT'));
+    const inferred = inferCircuitSignalNets(app, nets);
+    const resolvedIn = st.inNet === '' ? '' : (resolveNetMatch(nonGnd, st.inNet) || inferred.inNet);
+    const resolvedOut = resolveNetMatch(nonGnd, st.outNet) || inferred.outNet;
+    st.inNet = resolvedIn;
+    st.outNet = resolvedOut;
+    inSel.value = resolvedIn;
+    outSel.value = resolvedOut;
+  }
+
+  function buildAcCopyWithExcitation(inNet) {
+    const doc = app?.history?.doc;
+    if (!doc) return null;
+    const copy = JSON.parse(JSON.stringify(doc));
+    let pinNet = app?.session?.topology?.pinNet || null;
+    if (!pinNet && app?.model?.connectivity) {
+      try { pinNet = app.model.connectivity(copy).pinNet; } catch { /* ignore */ }
+    }
+    let patched = false;
+    for (const p of copy.parts || []) {
+      if (['VSIN', 'FGEN', 'VPULSE', 'VPWL', 'VDC', 'BAT'].includes(p.type)) {
+        const netP = pinNet?.[`${p.id}.p`];
+        if (!inNet || netP === inNet) {
+          p.params = p.params || {};
+          if (!Number(p.params.acmag)) {
+            p.params.acmag = 1;
+            patched = true;
+          }
+        }
+      }
+    }
+    return patched ? copy : null;
   }
 
   async function runSweep() {
@@ -99,10 +135,33 @@ export function createBodePanel(inst, ctxObj) {
       const fstop = Math.max(fstart * 10, parseEng(feIn.value) || 1e6);
       st.inNet = inSel.value;
       st.outNet = outSel.value;
-      const res = await app.session.analyze('ac', { fstart, fstop, points: 30, sweep: 'dec' });
+      let res = await app.session.analyze('ac', { fstart, fstop, points: 30, sweep: 'dec' });
+      // If circuit source (e.g. FGEN) had acmag=0, stamp acmag=1 onto an isolated copy
+      if (res?.ok && st.inNet && res.v?.[st.inNet]) {
+        const refV = res.v[st.inNet];
+        let maxRef = 0;
+        for (let k = 0; k < refV.re.length; k++) {
+          const m = Math.hypot(refV.re[k], refV.im[k]);
+          if (m > maxRef) maxRef = m;
+        }
+        if (maxRef < 1e-12) {
+          const copyDoc = buildAcCopyWithExcitation(st.inNet);
+          if (copyDoc) {
+            const retry = await app.session.analyze('ac', { doc: copyDoc, fstart, fstop, points: 30, sweep: 'dec' });
+            if (retry?.ok) res = retry;
+          }
+        }
+      }
       if (res?.ok) {
         bodeData = analyzeBode(res, st.outNet, st.inNet || null);
         inst.lastBode = bodeData;
+        if (!userMovedM1 && Number.isFinite(bodeData.f3db) && bodeData.f?.length >= 2) {
+          const f0 = bodeData.f[0];
+          const f1 = bodeData.f[bodeData.f.length - 1];
+          if (f1 > f0 && bodeData.f3db >= f0 && bodeData.f3db <= f1) {
+            markersFrac[0] = Math.log(bodeData.f3db / f0) / Math.log(f1 / f0);
+          }
+        }
         updateMetricBadges();
         drawPlot();
       }
@@ -115,6 +174,7 @@ export function createBodePanel(inst, ctxObj) {
   function updateMetricBadges() {
     const b = bodeData;
     root.querySelector('[data-m="f3db"]').textContent = Number.isFinite(b?.f3db) ? formatEng(b.f3db, 'Hz', 3) : '—';
+    root.querySelector('[data-m="phase3db"]').textContent = Number.isFinite(b?.phaseAt3db) ? `${b.phaseAt3db.toFixed(1)}°` : '—';
     root.querySelector('[data-m="ugf"]').textContent = Number.isFinite(b?.ugfHz) ? formatEng(b.ugfHz, 'Hz', 3) : '—';
     root.querySelector('[data-m="pm"]').textContent = Number.isFinite(b?.phaseMarginDeg) ? `${b.phaseMarginDeg.toFixed(1)}°` : '—';
     root.querySelector('[data-m="gm"]').textContent = Number.isFinite(b?.gainMarginDb) ? `${b.gainMarginDb.toFixed(1)} dB` : '—';
@@ -183,22 +243,39 @@ export function createBodePanel(inst, ctxObj) {
       }
     }
 
-    // Magnitude & Phase horizontal grids
-    const magTop = 20, magBot = -60;
-    const phTopVal = 45, phBotVal = -180;
+    // Magnitude & Phase horizontal grids (auto-expand for high-gain amps or deep roll-off)
+    let magTop = 20;
+    let magBot = -60;
+    let phTopVal = 45;
+    let phBotVal = -180;
+    if (bodeData?.ok && bodeData.magDb?.length) {
+      let mxDb = -Infinity, mnDb = Infinity, mxPh = -Infinity, mnPh = Infinity;
+      for (let i = 0; i < bodeData.magDb.length; i++) {
+        const d = bodeData.magDb[i];
+        const p = bodeData.phaseDeg[i];
+        if (d > mxDb) mxDb = d;
+        if (d < mnDb) mnDb = d;
+        if (p > mxPh) mxPh = p;
+        if (p < mnPh) mnPh = p;
+      }
+      if (mxDb > 15) magTop = Math.ceil((mxDb + 5) / 20) * 20;
+      if (mnDb < -55) magBot = Math.max(-120, Math.floor((mnDb - 5) / 20) * 20);
+      if (mxPh > 40) phTopVal = Math.min(225, Math.ceil((mxPh + 10) / 45) * 45);
+      if (mnPh < -175) phBotVal = Math.max(-360, Math.floor((mnPh - 10) / 45) * 45);
+    }
     const mapMagY = (db) => padT + ((magTop - db) / (magTop - magBot)) * magH;
     const mapPhY = (deg) => phTop + ((phTopVal - deg) / (phTopVal - phBotVal)) * phH;
 
     ctx.strokeStyle = tokens.line;
-    for (const db of [20, 0, -20, -40, -60]) {
+    for (let db = magTop; db >= magBot; db -= 20) {
       const y = mapMagY(db);
       ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + pw, y); ctx.stroke();
       ctx.fillText(`${db}`, 4, y + 3);
     }
-    for (const deg of [0, -45, -90, -135, -180]) {
+    for (let deg = Math.min(180, Math.floor(phTopVal / 45) * 45); deg >= phBotVal; deg -= 45) {
       const y = mapPhY(deg);
       ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + pw, y); ctx.stroke();
-      if (deg === 0 || deg === -90 || deg === -180) ctx.fillText(`${deg}°`, 4, y + 3);
+      if (deg % 90 === 0) ctx.fillText(`${deg}°`, 4, y + 3);
     }
 
     if (bodeData?.ok && bodeData.f.length >= 2) {
@@ -214,12 +291,16 @@ export function createBodePanel(inst, ctxObj) {
       strokeTrace(ctx, xs, yMag, n, tokens.ch1, tokens.day, 2.0);
       strokeTrace(ctx, xs, yPh, n, tokens.ch2, tokens.day, 1.8);
 
-      // -3 dB marker dot
+      // -3 dB marker dot on magnitude + phase
       if (Number.isFinite(bodeData.f3db)) {
         const fx = padL + ((Math.log10(bodeData.f3db) - logMin) / (logMax - logMin)) * pw;
         const fy = mapMagY(bodeData.gainPassbandDb - 3.0103);
         ctx.fillStyle = tokens.brass2;
         ctx.beginPath(); ctx.arc(fx, fy, 4, 0, Math.PI * 2); ctx.fill();
+        if (Number.isFinite(bodeData.phaseAt3db)) {
+          const py = Math.max(phTop, Math.min(phTop + phH, mapPhY(bodeData.phaseAt3db)));
+          ctx.beginPath(); ctx.arc(fx, py, 3.5, 0, Math.PI * 2); ctx.fill();
+        }
       }
     }
 
@@ -250,6 +331,7 @@ export function createBodePanel(inst, ctxObj) {
     const pw = Math.max(40, rect.width - 56);
     const frac = Math.max(0, Math.min(1, (e.clientX - rect.left - 42) / pw));
     activeMarker = e.shiftKey || Math.abs(frac - markersFrac[1]) < Math.abs(frac - markersFrac[0]) ? 1 : 0;
+    if (activeMarker === 0) userMovedM1 = true;
     markersFrac[activeMarker] = frac;
     drawPlot();
     canvas.setPointerCapture(e.pointerId);
@@ -266,6 +348,8 @@ export function createBodePanel(inst, ctxObj) {
     window.addEventListener('pointerup', onUp);
   });
 
+  inSel.addEventListener('change', runSweep);
+  outSel.addEventListener('change', runSweep);
   runBtn.addEventListener('click', runSweep);
 
   populateNets();
@@ -277,13 +361,23 @@ export function createBodePanel(inst, ctxObj) {
       // Only redraw if canvas size changed or first paint
       if (bodeData) drawPlot();
     },
-    refreshTargets: populateNets,
+    refreshTargets() {
+      populateNets();
+      runSweep();
+    },
     runSweep,
     updateLanguage() {
       root.querySelector('[data-k="bode.inNet"]').textContent = i18n.t('bode.inNet');
       root.querySelector('[data-k="bode.outNet"]').textContent = i18n.t('bode.outNet');
       root.querySelector('[data-k="bode.fstart"]').textContent = i18n.t('bode.fstart');
       root.querySelector('[data-k="bode.fstop"]').textContent = i18n.t('bode.fstop');
+      const noneOpt = inSel.querySelector('option[value=""]');
+      if (noneOpt) noneOpt.textContent = i18n.t('bode.ref1v');
+      root.querySelector('[data-lbl="f3db"]').innerHTML = `${formatBodeMetricLabel(i18n.t('bode.f3db'))}:`;
+      root.querySelector('[data-lbl="phase3db"]').innerHTML = `${formatBodeMetricLabel(i18n.t('bode.phase3db'))}:`;
+      root.querySelector('[data-lbl="pm"]').textContent = `${i18n.t('bode.pm')}:`;
+      root.querySelector('[data-lbl="ugf"]').textContent = `${i18n.t('bode.ugf')}:`;
+      root.querySelector('[data-lbl="gm"]').textContent = `${i18n.t('bode.gm')}:`;
       runBtn.textContent = i18n.t('bode.run');
     },
     destroy() { root.remove(); },

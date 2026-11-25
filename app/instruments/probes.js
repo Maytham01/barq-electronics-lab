@@ -101,6 +101,53 @@ export function resolveTargetWorld(target, app) {
 }
 
 /**
+ * Case-aware lookup of a net name inside `nets`.
+ */
+export function resolveNetMatch(nets = [], name) {
+  if (!name || !Array.isArray(nets) || !nets.length) return null;
+  if (nets.includes(name)) return name;
+  const lower = String(name).toLowerCase();
+  return nets.find((n) => String(n).toLowerCase() === lower) || null;
+}
+
+/**
+ * Infer natural (inNet, outNet) pair from circuit sources and net names.
+ */
+export function inferCircuitSignalNets(app, nets = [], target = {}) {
+  const nonGnd = (nets || []).filter((n) => n !== '0');
+  const doc = app?.history?.doc;
+  let pinNet = app?.session?.topology?.pinNet || null;
+  if (!pinNet && doc && app?.model?.connectivity) {
+    try { pinNet = app.model.connectivity(doc).pinNet; } catch { /* ignore */ }
+  }
+
+  let inNet = resolveNetMatch(nonGnd, target?.netB);
+  if (!inNet && doc?.parts && pinNet) {
+    const srcOrder = ['VSIN', 'FGEN', 'VPULSE', 'ISIN', 'IPULSE', 'VDC', 'BAT'];
+    for (const stype of srcOrder) {
+      const src = doc.parts.find((p) => p.type === stype);
+      if (!src) continue;
+      const candidate = pinNet[`${src.id}.p`] || pinNet[`${src.id}.a`];
+      const matched = resolveNetMatch(nonGnd, candidate);
+      if (matched) { inNet = matched; break; }
+    }
+  }
+  if (!inNet) {
+    inNet = nonGnd.find((n) => /^v?_?in\b/i.test(n)) || nonGnd[0] || 'VIN';
+  }
+
+  let outNet = resolveNetMatch(nonGnd, target?.net);
+  if (!outNet) {
+    outNet = nonGnd.find((n) => n !== inNet && /^v?_?out\b/i.test(n))
+      || nonGnd.find((n) => n !== inNet)
+      || nonGnd[0]
+      || 'VOUT';
+  }
+
+  return { inNet, outNet };
+}
+
+/**
  * Resolve the two primary pin net IDs for a part (e.g. for across-part voltage/resistance).
  */
 export function resolvePartPinNets(partId, app) {
@@ -305,15 +352,16 @@ export async function measureResistanceOnCopy(app, target = {}) {
   }
 
   const res = await session.analyze('op', { doc: copy });
-  if (!res?.ok || !res.v) return { ok: false, r: NaN };
+  if (!res?.ok || !res.v) return { ok: false, r: NaN, vDrop: NaN };
 
   const vA = res.v[actualNetA] ?? res.v[labelA] ?? res.v[netA];
   const vB = actualNetB === '0' ? 0 : (res.v[actualNetB] ?? res.v[labelB] ?? res.v[netB] ?? 0);
-  if (!Number.isFinite(vA) || !Number.isFinite(vB)) return { ok: false, r: NaN };
+  if (!Number.isFinite(vA) || !Number.isFinite(vB)) return { ok: false, r: NaN, vDrop: NaN };
 
-  const r = Math.abs(vA - vB) / iTest;
-  if (r > 1e8) return { ok: true, r: Infinity }; // Open circuit OL
-  return { ok: true, r };
+  const vDrop = vA - vB;
+  const r = Math.abs(vDrop) / iTest;
+  if (r > 1e8) return { ok: true, r: Infinity, vDrop: Infinity }; // Open circuit OL
+  return { ok: true, r, vDrop };
 }
 
 /**

@@ -271,3 +271,31 @@ test('computeJunctionDots trusts empty junctions when connectivityInfo is provid
   const conn = computeConnectivity(doc, catalog);
   assert.deepEqual(computeJunctionDots(doc, catalog, conn), []);
 });
+
+test('routeOrthogonalWire navigates multi-part obstacles with bounded A* cleanly', () => {
+  const doc = {
+    parts: [
+      { id: 'R1', type: 'R', x: 8, y: 5, rot: 0, params: { R: 1000 } },
+      { id: 'R2', type: 'R', x: 14, y: 5, rot: 0, params: { R: 1000 } },
+    ],
+    wires: [],
+  };
+  const obstacles = buildObstacles(doc, catalog);
+  const pts = routeOrthogonalWire([4, 5], [18, 5], obstacles);
+  assert.deepEqual(pts[0], [4, 5]);
+  assert.deepEqual(pts[pts.length - 1], [18, 5]);
+  assert.ok(pts.length >= 4);
+  for (let i = 0; i < pts.length - 1; i++) {
+    assert.ok(pts[i][0] === pts[i + 1][0] || pts[i][1] === pts[i + 1][1]);
+  }
+});
+
+test('dragWireSegmentPoints handles middle and vertical segments without losing endpoints', () => {
+  const pts = [[0, 0], [0, 5], [6, 5], [6, 10]];
+  const movedVert = dragWireSegmentPoints(pts, 0, [3, 2], { lockStart: true, lockEnd: false });
+  assert.deepEqual(movedVert[0], [0, 0]);
+  assert.deepEqual(movedVert[movedVert.length - 1], [6, 10]);
+  for (let i = 0; i < movedVert.length - 1; i++) {
+    assert.ok(movedVert[i][0] === movedVert[i + 1][0] || movedVert[i][1] === movedVert[i + 1][1]);
+  }
+});

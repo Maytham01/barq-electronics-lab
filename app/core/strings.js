@@ -39,7 +39,7 @@ export const SHELL_STRINGS = {
     'sim.noEngine': 'محرك المحاكاة غير محمّل بعد',
 
     // Controls
-    'ctrl.lang': 'English',
+    'ctrl.lang': 'EN',
     'ctrl.langTip': 'تبديل اللغة إلى الإنجليزية',
     'ctrl.themeNight': 'الوضع النهاري',
     'ctrl.themeDay': 'الوضع الليلي',
@@ -47,6 +47,7 @@ export const SHELL_STRINGS = {
     'ctrl.symbolsTip': 'معيار الرموز (IEC / ANSI)',
     'ctrl.titleEdit': 'انقر لتعديل عنوان الدائرة',
     'ctrl.menu': 'القائمة',
+    'ctrl.more': 'المزيد',
 
     // Panels
     'panel.palette': 'العناصر',
@@ -214,6 +215,7 @@ export const SHELL_STRINGS = {
     'ctrl.symbolsTip': 'Symbol Standard (IEC / ANSI)',
     'ctrl.titleEdit': 'Click to rename circuit',
     'ctrl.menu': 'Menu',
+    'ctrl.more': 'More',
 
     // Panels
     'panel.palette': 'Parts',

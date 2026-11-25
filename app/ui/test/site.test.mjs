@@ -33,6 +33,8 @@ test('site/site.js and site/docs/docs.js contain matching AR and EN dictionaries
   assert.ok(siteJs.includes('hero-vector-fallback'), 'site.js must provide vector fallback');
   assert.ok(siteJs.includes('ar:') && siteJs.includes('en:'), 'site.js must define AR & EN strings');
   assert.ok(docsJs.includes('ar:') && docsJs.includes('en:'), 'docs.js must define AR & EN strings');
+  assert.ok(docsJs.includes("params") || docsJs.includes("get('theme')"), 'docs.js must support ?theme= query parameter');
+  assert.ok(!docsJs.includes('</span>.'), 'Arabic step1B must not end with a dangling period after LTR span');
 });
 
 test('app/sw.js uses BARQ prefix and network-first for index/code', async () => {

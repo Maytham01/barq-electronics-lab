@@ -33,7 +33,7 @@ export const labStrings = {
     'runner.openInstrument': 'فتح جهاز القياس',
     'runner.applySetting': 'تطبيق القيمة',
     'runner.readFromSim': 'قراءة من المحاكي',
-    'runner.inputPlaceholder': 'أدخل القراءة (مثال: 4.7k أو 5.1mV)...',
+    'runner.inputPlaceholder': 'أدخل القراءة (مثال: \u20664.7k\u2069 أو \u20665.1mV\u2069)...',
     'runner.check': 'تحقّق',
     'runner.hint': 'تلميح',
     'runner.hideHint': 'إخفاء التلميح',

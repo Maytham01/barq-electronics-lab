@@ -168,3 +168,15 @@ test('move along attached wire followed by rotate keeps both wires attached with
   assert.equal(conn.pinNet['SW1.a'], conn.wireNet.w1);
   assert.equal(conn.pinNet['SW1.b'], conn.wireNet.w2);
 });
+
+test('locked parts cannot be moved, rotated, mirrored, or deleted', () => {
+  const doc = createDoc({
+    parts: [
+      { id: 'R1', type: 'R', x: 4, y: 4, rot: 0, mirror: false, locked: true, params: { R: 1000 } },
+    ],
+  });
+  assert.equal(buildMoveOps(doc, catalog, ['R1'], 2, 2), null);
+  assert.equal(buildRotateOps(doc, catalog, ['R1'], 90), null);
+  assert.equal(buildMirrorOps(doc, catalog, ['R1']), null);
+  assert.equal(buildDeleteOps(doc, ['R1']), null);
+});

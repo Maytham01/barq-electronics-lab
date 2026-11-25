@@ -117,11 +117,16 @@ function getAnchorScreen(inst, app, lensesEl) {
   return [inst.ui.fallbackX ?? w * 0.45, inst.ui.fallbackY ?? h * 0.35];
 }
 
-function attachNeedleRebind(reticleEl, inst, app, lensesEl, onRetarget) {
+function targetKey(t) {
+  return `${t?.net || ''}:${t?.netB || ''}:${t?.part || ''}:${t?.pin || ''}`;
+}
+
+function attachNeedleRebind(reticleEl, inst, app, lensesEl, onRetarget, onCommit) {
   reticleEl.addEventListener('pointerdown', (e) => {
     e.stopPropagation();
     e.preventDefault();
     reticleEl.setPointerCapture(e.pointerId);
+    let lastBound = targetKey(inst.target);
 
     const onMove = (ev) => {
       const box = lensesEl.getBoundingClientRect();
@@ -146,7 +151,10 @@ function attachNeedleRebind(reticleEl, inst, app, lensesEl, onRetarget) {
           const pt = hit.pinPos || hit.world;
           if (Array.isArray(pt) && pt.length >= 2) next.world = [pt[0], pt[1]];
           inst.target = next;
-          onRetarget?.(inst.target);
+          const nextKey = targetKey(next);
+          const changed = nextKey !== lastBound;
+          if (changed) lastBound = nextKey;
+          onRetarget?.(inst.target, changed);
           return;
         }
       }
@@ -155,12 +163,13 @@ function attachNeedleRebind(reticleEl, inst, app, lensesEl, onRetarget) {
         ? app.editor.screenToWorld([sx, sy])
         : screenToWorld([sx, sy], view);
       inst.target.world = [Math.round(wPt[0]), Math.round(wPt[1])];
-      onRetarget?.(inst.target);
+      onRetarget?.(inst.target, false);
     };
 
     const onUp = () => {
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
+      onCommit?.();
     };
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
@@ -266,8 +275,12 @@ export function createScopeLens(inst, ctxObj) {
     pipV?.setAttribute('transform', `rotate(${degV.toFixed(1)} ${CX} ${CY})`);
     pipT?.setAttribute('transform', `rotate(${degT.toFixed(1)} ${CX} ${CY})`);
 
+    outerHit.setAttribute('aria-valuemin', String(VOLTS_DIV_STEPS[0]));
+    outerHit.setAttribute('aria-valuemax', String(VOLTS_DIV_STEPS[VOLTS_DIV_STEPS.length - 1]));
     outerHit.setAttribute('aria-valuenow', String(chState.voltsPerDiv));
     outerHit.setAttribute('aria-valuetext', `${formatStepEng(chState.voltsPerDiv, 'V')}/div`);
+    innerHit.setAttribute('aria-valuemin', String(TIME_DIV_STEPS[0]));
+    innerHit.setAttribute('aria-valuemax', String(TIME_DIV_STEPS[TIME_DIV_STEPS.length - 1]));
     innerHit.setAttribute('aria-valuenow', String(inst.state.timePerDiv));
     innerHit.setAttribute('aria-valuetext', `${formatStepEng(inst.state.timePerDiv, 's')}/div`);
 
@@ -391,11 +404,14 @@ export function createScopeLens(inst, ctxObj) {
     onClose?.();
   });
 
-  attachNeedleRebind(reticle, inst, app, lensesEl, (nextTarget) => {
+  attachNeedleRebind(reticle, inst, app, lensesEl, (nextTarget, boundChanged) => {
+    if (boundChanged && inst.kind === 'scope' && nextTarget?.net) {
+      chState.net = nextTarget.net;
+    }
     syncRings();
     updatePosition();
-    onTargetChange?.(nextTarget);
-  });
+    if (boundChanged) onTargetChange?.(nextTarget);
+  }, () => onStateChange?.());
 
   function updatePosition() {
     const [ax, ay] = getAnchorScreen(inst, app, lensesEl);
@@ -452,15 +468,19 @@ export function createScopeLens(inst, ctxObj) {
     const { t, y } = buf.toArrays();
     if (t.length >= 2) {
       const span = 6 * inst.state.timePerDiv;
-      const trig = findTrigger(t, y, {
-        slope: inst.state.trigger.slope,
-        level: inst.state.trigger.level,
-        hysteresis: chState.voltsPerDiv * 0.08,
-        mode: 'auto',
-        spanTime: span,
-        preTriggerFrac: 0.5,
-      });
-      const tEnd = (Number.isFinite(trig.tTrig) ? trig.tTrig : t[t.length - 1]) + span * 0.5;
+      const isRoll = inst.state.roll || inst.state.timePerDiv >= 0.1;
+      let tEnd = t[t.length - 1];
+      if (!isRoll) {
+        const trig = findTrigger(t, y, {
+          slope: inst.state.trigger.slope,
+          level: inst.state.trigger.level,
+          hysteresis: chState.voltsPerDiv * 0.08,
+          mode: 'auto',
+          spanTime: span,
+          preTriggerFrac: 0.5,
+        });
+        if (Number.isFinite(trig.tTrig)) tEnd = trig.tTrig + span * 0.5;
+      }
       const tStart = tEnd - span;
       const N = 136;
       const samples = resampleUniform(t, y, tStart, tEnd, N);
@@ -514,7 +534,7 @@ export function createScopeLens(inst, ctxObj) {
  */
 export function createDmmLens(inst, ctxObj) {
   const { app, lensesEl, i18n, onPin, onClose, onTargetChange, onStateChange } = ctxObj;
-  const MODES = ['vdc', 'vac', 'idc', 'iac', 'res'];
+  const MODES = ['vdc', 'vac', 'idc', 'iac', 'res', 'diode'];
 
   const wrap = document.createElement('div');
   wrap.className = 'bi-lens-anchor';
@@ -649,11 +669,11 @@ export function createDmmLens(inst, ctxObj) {
     window.addEventListener('pointerup', onUp);
   });
 
-  attachNeedleRebind(reticle, inst, app, lensesEl, (nextTarget) => {
+  attachNeedleRebind(reticle, inst, app, lensesEl, (nextTarget, boundChanged) => {
     updateLabels();
     updatePosition();
-    onTargetChange?.(nextTarget);
-  });
+    if (boundChanged) onTargetChange?.(nextTarget);
+  }, () => onStateChange?.());
 
   function updateLabels() {
     modeBtn.textContent = i18n.t(`dmm.${inst.state.mode}`);
@@ -682,8 +702,10 @@ export function createDmmLens(inst, ctxObj) {
     const fs = r.rangeLimit || 6;
     const signed = inst.state.mode === 'vdc' || inst.state.mode === 'idc';
     if (!Number.isFinite(r.value)) {
+      valEl.classList.add('is-ol');
       valEl.textContent = i18n.t('dmm.openCircuit');
     } else {
+      valEl.classList.remove('is-ol');
       valEl.textContent = formatReadout(r.value, r.unit, {
         sig: 4,
         fullScale: fs,

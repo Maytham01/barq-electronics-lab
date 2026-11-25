@@ -69,9 +69,13 @@ All sources multiply their output by `s.srcFactor` (for source-stepping DC OP co
 - **`V` / `VDC` / `AMMETER` (`p, n` or `a, b`):** MNA branch constraint $V_p - V_n = V_{\text{src}}$ (`AMMETER` fixes $V_a - V_b = 0$).
 - **`BAT` (`p, n`):** Series internal resistance $V_p - V_n - R_{\text{int}} i_{\text{br}} = V$.
 - **`VSIN` / `ISIN`:** $y(t) = y_0 + y_A \sin(\phi_0)$ for $t \le t_d$, and $y_0 + y_A e^{-\theta(t-t_d)} \sin(2\pi f (t - t_d) + \phi_0)$ for $t > t_d$. Emits breakpoint at $t_d$.
-- **`VPULSE` / `IPULSE`:** Trapezoidal pulse parameterized by `(V1, V2, TD, TR, TF, PW, PER)`. `breakpoints(el, tstop, tstart)` computes period index $k_{\text{start}} = \max(0, \lfloor (t_{\text{start}} - t_d)/\text{PER} \rfloor)$, staying $O(\text{window})$ forever in realtime mode.
+- **`VPULSE` / `IPULSE`:** Piecewise trapezoidal pulse parameterized by `(V1, V2, TD, TR, TF, PW, PER)` with local phase $t_l = (t - t_d) \bmod \text{PER}$ for $t > t_d$:
+  $$y(t) = \begin{cases} V_1, & t \le t_d \;\text{or}\; t_l \ge T_R + PW + T_F \\ V_1 + (V_2 - V_1)\frac{t_l}{T_R}, & 0 < t_l < T_R \\ V_2, & T_R \le t_l < T_R + PW \\ V_2 + (V_1 - V_2)\frac{t_l - T_R - PW}{T_F}, & T_R + PW \le t_l < T_R + PW + T_F \end{cases}$$
+  `breakpoints(el, tstop, tstart)` computes period index $k_{\text{start}} = \max(0, \lfloor (t_{\text{start}} - t_d)/\text{PER} \rfloor)$, staying $O(\text{window})$ forever in realtime mode.
 - **`VPWL` / `IPWL`:** Piecewise linear interpolation over array or string `[t, v]` pairs with breakpoints in `[tstart, tstop]`.
-- **`FGEN` (`p, n`):** Live behavioral generator supporting `sine`, `square`, `triangle`, and `saw` with `amp`, `offset`, `f`, and `duty`. Tracks accepted phase $\phi(t) = \text{frac}(\phi_{\text{acc}} + f (t - t_{\text{acc}}))$ so live `set('f', ...)` is **phase-continuous** and `breakpoints(el, tstop, tstart)` aligns edges to the active phase.
+- **`FGEN` (`p, n`):** Live behavioral generator supporting `sine`, `square`, `triangle`, and `saw` with `amp`, `offset`, `f`, and `duty` ($d \in [0.01, 0.99]$, edge $\varepsilon = 0.002$). Tracks accepted phase $\phi(t) = \text{frac}(\phi_{\text{acc}} + f (t - t_{\text{acc}}))$ so live `set('f', ...)` is **phase-continuous**:
+  $$\text{sine}: \text{offset} + \text{amp}\sin(2\pi\phi), \qquad \text{triangle}: \text{offset} + \text{amp}\begin{cases} -1 + \frac{2\phi}{d}, & \phi < d \\ 1 - \frac{2(\phi - d)}{1 - d}, & \phi \ge d \end{cases}$$
+  `square` and `saw` ramp smoothly over $\varepsilon$ at edges with `breakpoints(el, tstop, tstart)` aligned to active $(\phi_{\text{acc}}, t_{\text{acc}})$.
 - **Controlled sources:**
   - **`E` (`p, n, cp, cn`, VCVS):** $V_p - V_n = A_v (V_{cp} - V_{cn})$
   - **`G` (`p, n, cp, cn`, VCCS):** $I_{p\to n} = g_m (V_{cp} - V_{cn})$
@@ -99,7 +103,9 @@ Emits `over` (`OVER_CURRENT` if $I_a > I_{\max}$; `REVERSE_BREAKDOWN` if $V_{ak}
 ### Incandescent Lamp `LAMP` (`a, b`)
 Models tungsten filament resistance $R(T) = R_{\text{hot}} (T / T_{\text{op}})^{1.2}$ ($R_{\text{hot}} = V_r^2 / P_r$, $T_{\text{amb}} = 300\,\text{K}$, $T_{\text{op}} = 2800\,\text{K}$, $\tau_{\text{th}} = 30\,\text{ms}$) coupled to radiative ($85\%$) + conductive ($15\%$) heat loss:
 $$C_{\text{th}} \frac{dT}{dt} + P_r \left[0.85 \frac{T^4 - T_{\text{amb}}^4}{T_{\text{op}}^4 - T_{\text{amb}}^4} + 0.15 \frac{T - T_{\text{amb}}}{T_{\text{op}} - T_{\text{amb}}}\right] = \frac{v^2}{R(T)}$$
-Includes exact chain-rule Jacobian $g = \partial i / \partial v$ in Newton, complex thermal admittance $Y(j\omega)$ in `ac()`, cold start at $T_{\text{amb}}$ under `uic`, `light` output in $[0, 1]$, and `OVER_VOLTAGE` warning when $|v| > 1.5\,V_r$.
+Includes exact chain-rule Jacobian $g = \frac{1}{R(T)} - \frac{v}{R(T)^2}\frac{dR}{dT}\frac{dT}{dv}$ in Newton, frequency-dependent AC thermal admittance
+$$Y(j\omega) = \frac{1}{R(T)} - \frac{2 v^2 (dR/dT)}{R(T)^3 \left(dP_{\text{loss}}/dT + v^2 (dR/dT)/R(T)^2 + j\omega C_{\text{th}}\right)},$$
+cold start at $T_{\text{amb}}$ under `uic`, optical emission $\text{light} = \text{clamp}\!\left(\left(\frac{T - 850}{T_{\text{op}} - 850}\right)^{1.6},\; 0,\; 1\right)$ for $T > 850\,\text{K}$, and `OVER_VOLTAGE` warning when $|v| > 1.5\,V_r$.
 
 ---
 
@@ -122,7 +128,7 @@ Body-effect threshold ($v_{bs}$):
 $$V_{\text{th}} = s_p V_{TO} + \gamma \left(\sqrt{\max(2\phi - v_{bs},\, 0.05)} - \sqrt{2\phi}\right)$$
 With $\beta = K_P (W/L)$ and $v_{\text{ov}} = v_{gs} - V_{\text{th}}$:
 $$I_{ds} = \begin{cases} 0, & v_{\text{ov}} \le 0 \\ \beta \left(v_{\text{ov}} - \tfrac{1}{2}v_{ds}\right) v_{ds} (1 + \lambda v_{ds}), & 0 < v_{ds} < v_{\text{ov}} \\ \tfrac{1}{2}\beta v_{\text{ov}}^2 (1 + \lambda v_{ds}), & v_{ds} \ge v_{\text{ov}} \end{cases}$$
-Includes body-drain junction diode + depletion capacitance (`CBD`, `MJ`, `PB`) and gate overlap capacitances (`CGSO`, `CGDO`).
+Includes body-drain junction diode $I_{bd} = I_S (e^{v_{bd}/V_T} - 1) + g_{\min} v_{bd}$, depletion capacitance (`CBD`, `MJ`, `PB`), and gate overlap capacitances (`CGSO`, `CGDO`).
 
 ---
 

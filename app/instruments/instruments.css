@@ -193,12 +193,17 @@
   text-align: center;
 }
 
+.bi-probe-cursor {
+  cursor: crosshair;
+}
+
 .bi-lens-hud-top {
-  inset-block-start: 33px;
+  inset-block-start: 35px;
 }
 
 .bi-lens-hud-bot {
-  inset-block-end: 32px;
+  inset-block-end: 38px;
+  max-inline-size: 112px;
   color: var(--ink-2, #A9A69C);
   gap: 1px;
 }
@@ -370,6 +375,14 @@
   padding-block: 2px;
 }
 
+.bi-crescent-val.is-ol,
+.bi-dmm-digits.is-ol {
+  font-family: var(--font-sans, sans-serif);
+  font-size: 14px;
+  letter-spacing: 0;
+  direction: inherit;
+}
+
 /* ── 450 ms Spring Flight Ghost ────────────────────────────────────────── */
 
 .bi-fly-ghost {
@@ -400,13 +413,20 @@
 }
 
 .bi-deck.is-empty:not(.is-collapsed) {
-  block-size: min(148px, 28vh);
+  block-size: min(124px, 24vh);
 }
 
 .bi-deck.is-collapsed {
-  block-size: 36px;
-  min-block-size: 36px;
-  max-block-size: 36px;
+  block-size: 38px;
+  min-block-size: 38px;
+  max-block-size: 38px;
+}
+
+:lang(ar) .bi-deck,
+[dir="rtl"] .bi-deck,
+:lang(ar) .bi-lens-anchor,
+[dir="rtl"] .bi-lens-anchor {
+  letter-spacing: 0;
 }
 
 @media (max-width: 719px) {
@@ -886,6 +906,12 @@
   flex-shrink: 0;
 }
 
+:lang(ar) .bi-section-hdr,
+[dir="rtl"] .bi-section-hdr {
+  letter-spacing: 0;
+  text-transform: none;
+}
+
 .bi-trig-box {
   border-top: 1px solid var(--line, rgba(233, 228, 216, 0.1));
   padding-top: 4px;
@@ -944,7 +970,6 @@
   font-size: 24px;
   font-weight: 600;
   color: var(--ch-1, #2FD3C6);
-  letter-spacing: -0.02em;
 }
 
 .bi-dmm-bargraph {
@@ -1105,7 +1130,7 @@
 .bi-bode-panel,
 .bi-curve-panel {
   display: grid;
-  grid-template-columns: 248px 1fr;
+  grid-template-columns: 264px 1fr;
   gap: 10px;
   padding: 6px 10px;
   inline-size: 100%;
@@ -1126,7 +1151,7 @@
 .bi-curve-metrics {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
   font-size: 11px;
   padding: 5px 8px;
   border-radius: 6px;
@@ -1134,14 +1159,22 @@
   border: 1px solid var(--line, rgba(233, 228, 216, 0.12));
   color: var(--ink-2, #A9A69C);
 }
+.bi-bode-metrics > div,
+.bi-curve-metrics > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
 .bi-metrics-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 3px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
 }
 .bi-bode-metrics b,
 .bi-curve-metrics b {
   color: var(--ch-1, #2FD3C6);
+  white-space: nowrap;
 }
 
 .bi-bode-plot-col {

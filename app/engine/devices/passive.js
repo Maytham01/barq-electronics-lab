@@ -10,6 +10,15 @@ const SW_GON = 100;       // Ron = 0.01 Ω
 const SW_GOFF = 1e-9;     // Roff = 1 GΩ
 const SW_TAU = 5e-6;      // Smooth transition window (s)
 
+function parseBool(val) {
+  if (typeof val === 'boolean') return val;
+  if (typeof val === 'string') {
+    const t = val.trim().toLowerCase();
+    return t !== 'false' && t !== '0' && t !== '';
+  }
+  return Boolean(val);
+}
+
 function clampR(val, fallback = 1000) {
   if (val === Infinity) return Infinity;
   const r = num(val, fallback);
@@ -509,14 +518,14 @@ function makeSwitch(type) {
       el.n = el.nodes.map(c.node);
     },
     load(el, s) {
-      const closed = Boolean(el.params?.closed);
+      const closed = parseBool(el.params?.closed);
       const g = switchConductance(el, s, closed);
       el._g = g;
       stampConductance(s, el.n[0], el.n[1], g);
     },
     ac(el, s) {
       const { gOn, gOff } = switchBounds(el);
-      const g = el.params?.closed ? gOn : gOff;
+      const g = parseBool(el.params?.closed) ? gOn : gOff;
       stampConductanceAC(s, el.n[0], el.n[1], g, 0);
     },
     accept(el, s) {
@@ -524,20 +533,20 @@ function makeSwitch(type) {
       el._tAccepted = s.t ?? 0;
     },
     breakpoints(el, tstop, tstart = 0) {
-      return switchBreakpoints(el, Boolean(el.params?.closed), tstop, tstart);
+      return switchBreakpoints(el, parseBool(el.params?.closed), tstop, tstart);
     },
     probe(el, s) {
       const [a, b] = el.n;
       const v = s.x(a) - s.x(b);
       const { gOn, gOff } = switchBounds(el);
-      const g = el._g ?? (el.params?.closed ? gOn : gOff);
+      const g = el._g ?? (parseBool(el.params?.closed) ? gOn : gOff);
       const i = v * g;
       return { i: [i, -i], p: v * i };
     },
     set(el, key, value) {
       el.params = el.params || {};
       if (key === 'closed' || key === 'press') {
-        el.params.closed = Boolean(value);
+        el.params.closed = parseBool(value);
       } else if (key === 'Ron' || key === 'Roff') {
         el.params[key] = num(value, el.params[key]);
       }
@@ -591,7 +600,7 @@ export const SPDT = {
     const posA = String(el.params?.pos ?? 'a').toLowerCase() !== 'b';
     const aPts = el._swA ? switchBreakpoints(el._swA, posA, tstop, tstart) : [];
     const bPts = el._swB ? switchBreakpoints(el._swB, !posA, tstop, tstart) : [];
-    return aPts.length >= bPts.length ? aPts : bPts;
+    return aPts.length === 0 ? bPts : bPts.length === 0 ? aPts : [...aPts, ...bPts];
   },
   probe(el, s) {
     const [nc, na, nb] = el.n;

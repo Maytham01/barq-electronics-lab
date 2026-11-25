@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 
 import { createBus } from '../../core/bus.js';
 import { createStore } from '../../core/store.js';
@@ -10,7 +11,7 @@ import { catalog } from '../../catalog/catalog.js';
 import { createSession } from '../../runtime/session.js';
 import { toVCD } from '../../engine/digital/index.js';
 import { createSynthSession, buildSynthDoc } from '../synth.js';
-import { measureResistanceOnCopy, buildCurveCopyDoc } from '../probes.js';
+import { measureResistanceOnCopy, buildCurveCopyDoc, inferCircuitSignalNets } from '../probes.js';
 import { analyzeBode, decodeUART, generateVCD } from '../dsp.js';
 import { mount } from '../index.js';
 
@@ -237,6 +238,41 @@ test('Real A12/A02/A03/A04 integration: DMM resistance on rotated parts, Bode AC
   }, { timescale: '1ns' });
   assert.match(vcdOut, /\$enddefinitions/);
   assert.match(vcdOut, /\$var wire 1 ! CLK \$end/);
+
+  // Real diode forward drop via DMM test-current OP copy (~0.6-0.75 V for 1N4148 at 1 mA)
+  const diodeTestDoc = {
+    format: 'barq',
+    version: 1,
+    meta: { title: { ar: 'ثنائي', en: 'Diode' }, created: '2026-11-25T00:00:00Z', modified: '2026-11-25T00:00:00Z' },
+    parts: [
+      { id: 'GND1', type: 'GND', x: 8, y: 4, rot: 0, params: {} },
+      { id: 'D1', type: 'D', x: 4, y: 0, rot: 0, params: { model: '1N4148' } },
+      { id: 'G0', type: 'GND', x: 8, y: 0, rot: 0, params: {} },
+      { id: 'L_A', type: 'LABEL', x: 2, y: 0, rot: 0, params: { name: 'VA' } },
+    ],
+    wires: [{ id: 'w1', points: [[6, 0], [8, 0]] }],
+    probes: [],
+    sim: { mode: 'op' },
+  };
+  await session.load(diodeTestDoc);
+  history.reset(diodeTestDoc);
+  const diodeDrop = await measureResistanceOnCopy(realApp, { part: 'D1' });
+  assert.equal(diodeDrop.ok, true);
+  assert.ok(diodeDrop.vDrop > 0.5 && diodeDrop.vDrop < 0.85, `Expected 1N4148 Vf ~0.65V, got ${diodeDrop.vDrop}`);
+
+  // Real rc-lowpass.barq Bode & signal net inference (lowercase vin/vout)
+  const rcPath = new URL('../../examples/rc-lowpass.barq', import.meta.url);
+  const rcDoc = JSON.parse(fs.readFileSync(rcPath, 'utf8'));
+  await session.load(rcDoc);
+  history.reset(rcDoc);
+  const rcConn = connectivity(rcDoc);
+  const inferred = inferCircuitSignalNets(realApp, rcConn.nets.map((n) => n.id));
+  assert.equal(inferred.inNet, 'vin');
+  assert.equal(inferred.outNet, 'vout');
+  const acRc = await session.analyze('ac', { fstart: 10, fstop: 1e6, points: 30, sweep: 'dec' });
+  const bodeRc = analyzeBode(acRc, inferred.outNet, inferred.inNet);
+  approx(bodeRc.f3db, 1591.55, 20, 'real rc-lowpass -3dB');
+  approx(bodeRc.phaseAt3db, -45.0, 1.0, 'real rc-lowpass phase at -3dB');
 
   session.destroy();
 });

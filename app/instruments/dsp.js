@@ -703,12 +703,14 @@ export function analyzeBode(acResult, netOut, netRef = null) {
 
   // Find -3 dB crossing using log-frequency interpolation
   let f3db = NaN;
+  let phaseAt3db = NaN;
   for (let i = 0; i < n - 1; i++) {
     const d0 = magDb[i] - target3db;
     const d1 = magDb[i + 1] - target3db;
     if ((d0 >= 0 && d1 <= 0) || (d0 <= 0 && d1 >= 0)) {
       const frac = Math.abs(d1 - d0) > 1e-12 ? Math.abs(d0) / Math.abs(d1 - d0) : 0.5;
       f3db = f[i] * Math.pow(f[i + 1] / f[i], frac);
+      phaseAt3db = phaseDeg[i] + frac * (phaseDeg[i + 1] - phaseDeg[i]);
       break;
     }
   }
@@ -739,7 +741,7 @@ export function analyzeBode(acResult, netOut, netRef = null) {
     }
   }
 
-  return { ok: true, f, magDb, phaseDeg, gainPassbandDb: passbandDb, f3db, ugfHz, phaseMarginDeg, gainMarginDb };
+  return { ok: true, f, magDb, phaseDeg, gainPassbandDb: passbandDb, f3db, phaseAt3db, ugfHz, phaseMarginDeg, gainMarginDb };
 }
 
 /**

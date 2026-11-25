@@ -48,7 +48,7 @@ const STRINGS = {
     s1Title: '1. البداية السريعة',
     s1Intro: 'افتح المرصد مباشرة في متصفّحك — بلا حسابات، بلا تثبيت، ومع دعم كامل للعمل دون إنترنت.',
     step1H: 'ضع العناصر من القائمة',
-    step1B: 'اسحب أي عنصر إلى سماء المخطّط، أو انقر على البطاقة ثم انقر على اللوحة، أو استخدم الاختصارات السريعة <span dir="ltr" style="unicode-bidi:isolate">(R, C, L, D, V, G)</span>.',
+    step1B: 'اسحب أي عنصر إلى سماء المخطّط، أو انقر على البطاقة ثم انقر على اللوحة، أو استخدم الاختصارات السريعة <span dir="ltr" style="unicode-bidi:isolate; white-space:nowrap;">(R, C, L, D, V, G)</span> لإدراجها فوراً.',
     step2H: 'وصّل الأسلاك والأرضي',
     step2B: 'اضغط W (أو انقر على طرف عنصر) لرسم أسلاك متعامدة. تحتاج كل دارة تناظرية إلى عقدة أرضي (GND) واحدة على الأقل.',
     step3H: 'اضغط تشغيل للمراقبة',
@@ -110,9 +110,19 @@ function getInitialLang() {
   return 'en';
 }
 
+function getInitialTheme() {
+  const q = new URLSearchParams(window.location.search).get('theme');
+  if (q === 'day' || q === 'night') return q;
+  try {
+    const s = localStorage.getItem('barq.theme');
+    if (s === 'day' || s === 'night') return s;
+  } catch {}
+  return getTheme();
+}
+
 const state = {
   lang: getInitialLang(),
-  theme: getTheme(),
+  theme: getInitialTheme(),
 };
 
 function buildWordmarkSvg(lang) {
@@ -195,7 +205,7 @@ function applyLanguage(lang, { pushUrl = false } = {}) {
     fl.innerHTML = FAQS.map((f) => `
       <article class="docs-faq-item">
         <strong>${f.q[state.lang]}</strong>
-        <p class="bq-muted" style="font-size:var(--text-sm); line-height:1.6;">${f.a[state.lang]}</p>
+        <p class="bq-muted" style="font-size:var(--text-sm); line-height:var(--leading);">${f.a[state.lang]}</p>
       </article>
     `).join('');
   }
@@ -212,5 +222,6 @@ document.getElementById('btn-lang')?.addEventListener('click', () => {
 document.getElementById('btn-theme')?.addEventListener('click', () => {
   state.theme = getTheme() === 'day' ? 'night' : 'day';
   setTheme(state.theme, { animate: true });
+  try { localStorage.setItem('barq.theme', state.theme); } catch {}
   updateThemeButton();
 });

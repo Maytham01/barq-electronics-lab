@@ -482,6 +482,8 @@ export function mount(el, app = {}) {
 
     // Empty / idle hint when no history recorded yet
     if (samples.length === 0) {
+      hoveredMarker = null;
+      if (!tip.hidden) tip.hidden = true;
       ctx.fillStyle = isDay ? 'rgba(91,87,77,0.75)' : 'rgba(169,166,156,0.72)';
       ctx.font = '11px "IBM Plex Sans Arabic", system-ui, sans-serif';
       ctx.textAlign = 'center';
@@ -489,6 +491,10 @@ export function mount(el, app = {}) {
       ctx.fillText(getText(app, 'river.empty', 'Run the simulation to watch the Time River'), cssW * 0.5, cy);
       ctx.restore();
       return;
+    }
+
+    if (hoveredX !== null && !tip.hidden) {
+      refreshHoverTip(hoveredX, summary, samples, plotW, padX);
     }
 
     // Single stepped frame: render crisp node capsule at cursor before stream grows
@@ -707,6 +713,34 @@ export function mount(el, app = {}) {
     scrubToTime(tTarget);
   };
 
+  function refreshHoverTip(localX, summary, samples, plotW, padX) {
+    const ratio = Math.max(0, Math.min(1, (localX - padX) / plotW));
+    const tHover = ratioToTime(ratio, summary.tMin, summary.tMax);
+
+    let nearM = null;
+    let bestPx = 9;
+    for (const m of summary.markers || []) {
+      const mx = padX + timeToRatio(m.t, summary.tMin, summary.tMax) * plotW;
+      const dist = Math.abs(mx - localX);
+      if (dist <= bestPx) {
+        bestPx = dist;
+        nearM = m;
+      }
+    }
+    hoveredMarker = nearM;
+
+    const sampleIdx = samples.length > 0
+      ? Math.max(0, Math.min(samples.length - 1, Math.round(ratio * (samples.length - 1))))
+      : -1;
+    const smp = sampleIdx >= 0 ? samples[sampleIdx] : null;
+    const lang = getLang();
+    const markerText = nearM
+      ? ` · ${nearM.label?.[lang] || nearM.label?.en || getText(app, `river.markerKind.${nearM.kind}`, nearM.kind)}`
+      : '';
+
+    tip.textContent = `${fmtEng(tHover, 's')} · ${fmtEng(smp?.power ?? 0, 'W')} · ${fmtEng(smp?.voltage ?? 0, 'V')}${markerText}`;
+  }
+
   const updateHoverTip = (clientX) => {
     const hist = getHistory();
     if (!hist || hist.length === 0 || !latestSummary) {
@@ -720,32 +754,8 @@ export function mount(el, app = {}) {
     const plotW = Math.max(20, rect.width - padX * 2);
     const localX = clientX - rect.left;
     hoveredX = localX;
-    const ratio = Math.max(0, Math.min(1, (localX - padX) / plotW));
-    const tHover = ratioToTime(ratio, latestSummary.tMin, latestSummary.tMax);
+    refreshHoverTip(localX, latestSummary, latestSamples, plotW, padX);
 
-    // Check nearby marker within 9 px
-    let nearM = null;
-    let bestPx = 9;
-    for (const m of latestSummary.markers || []) {
-      const mx = padX + timeToRatio(m.t, latestSummary.tMin, latestSummary.tMax) * plotW;
-      const dist = Math.abs(mx - localX);
-      if (dist <= bestPx) {
-        bestPx = dist;
-        nearM = m;
-      }
-    }
-    hoveredMarker = nearM;
-
-    const sampleIdx = latestSamples.length > 0
-      ? Math.max(0, Math.min(latestSamples.length - 1, Math.round(ratio * (latestSamples.length - 1))))
-      : -1;
-    const smp = sampleIdx >= 0 ? latestSamples[sampleIdx] : null;
-    const lang = getLang();
-    const markerText = nearM
-      ? ` · ${nearM.label?.[lang] || nearM.label?.en || getText(app, `river.markerKind.${nearM.kind}`, nearM.kind)}`
-      : '';
-
-    tip.textContent = `${fmtEng(tHover, 's')} · ${fmtEng(smp?.power ?? 0, 'W')} · ${fmtEng(smp?.voltage ?? 0, 'V')}${markerText}`;
     const maxClientX = typeof window !== 'undefined' ? window.innerWidth - 70 : 1200;
     tip.style.left = `${Math.max(70, Math.min(maxClientX, clientX))}px`;
     tip.style.top = `${Math.max(36, rect.top - 6)}px`;

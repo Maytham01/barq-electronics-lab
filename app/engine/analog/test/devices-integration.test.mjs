@@ -315,4 +315,60 @@ describe('Analog Engine + A03 Production Devices Integration', () => {
       assert.ok(Math.abs(dc.pinI.R1[0][4] - 2e-3) < 1e-9);
     }
   });
+
+  it('handles K mutual coupling, downward/single-point DC sweep, and live POT/FGEN setParam', () => {
+    const kCkt = createCircuit({
+      nodes: ['0', 'in', 'n1', 'sec'],
+      elements: [
+        { id: 'V1', type: 'VSIN', nodes: ['in', '0'], params: { VO: 0, VA: 10, f: 1000, acmag: 1 } },
+        { id: 'R1', type: 'R', nodes: ['in', 'n1'], params: { R: 1 } },
+        { id: 'L1', type: 'L', nodes: ['n1', '0'], params: { L: 10e-3, Rs: 0.01 } },
+        { id: 'L2', type: 'L', nodes: ['sec', '0'], params: { L: 40e-3, Rs: 0.01 } },
+        { id: 'K1', type: 'K', nodes: [], params: { L1: 'L1', L2: 'L2', k: 0.9999 } },
+        { id: 'Rload', type: 'R', nodes: ['sec', '0'], params: { R: 1000 } }
+      ]
+    }, { devices });
+    const acK = kCkt.ac({ fstart: 1000, fstop: 1000, points: 1, sweep: 'lin' });
+    assert.equal(acK.ok, true);
+    const gainK = Math.hypot(acK.v.sec.re[0], acK.v.sec.im[0]);
+    assert.ok(gainK > 1.85 && gainK < 2.05, `K transformer 1:2 gain=${gainK}`);
+
+    // Downward & single-point DC sweep on diode
+    const dCkt = createCircuit({
+      nodes: ['0', 'in', 'vd'],
+      elements: [
+        { id: 'V1', type: 'VDC', nodes: ['in', '0'], params: { V: 5 } },
+        { id: 'R1', type: 'R', nodes: ['in', 'vd'], params: { R: 1000 } },
+        { id: 'D1', type: 'D', nodes: ['vd', '0'], params: { model: '1N4148' } }
+      ],
+      models
+    }, { devices });
+    const dcDown = dCkt.dc({ source: 'V1', start: 5, stop: 0, step: 1 });
+    assert.equal(dcDown.ok, true);
+    assert.deepEqual(Array.from(dcDown.x), [5, 4, 3, 2, 1, 0]);
+    assert.ok(dcDown.v.vd[0] > dcDown.v.vd[5]);
+    const dcOne = dCkt.dc({ source: 'V1', start: 2, stop: 2, step: 1 });
+    assert.equal(dcOne.ok, true);
+    assert.equal(dcOne.x.length, 1);
+
+    // Realtime FGEN wave & POT wiper setParam
+    const fgCkt = createCircuit({
+      nodes: ['0', 'in', 'w'],
+      elements: [
+        { id: 'FG1', type: 'FGEN', nodes: ['in', '0'], params: { wave: 'sine', amp: 5, offset: 0, f: 1000 } },
+        { id: 'POT1', type: 'POT', nodes: ['in', 'w', '0'], params: { R: 10000, pos: 0.25 } }
+      ]
+    }, { devices });
+    const rt = fgCkt.realtime({ tmax: 1e-5 });
+    rt.advance(2.5e-4);
+    const wIdx = rt.nodeOrder.indexOf('w');
+    const inIdx = rt.nodeOrder.indexOf('in');
+    const st1 = rt.state();
+    assert.ok(Math.abs(st1.v[wIdx] / st1.v[inIdx] - 0.75) < 1e-4);
+    rt.setParam('POT1', 'pos', 0.8);
+    rt.setParam('FG1', 'wave', 'triangle');
+    rt.advance(1e-4);
+    const st2 = rt.state();
+    assert.ok(Math.abs(st2.v[wIdx] / st2.v[inIdx] - 0.2) < 1e-4);
+  });
 });

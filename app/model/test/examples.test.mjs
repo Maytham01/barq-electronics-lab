@@ -171,5 +171,73 @@ describe('app/examples/ — curated bilingual circuit gallery', () => {
       }
       assert.ok(hi - lo >= minSpan, `${slug}.${net} span ${hi - lo} < ${minSpan}`);
     }
+
+    // Spot-check all 6 digital examples functionally on compiled netlists
+    const loadDigital = (slug) => {
+      const doc = JSON.parse(fs.readFileSync(path.join(EXAMPLES_DIR, `${slug}.barq`), 'utf8'));
+      const comp = compile(doc);
+      return createDigital(comp.digital);
+    };
+
+    {
+      const d = loadDigital('half-adder');
+      d.advanceTo(1e-6);
+      assert.equal(d.display('OUT_S').value, 0);
+      assert.equal(d.display('OUT_C').value, 1);
+      d.setParam('IN_B', 'value', 0);
+      d.advanceTo(2e-6);
+      assert.equal(d.display('OUT_S').value, 1);
+      assert.equal(d.display('OUT_C').value, 0);
+    }
+
+    {
+      const d = loadDigital('sr-latch');
+      d.advanceTo(1e-6);
+      assert.equal(d.display('OUT_Q').value, 1);
+      assert.equal(d.display('OUT_QN').value, 0);
+      d.setParam('IN_S', 'value', 0);
+      d.setParam('IN_R', 'value', 1);
+      d.advanceTo(2e-6);
+      assert.equal(d.display('OUT_Q').value, 0);
+      assert.equal(d.display('OUT_QN').value, 1);
+    }
+
+    {
+      const d = loadDigital('decoder-2to4');
+      d.advanceTo(1e-6);
+      assert.deepEqual(
+        [0, 1, 2, 3].map((i) => d.display(`OUT_${i}`).value),
+        [0, 1, 0, 0],
+      );
+    }
+
+    {
+      const d = loadDigital('clock-divider');
+      // CLK1 = 8 Hz (rising edges at 62.5ms + k*125ms) -> after 5 rising edges (~0.6s), binary count = 5 (101)
+      d.advanceTo(0.6);
+      assert.deepEqual(
+        [d.display('OUT_DIV2').value, d.display('OUT_DIV4').value, d.display('OUT_DIV8').value],
+        [1, 0, 1],
+      );
+    }
+
+    {
+      const d = loadDigital('counter-7seg');
+      // CLK1 = 2 Hz (rising edges at 0.25s, 0.75s, 1.25s, 1.75s, 2.25s -> count = 5)
+      d.advanceTo(2.3);
+      assert.equal(d.display('DISP1').hex, '5');
+    }
+
+    {
+      const d = loadDigital('traffic-lights');
+      d.advanceTo(0.1);
+      assert.equal(d.display('OUT_G').value, 1);
+      d.advanceTo(0.6);
+      assert.equal(d.display('OUT_Y').value, 1);
+      d.advanceTo(1.6);
+      assert.equal(d.display('OUT_R').value, 1);
+      d.advanceTo(2.6);
+      assert.equal(d.display('OUT_G').value, 1);
+    }
   });
 });

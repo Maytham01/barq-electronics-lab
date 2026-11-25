@@ -52,6 +52,17 @@ Run unit tests (Node 22):
 
 ```bash
 node --test 'app/flow/test/**/*.test.mjs'
+node --test 'app/runtime/test/**/*.test.mjs'
 ```
 
 Interactive harness: open `/app/dev/flow.html` (`?mode=demo|stress|real`, `?theme=night|day`, `?lang=en|ar`, `?faults=1`, `?canvas2d=1`, `?reduced=1`).
+
+## Time River (`app/runtime/river.js`)
+
+Per Addendum A4 (`CONTRACT.md §99`), A07 also owns the **Time River** timeline scrubber mounted inside `#barq-river`:
+
+- **Module**: [river.js](file:///mnt/c/Maytham/20-projects/28-misc/barq/app/runtime/river.js) exports `mount(el, app)` plus pure layout/formatting helpers (`timeToRatio`, `ratioToTime`, `buildRibbonSamples`, `markerColor`).
+- **Visual Encoding**: HiDPI Canvas2D symmetric ribbon whose half-height encodes total circuit power (`power / maxPower`, gentle sqrt curve) and whose horizontal multi-stop gradient encodes dominant node voltage through `app/flow/palette.js` (`sampleVoltageSrgb`). Displays a brass cursor needle, dimmed future tail when scrubbing in replay, and event diamonds (`switch`, `param`, `compile`, `lab`, `error`).
+- **Replay & Integration**:
+  - Scrubs via `app.session.scrubToTime(t)` when the full runtime session is active, or falls back to a local `HistoryStore` emitting `sim:status` (`'replay'`) and `sim:frame` on `app.bus` so `app/flow` and instruments rewind cleanly.
+  - Exposes accessible `role="slider"` semantics with `ArrowLeft` / `ArrowRight` (`Shift` for 10% jumps), `Home`, `End`, and `Escape` (`returnToLive`), plus bilingual EN/AR status and units (`app/model/units.js`, `app/runtime/strings.js`).

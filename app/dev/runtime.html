@@ -475,6 +475,7 @@
         input.type = 'range';
         input.min = '0'; input.max = '12'; input.step = '0.5';
         input.value = String(livePart.params?.V ?? 5);
+        input.setAttribute('aria-label', `${livePart.id} V`);
         const valSpan = document.createElement('span');
         valSpan.className = 'bq-mono rt-ltr';
         valSpan.textContent = `${input.value} V`;
@@ -488,6 +489,7 @@
         input.type = 'range';
         input.min = '1'; input.max = '10'; input.step = '0.5';
         input.value = String(livePart.params?.VA ?? 5);
+        input.setAttribute('aria-label', `${livePart.id} VA`);
         const valSpan = document.createElement('span');
         valSpan.className = 'bq-mono rt-ltr';
         valSpan.textContent = `VA=${input.value} V`;

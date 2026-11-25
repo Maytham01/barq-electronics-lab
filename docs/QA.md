@@ -4,62 +4,64 @@
 
 ---
 
-## 1. Full Test Sweep (2026-11-25T04:35+03:00)
+## 1. Final Stabilisation Test Sweep (2026-11-25T06:27+03:00)
 
 Command: `node --test "app/<module>/test/**/*.test.mjs"` (Node `v22.20.0`)
 
 | Module | Passed | Failed | Skipped | Status |
 |---|---:|---:|---:|---|
-| `core` | 23 | 0 | 0 | PASS |
-| `engine/analog` | 37 | 0 | 0 | PASS |
-| `engine/devices` | 45 | 0 | 0 | PASS |
-| `engine/digital` | 26 | 0 | 0 | PASS |
-| `model` | 50 | 0 | 0 | PASS |
-| `editor` | 27 | 0 | 0 | PASS |
-| `flow` | 25 | 0 | 0 | PASS |
-| `instruments` | 20 | 0 | 0 | PASS |
+| `core` | 24 | 0 | 0 | PASS |
+| `engine/analog` | 41 | 0 | 0 | PASS |
+| `engine/devices` | 54 | 0 | 0 | PASS |
+| `engine/digital` | 27 | 0 | 0 | PASS |
+| `model` | 51 | 0 | 0 | PASS |
+| `editor` | 31 | 0 | 0 | PASS |
+| `flow` | 26 | 0 | 0 | PASS |
+| `instruments` | 20 | 1 | 0 | FAIL (`QA-010`) |
 | `labs` | 11 | 0 | 0 | PASS |
-| `runtime` | 18 | 0 | 0 | PASS |
-| `ui` | 5 | 0 | 0 | PASS |
+| `runtime` | 19 | 0 | 0 | PASS |
+| `ui` | 8 | 0 | 0 | PASS |
 | `verify` | 15 | 0 | 0 | PASS |
-| **Total** | **302** | **0** | **0** | **PASS** |
+| **Total** | **327** | **1** | **0** | **327/328** |
 
 Additional verification runs:
-- `node app/verify/run.mjs`: **24/24** analytic validation cases passed (22 exact closed-form cases, worst rel. error `1.1647%`, median `0.0001%`; 2 engineering approximation cases separated and clearly labeled).
+- `node app/verify/run.mjs`: **24/24** analytic validation cases passed (`511.16 ms`, 22 exact closed-form cases, worst rel. error `1.1717%`, median `0.0001%`; 2 engineering approximation cases separated and clearly labeled).
 - All **38/38** example circuits in `app/examples/` validated (`validateDoc`), compiled with 0 warnings, and simulated cleanly (`ckt.op()` / `digital.advanceTo()`).
 - All **25/25** university labs in `app/labs/catalog/` compiled with 0 warnings and passed headless grading against the real A02/A03/A04/A05 engines (`app/labs/test/labs.test.mjs`).
+- Live headless Edge E2E verification in `/app/` (`.orchestra/shots/out/A10-app-labs-e2e.json`): tested `openLab`, canvas load, `Highlight on Canvas`, `Open Instrument`, and `Read from Simulator` across 5 labs spanning all 5 courses (`ohms-law-series-parallel`, `rc-filters-bode`, `zener-regulator`, `opamp-inverting-noninverting`, `logic-gates-truth-tables`) — all passed with **0 console errors/warnings**.
+- Visual Arabic/English + Night/Day verification in headless Edge:
+  - `/app/verify/accuracy.html?lang=ar&theme=day` (`A10-accuracy-day-ar-v3.png`), `/app/dev/labs.html?lang=ar&theme=day` (`A10-labs-day-ar-v3.png`), and `/site/?lang=ar` (`A10-qa-site-ar.png`) all passed with **0 console errors/warnings**.
+  - All 12 orchestrator review pages (`ORCH-r0530-*.json`) passed with **0 console errors**.
 
 ---
 
 ## 2. Open QA Issues (Active)
 
-### [QA-004] A02 — `tran()` LTE blowup & silent 5M-step truncation (`bjt-ce-amplifier` at `tstep=5e-6`)
-- **Severity:** High
-- **Location:** `app/engine/analog/context.js:471-528` (`estimateLTERatio`) and `app/engine/analog/solve.js:998-1000`, `1071-1081` (`TransientStepper.advanceTo`)
-- **Logged to:** `.orchestra/requests/A02.md` (03:55)
-- **Repro:** Compile `app/labs/catalog/bjt-ce-amplifier.js` and run `ckt.tran({ tstop: 0.005, tstep: 5e-6 })` (also reproduces with `method: 'be'` and `method: 'bdf2'`).
-- **Expected:** Either completes `tstop = 0.005 s` cleanly (note `tstep: 1e-6, tmax: 2e-6` finishes in ~53 ms / 2503 steps), or returns `{ ok: false, code: 'E_TIMESTEP' }`.
-- **Actual:** At step 2 (`t = 15 µs`), `estimateLTERatio` triggers `errI / iTol ≈ 6.94` across the BE (`order=1`) → Trap (`order=2`) transition. Repeated rejections shrink `dt` to `2 * dtMin`; `solve.js:1072` then skips rejection and executes all `5,000,000` steps (~23 s) stopping at `t = 10.78 µs` while returning `{ ok: true }` with truncated results.
-- **Workaround in `app/labs/catalog/bjt-ce-amplifier.js`:** Configured `tstep: 1e-6, tmax: 2e-6`.
-
-### [QA-005] A07 — WebGL2 shader compile failure (`u_themeMix` undeclared)
-- **Severity:** High (visual / performance)
-- **Location:** `app/flow/webgl2.js:41` (`compileShader`), triggered from `app/flow/shaders.js`
-- **Logged to:** `.orchestra/requests/A07.md` (also reported by A01 at 04:32)
-- **Repro:** Open `http://localhost:8990/app/index.html?example=ce-amplifier` or `http://localhost:8990/site/?lang=ar` in headless Edge.
-- **Expected:** WebGL2 HDR bloom pipeline compiles cleanly with zero console warnings.
-- **Actual:** Console prints `[warning] [barq/flow] WebGL2 init failed, falling back to Canvas2D: Error: ERROR: 0:40: 'u_themeMix' : undeclared identifier`.
-
-### [QA-006] A01 — `app/index.html` omits `<script src="./vendor/katex/katex.min.js" defer>`
-- **Severity:** Low (mitigated in `app/labs/katex.js`)
-- **Location:** `app/index.html:13`
-- **Logged to:** `.orchestra/requests/A01.md` (04:45)
-- **Expected:** `katex.min.js` included alongside `katex.min.css` so KaTeX is immediately available to all modules.
-- **Actual:** Only `katex.min.css` was linked. (`app/labs/katex.js` now dynamically loads `../vendor/katex/katex.min.js` if missing.)
+### [QA-010] A08 — `app/instruments/test/api.test.mjs:261` fails (`Expected 1N4148 Vf ~0.65V, got 100.10494483373458`) (06:25) → OPEN (reported to `.orchestra/requests/A08.md`)
+- **Location:** `app/instruments/probes.js:159-161` (`resolvePartPinNets`), `app/instruments/probes.js:260-262` (`findNetPoint`), and `app/instruments/test/api.test.mjs:217,259-261`.
+- **Repro:** `node --test 'app/instruments/test/**/*.test.mjs'`
+- **Expected vs Actual:** Expected `measureResistanceOnCopy(realApp, { part: 'D1' })` to inject `+1 mA` into anode `D1.a` and measure forward drop `~0.585 V`; actual `vDrop = 100.10494483373458` V (`100 V` reverse breakdown).
+- **Root Cause:** `api.test.mjs:217` passes `catalog` (the dictionary `{ R, D, ... }`, not the module namespace) and `model: { connectivity, pinWorld, transformPoint }` (without `model.catalog`). `resolvePartPinNets` (`probes.js:159-161`) checks `app?.catalog?.part?.(...) || app?.catalog?.catalog?.[...] || app?.model?.catalog?.[...]`, missing `app?.catalog?.[partObj?.type]`. Falling back to `Object.keys(conn.pinNet)` iterates net `'0'` (`D1.k`) before `'VA'` (`D1.a`), reversing the diode polarity.
 
 ---
 
 ## 3. Resolved Issues Log
+
+### [QA-009] A08 — `.bi-section-hdr` applies `letter-spacing: 0.06em` to Arabic text (05:35) → RESOLVED
+- **Location:** `app/instruments/instruments.css:901-913` (`.bi-section-hdr`)
+- **Detail:** Fixed by A08 with `:lang(ar) .bi-section-hdr, [dir="rtl"] .bi-section-hdr { letter-spacing: 0; text-transform: none; }`.
+
+### [QA-004] A02/A03 — `tran()` LTE blowup & silent 5M-step truncation (`bjt-ce-amplifier` at `tstep=5e-6`) (03:55) → RESOLVED
+- **Location:** `app/engine/devices/` (`dcop` `s.integrate()` initialization) and `app/engine/analog/`
+- **Detail:** Verified on 05:43 across `trap` (`45.3 ms`, `1002` pts, `tLast=0.005`), `bdf2` (`25.4 ms`, `1002` pts, `tLast=0.005`), and `be` (`15.8 ms`, `1002` pts, `tLast=0.005`).
+
+### [QA-005] A07 — WebGL2 shader compile failure (`u_themeMix` undeclared) (04:32) → RESOLVED
+- **Location:** `app/flow/shaders.js`
+- **Detail:** Fixed by A07; verified in live Edge screenshots `A10-app-labs-e2e.json` and `A10-qa-site-ar.json` with 0 console warnings/errors.
+
+### [QA-006] A01 — `app/index.html` omits `<script src="./vendor/katex/katex.min.js" defer>` (04:45) → RESOLVED
+- **Location:** `app/index.html:15`
+- **Detail:** Added by A01 (`<script src="./vendor/katex/katex.min.js" defer></script>`).
 
 ### [QA-001] A02 — Linear transient fast-path stale `state0`/`ccap0` (02:10) → RESOLVED
 - **Location:** `app/engine/analog/solve.js:204-213`

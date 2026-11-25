@@ -224,12 +224,14 @@ export function renderSkyScene(ctx, state) {
       if (nid) netDigitalVal = netDig.get(nid);
     }
 
-    // Determine if a LABEL's flag direction collides with an attached wire stub -> lift cleanly above wire
+    // Determine if a LABEL's flag direction collides with a wire stub or another part's body -> lift cleanly
     let labelLift = false;
     if (part.type === 'LABEL') {
       const [dx, dy] = transformLocalDir(1, 0, part);
       const probeX = part.x + dx * 0.5;
       const probeY = part.y + dy * 0.5;
+      const bodyProbeX = part.x + dx * 1.1;
+      const bodyProbeY = part.y + dy * 1.1;
       labelLift = effectiveWires.some(({ pts }) => {
         for (let i = 0; i < (pts?.length ?? 0) - 1; i++) {
           const [ax, ay] = pts[i];
@@ -241,6 +243,12 @@ export function renderSkyScene(ctx, state) {
           }
         }
         return false;
+      }) || effectiveParts.some((other) => {
+        if (other.id === part.id || other.type === 'LABEL') return false;
+        const oDef = catalog?.part?.(other.type);
+        const oBox = partWorldBBox(other, oDef);
+        return bodyProbeX > oBox.x + 0.15 && bodyProbeX < oBox.x + oBox.w - 0.15 &&
+               bodyProbeY > oBox.y + 0.15 && bodyProbeY < oBox.y + oBox.h - 0.15;
       });
     }
 

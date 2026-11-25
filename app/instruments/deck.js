@@ -14,6 +14,10 @@ import { createLogicPanel } from './logic-panel.js';
 
 const DECK_KINDS = ['scope', 'dmm', 'fgen', 'psu', 'bode', 'logic', 'curve'];
 
+function formatKindHtml(label) {
+  return String(label).replace(/(I–V|I-V)/g, '<span class="bq-ltr">$1</span>');
+}
+
 export function createDeck(deckEl, ctxObj) {
   const { i18n, onOpenKind, onCloseInst, onUnpinInst } = ctxObj;
   const panels = new Map(); // id -> panel controller
@@ -34,7 +38,7 @@ export function createDeck(deckEl, ctxObj) {
           ${DECK_KINDS.map((k) => `
             <button type="button" class="bi-btn bi-add-kind" data-kind="${k}" title="${i18n.t(`kind.${k}`)}" aria-label="${i18n.t(`kind.${k}`)}">
               ${svgIcon(k, 'bq-icon--sm')}
-              <span>${i18n.t(`kind.${k}`)}</span>
+              <span>${formatKindHtml(i18n.t(`kind.${k}`))}</span>
             </button>
           `).join('')}
         </div>
@@ -171,7 +175,7 @@ export function createDeck(deckEl, ctxObj) {
       tab.innerHTML = `
         <button type="button" class="bi-tab-select">
           ${svgIcon(inst.kind, 'bq-icon--sm')}
-          <span>${i18n.t(`kind.${inst.kind}`)}</span>
+          <span>${formatKindHtml(i18n.t(`kind.${inst.kind}`))}</span>
           ${targetTag ? `<code class="bi-tab-tag bq-mono bq-num">${targetTag}</code>` : ''}
         </button>
         ${(inst.kind === 'scope' || inst.kind === 'dmm') ? `
@@ -211,7 +215,7 @@ export function createDeck(deckEl, ctxObj) {
       const lbl = i18n.t(`kind.${b.dataset.kind}`);
       b.title = lbl;
       b.setAttribute('aria-label', lbl);
-      b.querySelector('span').textContent = lbl;
+      b.querySelector('span').innerHTML = formatKindHtml(lbl);
     });
     splitBtn.title = i18n.t('deck.split');
     collapseBtn.title = i18n.t(collapsed ? 'deck.expand' : 'deck.collapse');

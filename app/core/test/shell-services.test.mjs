@@ -348,4 +348,21 @@ describe('onboarding.js & manifest.webmanifest', () => {
     assert.equal(ob.isDone(), true);
     assert.equal(ring.removed, true);
   });
+
+  it('shell phone topbar overflow menu and compact ع/EN labels exist', async () => {
+    const fs = await import('node:fs/promises');
+    const path = await import('node:path');
+    const { fileURLToPath } = await import('node:url');
+    const dir = path.dirname(fileURLToPath(import.meta.url));
+    const appDir = path.resolve(dir, '..', '..');
+    const [appJs, shellCss, stringsJs] = await Promise.all([
+      fs.readFile(path.join(appDir, 'app.js'), 'utf8'),
+      fs.readFile(path.join(appDir, 'core', 'shell.css'), 'utf8'),
+      fs.readFile(path.join(appDir, 'core', 'strings.js'), 'utf8'),
+    ]);
+    assert.ok(appJs.includes('barq-more-btn'), 'phone overflow menu button must exist in app.js');
+    assert.ok(shellCss.includes('.bq-show-phone'), 'responsive phone helper class must exist in shell.css');
+    assert.ok(shellCss.includes('overflow-x: auto'), 'phone topbar must guard against horizontal clipping');
+    assert.ok(stringsJs.includes("'ctrl.lang': 'EN'") && stringsJs.includes("'ctrl.lang': 'ع'"));
+  });
 });

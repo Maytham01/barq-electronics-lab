@@ -107,6 +107,31 @@ describe('Worker Transferable Cloning & AC/DC Analyses', () => {
 
     const errMsgs = messages.filter((m) => m.type === 'error');
     assert.equal(errMsgs.length, 0, `Unexpected worker errors: ${JSON.stringify(errMsgs)}`);
+
+    // 5. Differential vd/pin-i/p/d stream subscription & bilingual error propagation
+    const mixedDoc = JSON.parse(fs.readFileSync(new URL('../../examples/mixed-clock-led.barq', import.meta.url), 'utf8'));
+    await rt.handleMessage({ v: PROTOCOL_VERSION, type: 'load', doc: mixedDoc });
+    await rt.handleMessage({ v: PROTOCOL_VERSION, type: 'subscribe', subId: 's_vd', target: { kind: 'vd', net: 'N001', netB: 'vled' }, opts: { maxRate: 60 } });
+    await rt.handleMessage({ v: PROTOCOL_VERSION, type: 'subscribe', subId: 's_i', target: { kind: 'i', part: 'R1', pin: 'a' }, opts: { maxRate: 60 } });
+    await rt.handleMessage({ v: PROTOCOL_VERSION, type: 'subscribe', subId: 's_d', target: { kind: 'd', net: 'clk' }, opts: { maxRate: 60 } });
+    await rt.handleMessage({ v: PROTOCOL_VERSION, type: 'step', dt: 0.06 });
+    const frameWithStreams = [...messages].reverse().find((m) => m.type === 'frame' && m.streams?.length > 0);
+    assert.ok(frameWithStreams, 'Expected stream batches on step');
+    assert.ok(frameWithStreams.streams.some((b) => b.subId === 's_vd' && b.y.length > 0));
+    assert.ok(frameWithStreams.streams.some((b) => b.subId === 's_i' && b.y.length > 0));
+    assert.ok(frameWithStreams.streams.some((b) => b.subId === 's_d' && b.y.length > 0));
+
+    await rt.handleMessage({
+      v: PROTOCOL_VERSION,
+      type: 'analyze',
+      reqId: 107,
+      kind: 'dc',
+      opts: { source: 'NONEXISTENT', start: 0, stop: 1, step: 0.5 }
+    });
+    const badDc = messages.find((m) => m.type === 'analyze:result' && m.reqId === 107);
+    assert.equal(badDc.result.ok, false);
+    assert.equal(badDc.result.code, 'E_INVALID_ARG');
+    assert.ok(badDc.result.msg.ar && badDc.result.msg.en);
     rt.dispose();
   });
 });

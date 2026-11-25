@@ -370,7 +370,7 @@ export const FGEN = {
   breakpoints(el, tstop, tstart = 0) {
     const pr = el.params || {};
     const wave = (pr.wave ?? 'sine').toString().toLowerCase();
-    if (wave === 'sine') return [];
+    if (wave === 'sine' || wave === 'sin') return [];
     const f = Math.max(0, num(pr.f, 1000));
     if (f <= 0) return [];
     const d = Math.min(0.99, Math.max(0.01, num(pr.duty, 0.5)));

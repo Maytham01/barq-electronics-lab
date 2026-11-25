@@ -312,7 +312,14 @@ function renderStaticChrome() {
 function renderMetaAndKpis(data) {
   const s = data.summary;
   setText('meta-schema', data.schema || 'barq-verify-results-v1');
-  setText('meta-time', `${t('generatedLabel')}: ${data.generatedAt?.replace('T', ' ').replace(/\.\d+Z$/, ' UTC') || '—'}`);
+  const metaTimeEl = document.getElementById('meta-time');
+  if (metaTimeEl) {
+    const ts = data.generatedAt?.replace('T', ' ').replace(/\.\d+Z$/, ' UTC') || '—';
+    const tsSpan = document.createElement('span');
+    tsSpan.className = 'mono';
+    tsSpan.textContent = ts;
+    metaTimeEl.replaceChildren(document.createTextNode(`${t('generatedLabel')}: `), tsSpan);
+  }
   setText('meta-node', `Node ${data.nodeVersion || '—'} · ${data.platform || '—'} · ${data.durationMs?.toFixed(1) ?? '—'} ms`);
 
   const kpis = [
@@ -634,7 +641,7 @@ function renderPlots(data) {
       badgeWrap.appendChild(approxBadge);
     }
     const badge = document.createElement('span');
-    badge.className = `acc-badge ${c.status === 'pass' ? 'acc-badge--ok' : 'acc-badge--error'}`;
+    badge.className = `acc-badge ${c.status === 'pass' ? 'acc-badge--ok' : 'acc-badge--error'}${c.relErrorPct != null ? ' mono' : ''}`;
     badge.textContent = c.relErrorPct != null ? `${c.relErrorPct.toFixed(4)}%` : c.status.toUpperCase();
     badgeWrap.appendChild(badge);
 
@@ -665,7 +672,7 @@ function renderPlots(data) {
     wrap.appendChild(canvas);
 
     const readout = document.createElement('div');
-    readout.className = 'acc-plot-readout mono';
+    readout.className = 'acc-plot-readout';
     readout.textContent = t('hoverHint');
 
     let hoverIdx = -1;
@@ -703,12 +710,14 @@ function renderPlots(data) {
         const yu2 = c.curve.y2Unit || '';
         msg += ` | φ=${fmtNum(c.curve.got2[best])}${yu2} (exp ${fmtNum(c.curve.expected2[best])}${yu2})`;
       }
+      readout.className = 'acc-plot-readout mono';
       readout.textContent = msg;
     });
 
     canvas.addEventListener('pointerleave', () => {
       hoverIdx = -1;
       redraw();
+      readout.className = 'acc-plot-readout';
       readout.textContent = t('hoverHint');
     });
 
@@ -955,10 +964,12 @@ function renderTable() {
       left.appendChild(fBox);
 
       const right = document.createElement('div');
-      right.className = 'mono';
       right.style.fontSize = 'var(--text-xs)';
       right.style.color = 'var(--ink-2)';
-      right.textContent = `${t('tolLabel')}: ${fmtTol(c.tolerance)}`;
+      const tolMono = document.createElement('span');
+      tolMono.className = 'mono';
+      tolMono.textContent = fmtTol(c.tolerance);
+      right.append(document.createTextNode(`${t('tolLabel')}: `), tolMono);
 
       grid.append(left, right);
       dtd.appendChild(grid);

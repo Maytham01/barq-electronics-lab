@@ -382,3 +382,21 @@ test('DmmTracker tracks min, max, avg and hold freeze', () => {
   const rNoise = dmmZero.update(5e-17, 'V', 10);
   assert.equal(rNoise.formatted, '0.00 V');
 });
+
+test('analyzeBode computes exact phaseAt3db (-45 deg) for 1st-order RC low-pass', () => {
+  const fc = 1591.55;
+  const f = new Float64Array(151);
+  const re = new Float64Array(151);
+  const im = new Float64Array(151);
+  for (let i = 0; i < f.length; i++) {
+    const fi = 10 * Math.pow(10, (i / 150) * 5); // 10 Hz .. 1 MHz
+    f[i] = fi;
+    const w = fi / fc;
+    const den = 1 + w * w;
+    re[i] = 1 / den;
+    im[i] = -w / den;
+  }
+  const b = analyzeBode({ ok: true, f, v: { vout: { re, im } } }, 'vout');
+  approx(b.f3db, fc, 8, 'RC -3dB cutoff');
+  approx(b.phaseAt3db, -45.0, 0.4, 'RC phase at -3dB');
+});

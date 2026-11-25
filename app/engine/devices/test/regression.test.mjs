@@ -539,3 +539,162 @@ test('BJT reverse-active BR, MOSFET GAMMA body effect, and LED live color switch
   assert.equal(rtLed.probe('L1').color, 'blue');
 });
 
+test('Nonlinear torture circuits converge cleanly (BJT astable, Class-AB, IRF540 flyback, precision rectifier, 555 ramp+LED)', () => {
+  // 1. Cross-coupled BC547 astable multivibrator
+  const astableBjt = createCircuit({
+    elements: [
+      { id: 'Vcc', type: 'VDC', nodes: ['vcc', '0'], params: { V: 5 } },
+      { id: 'Rc1', type: 'R', nodes: ['vcc', 'c1'], params: { R: 1000 } },
+      { id: 'Rc2', type: 'R', nodes: ['vcc', 'c2'], params: { R: 1000 } },
+      { id: 'Rb1', type: 'R', nodes: ['vcc', 'b1'], params: { R: 22000 } },
+      { id: 'Rb2', type: 'R', nodes: ['vcc', 'b2'], params: { R: 20000 } },
+      { id: 'C1', type: 'C', nodes: ['c1', 'b2'], params: { C: 10e-9, ic: 0 } },
+      { id: 'C2', type: 'C', nodes: ['c2', 'b1'], params: { C: 10e-9, ic: 2 } },
+      { id: 'Q1', type: 'NPN', nodes: ['c1', 'b1', '0'], params: { model: 'BC547' } },
+      { id: 'Q2', type: 'NPN', nodes: ['c2', 'b2', '0'], params: { model: 'BC547' } },
+    ],
+  }, { devices });
+  const trBjt = astableBjt.tran({ tstop: 2e-3, tstep: 2e-6, uic: true });
+  assert.equal(trBjt.ok, true);
+  assert.ok(Math.min(...trBjt.v.c1) < 0.3 && Math.max(...trBjt.v.c1) > 4.5);
+
+  // 2. Class-AB push-pull TIP31/TIP32 with 1N4148 bias diodes
+  const classAb = createCircuit({
+    elements: [
+      { id: 'Vp', type: 'VDC', nodes: ['vp', '0'], params: { V: 12 } },
+      { id: 'Vn', type: 'VDC', nodes: ['vn', '0'], params: { V: -12 } },
+      { id: 'Vin', type: 'VSIN', nodes: ['in', '0'], params: { VO: 0, VA: 5, f: 1000 } },
+      { id: 'Rtop', type: 'R', nodes: ['vp', 'bn'], params: { R: 2200 } },
+      { id: 'D1', type: 'D', nodes: ['bn', 'in'], params: { model: '1N4148' } },
+      { id: 'D2', type: 'D', nodes: ['in', 'bp'], params: { model: '1N4148' } },
+      { id: 'Rbot', type: 'R', nodes: ['bp', 'vn'], params: { R: 2200 } },
+      { id: 'Q1', type: 'NPN', nodes: ['vp', 'bn', 'out'], params: { model: 'TIP31' } },
+      { id: 'Q2', type: 'PNP', nodes: ['vn', 'bp', 'out'], params: { model: 'TIP32' } },
+      { id: 'RL', type: 'R', nodes: ['out', '0'], params: { R: 8 } },
+    ],
+  }, { devices });
+  assert.equal(classAb.op().ok, true);
+  const trAb = classAb.tran({ tstop: 2e-3, tstep: 5e-6 });
+  assert.equal(trAb.ok, true);
+  assert.ok(Math.min(...trAb.v.out) < -1.5 && Math.max(...trAb.v.out) > 1.5);
+
+  // 3. IRF540 inductive switching + 1N4007 flyback clamp
+  const flyback = createCircuit({
+    elements: [
+      { id: 'Vdd', type: 'VDC', nodes: ['vdd', '0'], params: { V: 24 } },
+      { id: 'Vg', type: 'VPULSE', nodes: ['g', '0'], params: { V1: 0, V2: 10, TD: 10e-6, TR: 1e-6, TF: 1e-6, PW: 100e-6, PER: 250e-6 } },
+      { id: 'Rg', type: 'R', nodes: ['g', 'gate'], params: { R: 10 } },
+      { id: 'L1', type: 'L', nodes: ['vdd', 'd'], params: { L: 1e-3, Rs: 2 } },
+      { id: 'Df', type: 'D', nodes: ['d', 'vdd'], params: { model: '1N4007' } },
+      { id: 'M1', type: 'NMOS', nodes: ['d', 'gate', '0'], params: { model: 'IRF540' } },
+    ],
+  }, { devices });
+  const trFly = flyback.tran({ tstop: 200e-6, tstep: 1e-6 });
+  assert.equal(trFly.ok, true);
+  assert.ok(Math.min(...trFly.v.d) < 1.0 && Math.max(...trFly.v.d) > 24.5);
+
+  // 4. Precision half-wave rectifier (TL072 + 1N4148)
+  const prec = createCircuit({
+    elements: [
+      { id: 'Vin', type: 'VSIN', nodes: ['in', '0'], params: { VO: 0, VA: 2, f: 1000 } },
+      { id: 'Rin', type: 'R', nodes: ['in', 'inv'], params: { R: 10000 } },
+      { id: 'Rf', type: 'R', nodes: ['inv', 'out'], params: { R: 10000 } },
+      { id: 'D1', type: 'D', nodes: ['oa', 'out'], params: { model: '1N4148' } },
+      { id: 'D2', type: 'D', nodes: ['inv', 'oa'], params: { model: '1N4148' } },
+      { id: 'U1', type: 'OPAMP', nodes: ['0', 'inv', 'oa'], params: { model: 'TL072', vpos: 15, vneg: -15 } },
+      { id: 'RL', type: 'R', nodes: ['out', '0'], params: { R: 10000 } },
+    ],
+  }, { devices });
+  const trPrec = prec.tran({ tstop: 2e-3, tstep: 5e-6 });
+  assert.equal(trPrec.ok, true);
+  assert.ok(Math.min(...trPrec.v.out) > -0.02 && Math.max(...trPrec.v.out) > 1.95);
+
+  // 5. 555 slow Vcc ramp startup driving green LED
+  const ramp555 = createCircuit({
+    elements: [
+      { id: 'Vcc', type: 'VPWL', nodes: ['vcc', '0'], params: { points: [[0, 0], [1e-3, 5], [8e-3, 5]] } },
+      { id: 'R1', type: 'R', nodes: ['vcc', 'dis'], params: { R: 1000 } },
+      { id: 'R2', type: 'R', nodes: ['dis', 'tc'], params: { R: 10000 } },
+      { id: 'C1', type: 'C', nodes: ['tc', '0'], params: { C: 100e-9 } },
+      { id: 'U1', type: 'TIMER555', nodes: ['0', 'tc', 'out', 'vcc', 'ctrl', 'tc', 'dis', 'vcc'], params: {} },
+      { id: 'Rled', type: 'R', nodes: ['out', 'la'], params: { R: 220 } },
+      { id: 'LED1', type: 'LED', nodes: ['la', '0'], params: { color: 'green' } },
+    ],
+  }, { devices });
+  const tr555Led = ramp555.tran({ tstop: 5e-3, tstep: 5e-6 });
+  assert.equal(tr555Led.ok, true);
+  assert.ok(Math.max(...tr555Led.v.out) > 4.5 && Math.min(...tr555Led.v.out) < 0.1);
+});
+
+test('Switch string booleans, FGEN sin alias, custom MOSFET IS, OPAMP explicit SR, and all Zener ratings', () => {
+  // SW string 'false' / '0' + FGEN 'sin' alias + OPAMP ideal with explicit SR override
+  const ckt = createCircuit({
+    elements: [
+      { id: 'V1', type: 'VDC', nodes: ['vcc', '0'], params: { V: 10 } },
+      { id: 'SW1', type: 'SW', nodes: ['vcc', 'sw'], params: { closed: 'false' } },
+      { id: 'Rsw', type: 'R', nodes: ['sw', '0'], params: { R: 1000 } },
+      { id: 'FG1', type: 'FGEN', nodes: ['fg', '0'], params: { wave: 'sin', amp: 5, offset: 0, f: 1000 } },
+      { id: 'Rfg', type: 'R', nodes: ['fg', '0'], params: { R: 1000 } },
+      { id: 'Vp', type: 'VPULSE', nodes: ['in', '0'], params: { V1: 0, V2: 10, TD: 1e-6, TR: 1e-8, TF: 1e-8, PW: 20e-6, PER: 40e-6 } },
+      { id: 'U1', type: 'OPAMP', nodes: ['in', 'oa', 'oa'], params: { model: 'ideal', SR: 1e6, vpos: 15, vneg: -15 } },
+    ],
+  }, { devices });
+  const op = ckt.op();
+  assert.equal(op.ok, true);
+  assert.ok(op.v.sw < 1e-5, `String closed='false' should stay open, got ${op.v.sw}`);
+  assert.equal(devices.FGEN.breakpoints({ params: { wave: 'sin', f: 1000 } }, 1e-2, 0).length, 0);
+
+  const rt = ckt.realtime({ tmax: 2e-7 });
+  rt.setParam('SW1', 'closed', true);
+  rt.advance(10e-6);
+  assert.ok(rt.state().v[rt.nodeOrder.indexOf('sw')] > 9.9);
+  rt.setParam('SW1', 'closed', '0');
+  rt.advance(10e-6);
+  assert.ok(rt.state().v[rt.nodeOrder.indexOf('sw')] < 1e-4);
+  // Explicit SR=1 V/us on ideal opamp: at t = 11 us (10 us into 10 V step? Wait: at t=20us, ~10 V; at t=6us -> ~5 V)
+  const rtSr = createCircuit({
+    elements: [
+      { id: 'Vp', type: 'VPULSE', nodes: ['in', '0'], params: { V1: 0, V2: 10, TD: 1e-6, TR: 1e-8, TF: 1e-8, PW: 20e-6, PER: 40e-6 } },
+      { id: 'U1', type: 'OPAMP', nodes: ['in', 'oa', 'oa'], params: { model: 'ideal', SR: 1e6, vpos: 15, vneg: -15 } },
+    ],
+  }, { devices });
+  const trSr = rtSr.tran({ tstop: 6e-6, tstep: 2e-7 });
+  assert.equal(trSr.ok, true);
+  const vEnd = trSr.v.oa[trSr.v.oa.length - 1];
+  assert.ok(vEnd > 4.0 && vEnd < 6.0, `Ideal opamp with SR=1e6 at +5 us: ${vEnd}`);
+
+  // All 4 Zeners regulate at their rated Vz @ Izt
+  for (const [model, izt, vz] of [
+    ['1N4728A', 0.076, 3.3],
+    ['1N4733A', 0.049, 5.1],
+    ['1N4739A', 0.0275, 9.1],
+    ['1N4742A', 0.021, 12.0],
+  ]) {
+    const zCkt = createCircuit({
+      elements: [
+        { id: 'I1', type: 'IDC', nodes: ['0', 'k'], params: { I: izt } },
+        { id: 'D1', type: 'ZD', nodes: ['0', 'k'], params: { model } },
+      ],
+    }, { devices });
+    const zOp = zCkt.op();
+    assert.equal(zOp.ok, true);
+    assert.ok(Math.abs(zOp.v.k - vz) < 0.01, `${model} Vz=${zOp.v.k} vs ${vz}`);
+  }
+
+  // Custom MOSFET model IS override for body-drain diode (pull 1 mA out of drain to forward-bias body->drain diode)
+  const mosBd = createCircuit({
+    models: {
+      MY_HIGH_IS_MOS: { polarity: 'nmos', VTO: 2.0, KP: 0.3, LAMBDA: 0, RD: 0, RS: 0, IS: 1e-9 },
+    },
+    elements: [
+      { id: 'Id', type: 'IDC', nodes: ['d', '0'], params: { I: 1e-3 } },
+      { id: 'M1', type: 'NMOS', nodes: ['d', '0', '0'], params: { model: 'MY_HIGH_IS_MOS' } },
+    ],
+  }, { devices });
+  const opBd = mosBd.op();
+  assert.equal(opBd.ok, true);
+  const vt0 = (1.380649e-23 * 300.15) / 1.602176634e-19;
+  const expectedVbd = vt0 * Math.log(1e-3 / 1e-9 + 1);
+  assert.ok(Math.abs((-opBd.v.d) - expectedVbd) < 1e-4, `Custom MOSFET IS Vd=${opBd.v.d} vs -${expectedVbd}`);
+});
+

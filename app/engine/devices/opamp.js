@@ -95,9 +95,9 @@ function makeOpampDevice(type) {
       const iMax = m.SR * CP;
 
       // Transconductance stage: linear in DC OP/sweep for rapid global Newton;
-      // smooth tanh slew-rate limiting during transient.
+      // smooth tanh slew-rate limiting during transient when SR < 1e8 V/s.
       let ig, dg;
-      if (s.mode === 'tran' && !m.isIdeal && iMax < 1e3) {
+      if (s.mode === 'tran' && m.SR < 1e8 && iMax < 1e3) {
         const u = (gm * vdiff) / iMax;
         const th = Math.tanh(u);
         const sech2 = 1 - th * th;

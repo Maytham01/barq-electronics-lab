@@ -43,6 +43,7 @@ test('report.js: generates printable A4 bilingual HTML report with schematic and
   });
 
   assert.ok(arHtml.includes('dir="rtl"'));
+  assert.ok(arHtml.includes('[dir="rtl"] .brand { letter-spacing: 0; text-transform: none; }'));
   assert.ok(arHtml.includes('@page { size: A4;'));
   assert.ok(arHtml.includes('علي حسين'));
   assert.ok(arHtml.includes('<svg '));

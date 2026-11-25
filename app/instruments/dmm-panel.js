@@ -200,9 +200,11 @@ export function createDmmPanel(inst, ctxObj) {
       const man = RANGES.find((x) => x.id === st.manualRange);
       const lim = man?.limit || r.rangeLimit || 10;
       const signed = st.mode === 'vdc' || st.mode === 'idc';
-      digitsEl.textContent = Number.isFinite(r.value)
-        ? formatReadout(r.value, r.unit, { sig: 4, fullScale: lim, signed, fixedDecimals: 3 })
-        : i18n.t('dmm.openCircuit');
+      const isOl = !Number.isFinite(r.value);
+      digitsEl.classList.toggle('is-ol', isOl);
+      digitsEl.textContent = isOl
+        ? i18n.t('dmm.openCircuit')
+        : formatReadout(r.value, r.unit, { sig: 4, fullScale: lim, signed, fixedDecimals: 3 });
 
       flagRange.textContent = man?.limit
         ? `${formatEng(man.limit, r.unit, 2)} MAN`

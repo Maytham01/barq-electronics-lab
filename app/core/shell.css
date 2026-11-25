@@ -836,6 +836,10 @@ body {
   display: none;
 }
 
+.bq-show-phone {
+  display: none;
+}
+
 /* Tablet breakpoint (720px – 1023px) */
 @media (max-width: 1023px) {
   :root {
@@ -861,11 +865,27 @@ body {
   #barq-topbar {
     padding-inline: var(--space-2);
     gap: var(--space-1);
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+  }
+
+  #barq-topbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .bq-top-start,
+  .bq-top-end {
+    flex: 0 1 auto;
   }
 
   .bq-doc-title-wrap,
   .bq-hide-phone {
     display: none;
+  }
+
+  .bq-show-phone {
+    display: inline-flex;
   }
 
   #barq-workspace {

@@ -621,8 +621,8 @@ function setupTopbar(app) {
           <span id="barq-play-ico">${svgIcon('ico-play', 'bq-icon bq-icon--sm')}</span>
           <span id="barq-play-lbl">Play</span>
         </button>
-        <button type="button" class="bq-icon-btn" id="barq-step-btn">${svgIcon('ico-step', 'bq-icon bq-icon--sm')}</button>
-        <button type="button" class="bq-icon-btn" id="barq-reset-btn">${svgIcon('ico-reset', 'bq-icon bq-icon--sm')}</button>
+        <button type="button" class="bq-icon-btn bq-hide-phone" id="barq-step-btn">${svgIcon('ico-step', 'bq-icon bq-icon--sm')}</button>
+        <button type="button" class="bq-icon-btn bq-hide-phone" id="barq-reset-btn">${svgIcon('ico-reset', 'bq-icon bq-icon--sm')}</button>
         <span class="bq-sim-time" id="barq-sim-time">0.00 s</span>
       </div>
 
@@ -656,7 +656,14 @@ function setupTopbar(app) {
       <button type="button" class="bq-icon-btn" id="barq-theme-btn">${svgIcon('ico-theme-day', 'bq-icon bq-icon--sm')}</button>
       <button type="button" class="bq-icon-btn bq-hide-phone" id="barq-cmd-btn">${svgIcon('ico-command', 'bq-icon bq-icon--sm')}</button>
       <button type="button" class="bq-icon-btn bq-hide-phone" id="barq-settings-btn">${svgIcon('ico-settings', 'bq-icon bq-icon--sm')}</button>
-      <button type="button" class="bq-icon-btn" id="barq-help-btn">${svgIcon('ico-info', 'bq-icon bq-icon--sm')}</button>
+      <button type="button" class="bq-icon-btn bq-hide-phone" id="barq-help-btn">${svgIcon('ico-info', 'bq-icon bq-icon--sm')}</button>
+      <button type="button" class="bq-icon-btn bq-show-phone" id="barq-more-btn" aria-haspopup="menu">
+        <svg class="bq-icon bq-icon--sm" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none"/>
+          <circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/>
+          <circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none"/>
+        </svg>
+      </button>
     </div>
   `;
 
@@ -923,6 +930,76 @@ function setupTopbar(app) {
   document.getElementById('barq-settings-btn')?.addEventListener('click', () => app.settings.openModal(app));
   document.getElementById('barq-help-btn')?.addEventListener('click', () => openHelpModal(app));
 
+  // Phone overflow menu ("⋯") for step, reset, symbols, command palette, settings, help
+  const moreBtn = document.getElementById('barq-more-btn');
+  moreBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (activeMenu) {
+      closeMenu();
+      return;
+    }
+    const menu = document.createElement('div');
+    menu.className = 'bq-menu';
+    menu.setAttribute('role', 'menu');
+    const r = moreBtn.getBoundingClientRect();
+    menu.style.top = `${r.bottom + 6}px`;
+    if (i18n.dir === 'rtl') {
+      menu.style.left = `${Math.max(8, r.left)}px`;
+    } else {
+      menu.style.right = `${Math.max(8, window.innerWidth - r.right)}px`;
+    }
+
+    const symLabel = store.get('symbols') === 'iec' ? 'ANSI' : 'IEC';
+    const entries = [
+      { icon: 'ico-step', label: i18n.t('shell:sim.step'), fn: () => app.session?.step?.() },
+      { icon: 'ico-reset', label: i18n.t('shell:sim.reset'), fn: () => app.session?.reset?.() },
+      'sep',
+      { icon: 'ico-zoom-fit', label: i18n.t('shell:cmd.fit'), fn: () => app.editor?.fit?.() },
+      {
+        icon: 'ico-grid',
+        label: `${i18n.t('shell:settings.symbols')}: ${symLabel}`,
+        fn: () => store.set('symbols', store.get('symbols') === 'iec' ? 'ansi' : 'iec'),
+      },
+      'sep',
+      { icon: 'ico-command', label: i18n.t('shell:menu.commands'), fn: () => app.commands.openPalette() },
+      { icon: 'ico-settings', label: i18n.t('shell:menu.settings'), fn: () => app.settings.openModal(app) },
+      { icon: 'ico-info', label: i18n.t('shell:menu.help'), fn: () => openHelpModal(app) },
+    ];
+
+    for (const item of entries) {
+      if (item === 'sep') {
+        const sep = document.createElement('div');
+        sep.className = 'bq-menu-sep';
+        menu.appendChild(sep);
+        continue;
+      }
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'bq-menu-item';
+      btn.setAttribute('role', 'menuitem');
+      const main = document.createElement('span');
+      main.className = 'bq-menu-item-main';
+      main.innerHTML = `${svgIcon(item.icon, 'bq-icon bq-icon--sm')}<span></span>`;
+      main.querySelector('span').textContent = item.label;
+      btn.appendChild(main);
+      btn.addEventListener('click', () => {
+        closeMenu();
+        item.fn();
+      });
+      menu.appendChild(btn);
+    }
+
+    document.body.appendChild(menu);
+    activeMenu = menu;
+    const onDocDown = (ev) => {
+      if (!menu.contains(ev.target) && ev.target !== moreBtn) {
+        closeMenu();
+        document.removeEventListener('mousedown', onDocDown);
+      }
+    };
+    document.addEventListener('mousedown', onDocDown);
+  });
+
   // Sync functions
   function syncSimUI(sim = store.get('sim')) {
     const status = sim?.status || 'idle';
@@ -994,6 +1071,11 @@ function setupTopbar(app) {
     document.getElementById('barq-cmd-btn')?.setAttribute('title', `${i18n.t('shell:menu.commands')} (${formatShortcut('Mod+K')})`);
     document.getElementById('barq-settings-btn')?.setAttribute('title', i18n.t('shell:menu.settings'));
     document.getElementById('barq-help-btn')?.setAttribute('title', i18n.t('shell:menu.help'));
+    const moreEl = document.getElementById('barq-more-btn');
+    if (moreEl) {
+      moreEl.setAttribute('title', i18n.t('shell:ctrl.more'));
+      moreEl.setAttribute('aria-label', i18n.t('shell:ctrl.more'));
+    }
 
     syncSimUI();
   }

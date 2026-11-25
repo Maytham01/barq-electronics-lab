@@ -376,6 +376,12 @@ body {
 [dir="rtl"] .acc-badge,
 :lang(ar) .acc-badge {
   letter-spacing: 0;
+  font-family: var(--font-sans);
+}
+
+[dir="rtl"] .acc-badge.mono,
+:lang(ar) .acc-badge.mono {
+  font-family: var(--font-mono);
 }
 
 .acc-group-row--approx td {
@@ -530,6 +536,11 @@ body {
 
 .acc-case-row:hover {
   background-color: var(--hover-tint);
+}
+
+.acc-case-row:focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: -2px;
 }
 
 .acc-case-row[aria-expanded="true"] {

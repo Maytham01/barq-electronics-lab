@@ -262,7 +262,14 @@ export function createScopePanel(inst, ctxObj) {
     b.addEventListener('click', () => { st.cursors.mode = b.dataset.cur; syncControls(); onStateChange?.(); });
   });
   root.querySelector('[data-act="roll"]').addEventListener('click', () => { st.roll = !st.roll; syncControls(); onStateChange?.(); });
-  root.querySelector('[data-act="math"]').addEventListener('click', () => { st.math.enabled = !st.math.enabled; syncControls(); onStateChange?.(); });
+  root.querySelector('[data-act="math"]').addEventListener('click', () => {
+    st.math.enabled = !st.math.enabled;
+    if (st.math.enabled && !st.channels[1].enabled) {
+      st.channels[1].enabled = true;
+    }
+    syncControls();
+    onStateChange?.();
+  });
   root.querySelector('[data-act="phosphor"]').addEventListener('click', () => { st.phosphor = st.phosphor > 0.1 ? 0 : 0.72; syncControls(); onStateChange?.(); });
   root.querySelector('[data-act="rearm"]').addEventListener('click', () => { st.singleArmed = true; st.singleFrozen = null; syncControls(); });
   root.querySelector('[data-act="autoset"]').addEventListener('click', () => {
@@ -349,14 +356,18 @@ export function createScopePanel(inst, ctxObj) {
     window.addEventListener('pointerup', onUp);
   });
 
-  function applyCoupling(y, coupling) {
+  function applyCoupling(t, y, coupling) {
     if (coupling === 'GND') return new Float64Array(y.length);
     if (coupling === 'AC') {
-      let sum = 0;
-      for (let i = 0; i < y.length; i++) sum += y[i];
-      const mean = y.length ? sum / y.length : 0;
+      const m = t.length >= 2 ? measureWaveform(t, y) : null;
+      let dc = m && Number.isFinite(m.vavg) ? m.vavg : NaN;
+      if (!Number.isFinite(dc)) {
+        let sum = 0;
+        for (let i = 0; i < y.length; i++) sum += y[i];
+        dc = y.length ? sum / y.length : 0;
+      }
       const out = new Float64Array(y.length);
-      for (let i = 0; i < y.length; i++) out[i] = y[i] - mean;
+      for (let i = 0; i < y.length; i++) out[i] = y[i] - dc;
       return out;
     }
     return y;
@@ -407,7 +418,7 @@ export function createScopePanel(inst, ctxObj) {
       if (!st.channels[idx].enabled) return null;
       const raw = inst.buffers[idx].toArrays();
       if (raw.t.length < 2) return null;
-      return { t: raw.t, y: applyCoupling(raw.y, st.channels[idx].coupling) };
+      return { t: raw.t, y: applyCoupling(raw.t, raw.y, st.channels[idx].coupling) };
     });
 
     const span = 10 * st.timePerDiv;
@@ -498,9 +509,11 @@ export function createScopePanel(inst, ctxObj) {
     let trigStateLabel = i18n.t('scope.freerun');
     let trigBadgeClass = 'is-auto';
 
+    let displayChData = chData;
     if (!isRoll && trigSig) {
       if (st.trigger.mode === 'single' && st.singleFrozen) {
         tEnd = st.singleFrozen.tEnd;
+        if (st.singleFrozen.traces) displayChData = st.singleFrozen.traces;
         trigStateLabel = i18n.t('scope.stopped');
         trigBadgeClass = 'is-stop';
       } else {
@@ -518,7 +531,10 @@ export function createScopePanel(inst, ctxObj) {
           trigStateLabel = i18n.t('scope.triggered');
           trigBadgeClass = 'is-trig';
           if (st.trigger.mode === 'single' && st.singleArmed) {
-            st.singleFrozen = { tEnd };
+            st.singleFrozen = {
+              tEnd,
+              traces: chData.map((c) => (c ? { t: Float64Array.from(c.t), y: Float64Array.from(c.y) } : null)),
+            };
             st.singleArmed = false;
           }
         } else if (st.trigger.mode !== 'auto') {
@@ -529,7 +545,7 @@ export function createScopePanel(inst, ctxObj) {
     }
 
     trigBadge.textContent = trigStateLabel;
-    trigBadge.className = `bi-trig-badge bq-mono ${trigBadgeClass}`;
+    trigBadge.className = `bi-trig-badge ${trigBadgeClass}`;
 
     const tStart = tEnd - span;
     const N = Math.min(640, Math.max(240, Math.round(w)));
@@ -538,7 +554,7 @@ export function createScopePanel(inst, ctxObj) {
     for (let i = 0; i < N; i++) xs[i] = (i / (N - 1)) * w;
 
     for (let idx = 0; idx < 4; idx++) {
-      const sig = chData[idx];
+      const sig = displayChData[idx];
       if (!sig) continue;
       const chCfg = st.channels[idx];
       const samples = resampleUniform(sig.t, sig.y, tStart, tEnd, N);
@@ -550,8 +566,8 @@ export function createScopePanel(inst, ctxObj) {
     }
 
     // Channel Math (A - B)
-    if (st.math.enabled && chData[0] && chData[1]) {
-      const diff = computeMath(chData[0], chData[1], st.math.op || 'A-B');
+    if (st.math.enabled && displayChData[0] && displayChData[1]) {
+      const diff = computeMath(displayChData[0], displayChData[1], st.math.op || 'A-B');
       const samples = resampleUniform(diff.t, diff.y, tStart, tEnd, N);
       const pxPerV = (h / 8) / Math.max(1e-6, st.channels[0].voltsPerDiv);
       for (let i = 0; i < N; i++) ys[i] = h * 0.5 - samples[i] * pxPerV;

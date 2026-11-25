@@ -119,6 +119,12 @@
   background: var(--active-tint);
 }
 
+.bl-course-pill:focus-visible,
+.bl-tab:focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 2px;
+}
+
 .bl-lab-list {
   display: flex;
   flex-direction: column;
