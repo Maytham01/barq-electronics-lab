@@ -60,7 +60,7 @@ $$f_c = \\frac{1}{2\\pi R C} = \\frac{1}{2\\pi \\times 10^3 \\times 10^{-7}} \\a
       { id: 'C1', type: 'C', x: 16, y: 7, rot: 90, params: { C: 1e-7 } },
       // HPF branch (bottom)
       { id: 'C2', type: 'C', x: 11, y: 12, params: { C: 1e-7 } },
-      { id: 'R2', type: 'R', x: 16, y: 15, rot: 90, params: { R: 1000 } },
+      { id: 'R2', type: 'R', x: 20, y: 15, rot: 90, params: { R: 1000 } },
       { id: 'GND1', type: 'GND', x: 4, y: 18 },
     ],
     connect: [

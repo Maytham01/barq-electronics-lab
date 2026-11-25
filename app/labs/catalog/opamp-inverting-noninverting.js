@@ -62,12 +62,12 @@ $$A_{v,\\text{non}} = \\frac{V_{\\text{out2}}}{V_{\\text{in}}} = 1 + \\frac{R_2}
       { id: 'R1', type: 'R', x: 10, y: 18, rot: 90, params: { R: 10000 } },
       { id: 'R2', type: 'R', x: 16, y: 18, params: { R: 22000 } },
       { id: 'GND1', type: 'GND', x: 3, y: 21 },
-      { id: 'GND2', type: 'GND', x: 11, y: 4 },
+      { id: 'GND2', type: 'GND', x: 12, y: 4 },
     ],
     connect: [
       ['V1.p', 'Rin.a', 6],
       ['Rin.b', 'OA1.inn'],
-      ['OA1.inn', 'Rf.a', 1],
+      ['Rin.b', 'Rf.a', 1],
       ['Rf.b', 'OA1.out', 1],
       ['OA1.inp', 'GND2.g'],
       // Non-inverting

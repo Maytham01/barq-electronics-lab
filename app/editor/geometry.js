@@ -138,7 +138,7 @@ export function allPinsWorld(part, def) {
 export function pinOutwardDir(part, def, pinId) {
   const pin = def?.pins?.find((p) => p.id === pinId);
   if (!pin) return null;
-  if (pin.dir) return transformLocalDir(pin.dir[0], pin.dir[1], part);
+  if (Array.isArray(pin.dir)) return transformLocalDir(pin.dir[0], pin.dir[1], part);
   const bx = def.bbox ? def.bbox.x + def.bbox.w / 2 : 0;
   const by = def.bbox ? def.bbox.y + def.bbox.h / 2 : 0;
   const dx = pin.x - bx;
@@ -869,7 +869,7 @@ export function computeJunctionDots(doc, catalog, connectivityInfo) {
         }
       }
     }
-    if (out.length > 0) return out;
+    return out;
   }
 
   // Fallback computation from raw doc geometry

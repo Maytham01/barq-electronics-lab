@@ -77,23 +77,26 @@ function evalPulse(p, t, isCurrent) {
   return v1;
 }
 
-function pulseBreakpoints(p, tstop) {
+function pulseBreakpoints(p, tstop, tstart = 0) {
   const td = Math.max(0, num(p.TD ?? p.td, 0));
   const tr = Math.max(1e-12, num(p.TR ?? p.tr, 1e-6));
   const tf = Math.max(1e-12, num(p.TF ?? p.tf, 1e-6));
   const pw = Math.max(0, num(p.PW ?? p.pw, 0.5e-3));
   const per = num(p.PER ?? p.per, 1e-3);
+  const winStart = Math.max(0, tstart);
   const out = [];
-  if (td > 0 && td <= tstop) out.push(td);
-  const period = per > 0 && Number.isFinite(per) ? per : tstop + 1;
-  for (let k = 0; out.length < MAX_BREAKPOINTS; k++) {
-    const t0 = td + k * period;
+  if (td > winStart && td <= tstop) out.push(td);
+
+  const periodic = per > 0 && Number.isFinite(per);
+  const kStart = periodic ? Math.max(0, Math.floor((winStart - td) / per)) : 0;
+  for (let k = kStart; out.length < MAX_BREAKPOINTS; k++) {
+    const t0 = periodic ? td + k * per : td;
     if (t0 > tstop) break;
     const pts = [t0, t0 + tr, t0 + tr + pw, t0 + tr + pw + tf];
     for (const pt of pts) {
-      if (pt >= 0 && pt <= tstop) out.push(pt);
+      if (pt >= winStart && pt <= tstop) out.push(pt);
     }
-    if (!Number.isFinite(per) || per <= 0) break;
+    if (!periodic) break;
   }
   return out;
 }
@@ -147,17 +150,18 @@ function evalSourceValue(el, s, forcedWave, isCurrent, defaultVal) {
   return val * (s.srcFactor ?? 1);
 }
 
-function sourceBreakpoints(el, tstop, forcedWave, isCurrent) {
+function sourceBreakpoints(el, tstop, tstart, forcedWave, isCurrent) {
   const p = el.params || {};
   const wave = inferWave(el, forcedWave, isCurrent);
+  const winStart = Math.max(0, tstart);
   if (wave === 'sin') {
     const td = Math.max(0, num(p.td ?? p.TD, 0));
-    return td > 0 && td <= tstop ? [td] : [];
+    return td > winStart && td <= tstop ? [td] : [];
   }
-  if (wave === 'pulse') return pulseBreakpoints(p, tstop);
+  if (wave === 'pulse') return pulseBreakpoints(p, tstop, winStart);
   if (wave === 'pwl') {
     const pts = parsePwlPoints(p.points);
-    return pts.map((pt) => pt[0]).filter((t) => t >= 0 && t <= tstop);
+    return pts.map((pt) => pt[0]).filter((t) => t >= winStart && t <= tstop);
   }
   return [];
 }
@@ -205,9 +209,9 @@ function makeVoltageSource(type, forcedWave, { pins = ['p', 'n'], defaultVal = 0
       if (rint > 0) s.Gc(br, br, -rint, 0);
       if (re !== 0 || im !== 0) s.Ic(br, re, im);
     },
-    breakpoints(el, tstop) {
+    breakpoints(el, tstop, tstart = 0) {
       if (type === 'AMMETER') return [];
-      return sourceBreakpoints(el, tstop, forcedWave, false);
+      return sourceBreakpoints(el, tstop, tstart, forcedWave, false);
     },
     probe(el, s) {
       const [p, n] = el.n;
@@ -248,8 +252,8 @@ function makeCurrentSource(type, forcedWave, defaultVal = 0) {
         s.Ic(n, re, im);
       }
     },
-    breakpoints(el, tstop) {
-      return sourceBreakpoints(el, tstop, forcedWave, true);
+    breakpoints(el, tstop, tstart = 0) {
+      return sourceBreakpoints(el, tstop, tstart, forcedWave, true);
     },
     probe(el, s) {
       const [p, n] = el.n;
@@ -356,23 +360,37 @@ export const FGEN = {
     s.Gc(br, n, -1, 0);
     if (re !== 0 || im !== 0) s.Ic(br, re, im);
   },
-  breakpoints(el, tstop) {
+  breakpoints(el, tstop, tstart = 0) {
     const pr = el.params || {};
     const wave = (pr.wave ?? 'sine').toString().toLowerCase();
     if (wave === 'sine') return [];
     const f = Math.max(0, num(pr.f, 1000));
     if (f <= 0) return [];
-    const period = 1 / f;
     const d = Math.min(0.99, Math.max(0.01, num(pr.duty, 0.5)));
+    const edge = 0.002;
+    const tBase = el._tAccepted ?? 0;
+    const phiBase = el._phi ?? 0;
+    const winStart = Math.max(0, tstart);
+    const phiStart = phiBase + f * Math.max(0, winStart - tBase);
+    const kStart = Math.floor(phiStart);
     const out = [];
-    for (let k = 0; out.length < MAX_BREAKPOINTS; k++) {
-      const t0 = k * period;
-      if (t0 > tstop) break;
-      if (t0 > 0) out.push(t0);
-      if (wave === 'square' || wave === 'triangle') {
-        const td = t0 + d * period;
-        if (td <= tstop) out.push(td);
+
+    const phases = wave === 'square'
+      ? [0, Math.max(0, d - 0.5 * edge), Math.min(1, d + 0.5 * edge), 1 - edge]
+      : wave === 'triangle'
+        ? [0, d]
+        : [0, 1 - edge];
+
+    for (let k = kStart; out.length < MAX_BREAKPOINTS; k++) {
+      let anyBeforeStop = false;
+      for (let i = 0; i < phases.length; i++) {
+        const pt = tBase + (k + phases[i] - phiBase) / f;
+        if (pt <= tstop) {
+          anyBeforeStop = true;
+          if (pt > 0 && pt >= winStart) out.push(pt);
+        }
       }
+      if (!anyBeforeStop && tBase + (k - phiBase) / f > tstop) break;
     }
     return out;
   },

@@ -27,7 +27,7 @@ export default {
     ],
   },
   equipment: [
-    { type: 'VDC', label: { ar: 'مصدر بوابة 3.5 V ومصدر مصرف 10 V', en: 'Gate 3.5 V & Drain 10 V Supplies' }, qty: 2 },
+    { type: 'VDC', label: { ar: 'مصدر بوابة 2.5 V ومصدر مصرف 10 V', en: 'Gate 2.5 V & Drain 10 V Supplies' }, qty: 2 },
     { type: 'R', label: { ar: 'مقاومة بوابة 10 kΩ ومقاومة مصرف 220 Ω', en: 'Resistors 10 kΩ & 220 Ω' }, qty: 2 },
     { type: 'NMOS', label: { ar: 'ترانزستور NMOS 2N7000', en: 'NMOS Transistor 2N7000' }, qty: 1 },
     { type: 'DMM', label: { ar: 'مقياس متعدد رقمي', en: 'Digital Multimeter' }, qty: 1 },
@@ -52,7 +52,7 @@ $$I_D = \\frac{1}{2} k_n (V_{GS} - V_{\\text{th}})^2 (1 + \\lambda V_{DS})$$`,
     title: { ar: 'خصائص MOSFET', en: 'NMOS 2N7000 Characteristics' },
     tags: ['electronics2', 'mosfet', '2N7000'],
     parts: [
-      { id: 'VG', type: 'VDC', x: 4, y: 10, params: { V: 3.5 } },
+      { id: 'VG', type: 'VDC', x: 4, y: 10, params: { V: 2.5 } },
       { id: 'Rg', type: 'R', x: 10, y: 8, params: { R: 10000 } },
       { id: 'M1', type: 'NMOS', x: 15, y: 8, params: { model: '2N7000' } },
       { id: 'Rd', type: 'R', x: 16, y: 4, rot: 90, params: { R: 220 } },
@@ -81,15 +81,15 @@ $$I_D = \\frac{1}{2} k_n (V_{GS} - V_{\\text{th}})^2 (1 + \\lambda V_{DS})$$`,
     {
       id: 'measure-vg',
       text: {
-        ar: 'قس جهد البوابة `vg` وتحقّق من أنه يساوي جهد المصدر $V_G = 3.5\\,\\text{V}$ لعدم مرور تيار في `Rg`.',
-        en: 'Measure gate voltage `vg` and confirm it equals $V_G = 3.5\\,\\text{V}$ because $I_G \\approx 0$.',
+        ar: 'قس جهد البوابة `vg` وتحقّق من أنه يساوي جهد المصدر $V_G = 2.5\\,\\text{V}$ لعدم مرور تيار في `Rg`.',
+        en: 'Measure gate voltage `vg` and confirm it equals $V_G = 2.5\\,\\text{V}$ because $I_G \\approx 0$.',
       },
       hints: {
         ar: 'بما أنّ $I_G = 0$ فلا يوجد هبوط جهد على المقاومة `Rg`.',
         en: 'Because $I_G = 0$, there is zero voltage drop across `Rg`.',
       },
       do: { highlight: ['Rg', 'M1'], open: { kind: 'dmm', target: { net: 'vg' } } },
-      check: { kind: 'measure', target: 'v:vg', expect: 3.5, tol: { abs: 0.05 }, unit: 'V' },
+      check: { kind: 'measure', target: 'v:vg', expect: 2.5, tol: { abs: 0.05 }, unit: 'V' },
     },
     {
       id: 'measure-ig',
@@ -107,8 +107,8 @@ $$I_D = \\frac{1}{2} k_n (V_{GS} - V_{\\text{th}})^2 (1 + \\lambda V_{DS})$$`,
     {
       id: 'measure-vd',
       text: {
-        ar: 'قس جهد المصرف `vd` ($V_{DS}$) عند $V_{GS} = 3.5\\,\\text{V}$ وتأكّد من توصيل الترانزستور ($V_{DS} < V_{DD}$).',
-        en: 'Measure drain voltage `vd` ($V_{DS}$) at $V_{GS} = 3.5\\,\\text{V}$ and verify conduction ($V_{DS} < 10\\,\\text{V}$).',
+        ar: 'قس جهد المصرف `vd` ($V_{DS}$) عند $V_{GS} = 2.5\\,\\text{V}$ وتأكّد من عمل الترانزستور في منطقة التشبع ($V_{DS} \\ge V_{GS} - V_{\\text{th}}$).',
+        en: 'Measure drain voltage `vd` ($V_{DS}$) at $V_{GS} = 2.5\\,\\text{V}$ and verify saturation ($V_{DS} \\ge V_{GS} - V_{\\text{th}}$).',
       },
       hints: {
         ar: 'يمرّ تيار في المصرف مما يسبب هبوطاً للجهد عبر `Rd` فينخفض $V_{DS}$ دون $10\\,\\text{V}$.',

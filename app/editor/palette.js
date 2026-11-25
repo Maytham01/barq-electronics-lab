@@ -13,8 +13,10 @@ const RECENT_STORAGE_KEY = 'barq.recentParts';
 export const PART_SHORTCUTS = Object.freeze({
   R: 'R',
   C: 'C',
-  L: 'L',
-  VDC: 'V',
+  L: '⇧L',
+  VDC: '⇧V',
+  BAT: 'B',
+  IDC: 'I',
   GND: 'G',
   D: 'D',
   NPN: 'N',
@@ -22,7 +24,7 @@ export const PART_SHORTCUTS = Object.freeze({
   OPAMP: 'O',
   SW: 'S',
   POT: 'P',
-  LABEL: 'T',
+  LABEL: '⇧T',
   AMMETER: 'A',
 });
 
@@ -196,7 +198,7 @@ export function mount(el, app = {}) {
     const std = store?.get?.('symbols') || 'iec';
     const theme = store?.get?.('theme') || 'night';
     const colors = resolveCanvasColors(theme, getComputedStyle(document.documentElement));
-    renderPaletteGlyph(canvas, def, { standard: std, theme, colors, width: 48, height: 34 });
+    renderPaletteGlyph(canvas, def, { standard: std, theme, colors, width: 56, height: 38 });
 
     const label = document.createElement('span');
     label.className = 'barq-part-name';
@@ -364,16 +366,32 @@ export function mount(el, app = {}) {
     renderSections();
   });
 
-  // Keyboard navigation inside tile grid
+  searchInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      const firstTile = scrollArea.querySelector('.barq-part-tile');
+      if (firstTile) {
+        e.preventDefault();
+        firstTile.click();
+      }
+    } else if (e.key === 'Escape' && searchQuery) {
+      e.preventDefault();
+      searchInput.value = '';
+      searchQuery = '';
+      renderSections();
+    }
+  });
+
+  // Keyboard navigation inside tile grid (RTL-aware horizontal arrows)
   scrollArea.addEventListener('keydown', (e) => {
     const active = document.activeElement;
     if (!active?.classList?.contains('barq-part-tile')) return;
     const tiles = [...scrollArea.querySelectorAll('.barq-part-tile')];
     const idx = tiles.indexOf(active);
     if (idx < 0) return;
+    const isRtl = i18n.lang() === 'ar';
     let nextIdx = -1;
-    if (e.key === 'ArrowRight') nextIdx = Math.min(tiles.length - 1, idx + 1);
-    else if (e.key === 'ArrowLeft') nextIdx = Math.max(0, idx - 1);
+    if (e.key === 'ArrowRight') nextIdx = isRtl ? Math.max(0, idx - 1) : Math.min(tiles.length - 1, idx + 1);
+    else if (e.key === 'ArrowLeft') nextIdx = isRtl ? Math.min(tiles.length - 1, idx + 1) : Math.max(0, idx - 1);
     else if (e.key === 'ArrowDown') nextIdx = Math.min(tiles.length - 1, idx + 2);
     else if (e.key === 'ArrowUp') nextIdx = Math.max(0, idx - 2);
     if (nextIdx >= 0 && nextIdx !== idx) {

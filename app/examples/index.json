@@ -626,7 +626,7 @@
     "slug": "wien-bridge-oscillator",
     "category": "analog",
     "level": 4,
-    "parts": 11,
+    "parts": 12,
     "title": {
       "ar": "مذبذب قنطرة فين الجيبي",
       "en": "Wien-Bridge Sine Oscillator"

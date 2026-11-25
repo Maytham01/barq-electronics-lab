@@ -19,7 +19,15 @@ function shallowDisplayEqual(a, b) {
     const vb = b[k];
     if (va === vb) continue;
     if (va && vb && typeof va === 'object' && typeof vb === 'object') {
-      if (va.brightness !== vb.brightness || va.state !== vb.state || va.segments !== vb.segments || va.color !== vb.color) {
+      if (
+        va.brightness !== vb.brightness ||
+        va.light !== vb.light ||
+        va.state !== vb.state ||
+        va.value !== vb.value ||
+        va.segments !== vb.segments ||
+        va.color !== vb.color ||
+        Boolean(va.over) !== Boolean(vb.over)
+      ) {
         return false;
       }
     } else {

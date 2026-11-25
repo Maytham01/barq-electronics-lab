@@ -151,6 +151,7 @@ export function createDeck(deckEl, ctxObj) {
 
   function syncLayout() {
     const hasAny = panels.size > 0;
+    deckEl.classList.toggle('is-empty', !hasAny);
     emptyEl.style.display = hasAny ? 'none' : 'flex';
     slotsEl.style.display = hasAny ? 'grid' : 'none';
     slotsEl.classList.toggle('is-split', splitMode && panels.size >= 2);

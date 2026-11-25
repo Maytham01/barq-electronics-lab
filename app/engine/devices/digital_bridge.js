@@ -160,18 +160,24 @@ export const DIN = {
     s.G(n, p, -g);
     s.G(n, n, g);
 
-    if (cin > 0 && s.mode === 'tran') {
+    if (cin > 0) {
       const v = s.x(p) - s.x(n);
       const { geq, ceq } = s.integrate(el, el.s0, cin * v, cin);
-      s.G(p, p, geq);
-      s.G(p, n, -geq);
-      s.G(n, p, -geq);
-      s.G(n, n, geq);
-      s.I(p, -ceq);
-      s.I(n, ceq);
-      el._geq = geq;
-      el._ceq = ceq;
+      if (s.mode === 'tran') {
+        s.G(p, p, geq);
+        s.G(p, n, -geq);
+        s.G(n, p, -geq);
+        s.G(n, n, geq);
+        s.I(p, -ceq);
+        s.I(n, ceq);
+        el._geq = geq;
+        el._ceq = ceq;
+      } else {
+        el._geq = 0;
+        el._ceq = 0;
+      }
     } else {
+      s.integrate(el, el.s0, 0, 0);
       el._geq = 0;
       el._ceq = 0;
     }

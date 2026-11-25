@@ -106,4 +106,15 @@ R2 out 0 10k
     assert.equal(comp2.ok, true, JSON.stringify(comp2.errors));
     assert.equal(comp2.analog.elements.length, 3);
   });
+
+  it('prefixes non-SPICE-prefixed part IDs (e.g. LOAD, PWR) cleanly on export', () => {
+    const net = importSpice('* Prefixed\nV1 in 0 DC 5\nR1 in 0 1k\n.op\n.end');
+    net.parts.find((p) => p.id === 'V1').id = 'PWR';
+    net.parts.find((p) => p.id === 'R1').id = 'LOAD';
+    const exported = exportSpice(net);
+    assert.match(exported, /^VPWR /m);
+    assert.match(exported, /^RLOAD /m);
+    const reimported = importSpice(exported);
+    assert.equal(compile(reimported).ok, true);
+  });
 });

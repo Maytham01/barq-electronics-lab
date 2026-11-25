@@ -305,6 +305,18 @@ export async function bootApp(options = {}) {
     ['labs', './labs/index.js', '#barq-labs', loaders.labs],
   ];
 
+  function ensureModuleStylesheet(href) {
+    if (!document?.head) return;
+    const abs = new URL(href, document.baseURI).href;
+    const exists = Array.from(document.querySelectorAll('link[rel="stylesheet"]'))
+      .some((l) => l.href === abs || l.getAttribute('href') === href);
+    if (exists) return;
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = href;
+    document.head.appendChild(link);
+  }
+
   await Promise.all(
     mountTargets.map(async ([name, url, selector, customLoader]) => {
       const res = await safeLoadModule(url, customLoader);
@@ -316,11 +328,19 @@ export async function bootApp(options = {}) {
         moduleStatus[name] = 'error';
         return;
       }
+      if (name === 'instruments' && !customLoader) {
+        ensureModuleStylesheet('./instruments/instruments.css');
+      }
       const el = document.querySelector(selector);
       try {
         const api = await res.mod.mount(el, app);
         app[name] = api || {};
         moduleStatus[name] = 'loaded';
+        if (name === 'instruments' && !customLoader && app.deckEl) {
+          if (app.deckEl.classList.contains('is-empty') && !app.deckEl.classList.contains('is-collapsed')) {
+            app.deckEl.querySelector('.bi-collapse-btn')?.click();
+          }
+        }
       } catch (err) {
         moduleStatus[name] = 'error';
       }

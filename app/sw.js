@@ -7,7 +7,7 @@
  */
 
 const CACHE_PREFIX = 'barq-cache-';
-const CACHE_VERSION = 'v2';
+const CACHE_VERSION = 'v3';
 const CACHE_NAME = `${CACHE_PREFIX}${CACHE_VERSION}`;
 
 const CORE_ASSETS = [
@@ -92,28 +92,34 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Network-first for index.html / navigation requests
-  if (isIndexRequest(request, url)) {
+  // Network-first for index.html / navigation requests and code/data files
+  // (keeps offline fallback in cache while ensuring fresh modules after updates)
+  const isFontOrVendorStatic = /\.(?:woff2?|ttf|otf)$/i.test(url.pathname);
+  if (isIndexRequest(request, url) || !isFontOrVendorStatic) {
     event.respondWith(
-      fetch(request)
+      fetch(request, { cache: 'no-cache' })
         .then((res) => {
-          if (res && res.ok) {
+          if (res && res.ok && res.type === 'basic') {
             const copy = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', copy)).catch(() => {});
+            const cacheKey = isIndexRequest(request, url) ? './index.html' : request;
+            caches.open(CACHE_NAME).then((cache) => cache.put(cacheKey, copy)).catch(() => {});
           }
           return res;
         })
         .catch(async () => {
           const cachedReq = await caches.match(request);
           if (cachedReq) return cachedReq;
-          const cached = await caches.match('./index.html');
-          return cached || Response.error();
+          if (isIndexRequest(request, url)) {
+            const cached = await caches.match('./index.html');
+            if (cached) return cached;
+          }
+          return Response.error();
         }),
     );
     return;
   }
 
-  // Cache-first with background refresh for static assets & ES modules
+  // Cache-first with background refresh for immutable font assets
   event.respondWith(
     caches.match(request).then((cached) => {
       const networkPromise = fetch(request)

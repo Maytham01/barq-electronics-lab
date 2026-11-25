@@ -17,25 +17,29 @@ export function createBodePanel(inst, ctxObj) {
 
   root.innerHTML = `
     <div class="bi-bode-controls">
-      <div class="bi-field">
-        <label class="bi-field-label" data-k="bode.inNet">${i18n.t('bode.inNet')}</label>
-        <select class="bi-select bi-bode-in"></select>
+      <div class="bi-row bi-row--2col">
+        <div class="bi-field">
+          <label class="bi-field-label" data-k="bode.inNet">${i18n.t('bode.inNet')}</label>
+          <select class="bi-select bi-bode-in"></select>
+        </div>
+        <div class="bi-field">
+          <label class="bi-field-label" data-k="bode.outNet">${i18n.t('bode.outNet')}</label>
+          <select class="bi-select bi-bode-out"></select>
+        </div>
       </div>
-      <div class="bi-field">
-        <label class="bi-field-label" data-k="bode.outNet">${i18n.t('bode.outNet')}</label>
-        <select class="bi-select bi-bode-out"></select>
-      </div>
-      <div class="bi-field">
-        <label class="bi-field-label" data-k="bode.fstart">${i18n.t('bode.fstart')}</label>
-        <input type="text" class="bi-input bq-mono bq-num bi-bode-fs" value="10 Hz"/>
-      </div>
-      <div class="bi-field">
-        <label class="bi-field-label" data-k="bode.fstop">${i18n.t('bode.fstop')}</label>
-        <input type="text" class="bi-input bq-mono bq-num bi-bode-fe" value="1 MHz"/>
+      <div class="bi-row bi-row--2col">
+        <div class="bi-field">
+          <label class="bi-field-label" data-k="bode.fstart">${i18n.t('bode.fstart')}</label>
+          <input type="text" class="bi-input bq-mono bq-num bi-bode-fs" value="10 Hz"/>
+        </div>
+        <div class="bi-field">
+          <label class="bi-field-label" data-k="bode.fstop">${i18n.t('bode.fstop')}</label>
+          <input type="text" class="bi-input bq-mono bq-num bi-bode-fe" value="1 MHz"/>
+        </div>
       </div>
       <button type="button" class="bi-btn bi-btn--brass bi-bode-run">${i18n.t('bode.run')}</button>
 
-      <div class="bi-bode-metrics bq-mono bq-num">
+      <div class="bi-bode-metrics bi-metrics-grid bq-mono bq-num">
         <div><span>${i18n.t('bode.f3db')}:</span> <b data-m="f3db">—</b></div>
         <div><span>${i18n.t('bode.ugf')}:</span> <b data-m="ugf">—</b></div>
         <div><span>${i18n.t('bode.pm')}:</span> <b data-m="pm">—</b></div>

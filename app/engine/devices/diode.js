@@ -170,8 +170,9 @@ function makeDiodeDevice(type, defaultModel, isLed = false) {
       let gTot = gd;
       let ieqTot = id - gd * vd;
 
+      const intD = s.integrate(el, el.s0, qd, cd);
       if (s.mode === 'tran') {
-        const { geq, ceq, ag0 } = s.integrate(el, el.s0, qd, cd);
+        const { geq, ceq, ag0 } = intD;
         const a0 = ag0 ?? (cd > 0 ? geq / cd : 0);
         const ieqCap = ceq + a0 * (qd - cd * vd);
         gTot += geq;
@@ -365,11 +366,24 @@ export const LAMP = {
     const rHot = (Vr * Vr) / Pr;
     const v = s.x(na) - s.x(nk);
     const isTran = s.mode === 'tran';
-    const tPrev = isTran ? (el._TAccepted ?? T_AMB) : T_AMB;
-    const { T, rT, i, g } = solveFilamentTemp(v, rHot, Pr, tPrev, s.dt ?? 0, isTran);
+
+    let T, rT, i, g;
+    if (s.uic && isTran && (s.t ?? 0) === 0) {
+      T = T_AMB;
+      rT = rHot * Math.pow(T_AMB / T_OP, EXP_T);
+      i = v / rT;
+      g = Math.max(1e-9, 1 / rT);
+    } else {
+      const tPrev = isTran ? (el._TAccepted ?? T_AMB) : T_AMB;
+      ({ T, rT, i, g } = solveFilamentTemp(v, rHot, Pr, tPrev, s.dt ?? 0, isTran));
+    }
+
     el._T = T;
     el._rT = rT;
     el._g = g;
+    el._v = v;
+    el._rHot = rHot;
+    el._Pr = Pr;
     const ieq = i - g * v;
     s.G(na, na, g);
     s.G(na, nk, -g);
@@ -383,11 +397,29 @@ export const LAMP = {
   },
   ac(el, s) {
     const [na, nk] = el.n;
-    const g = el._g ?? (1 / Math.max(1e-3, el._rT ?? 10));
-    s.Gc(na, na, g, 0);
-    s.Gc(na, nk, -g, 0);
-    s.Gc(nk, na, -g, 0);
-    s.Gc(nk, nk, g, 0);
+    const T = el._T ?? T_AMB;
+    const rT = el._rT ?? 10;
+    const v = el._v ?? 0;
+    const Pr = el._Pr ?? 5;
+    const w = s.omega ?? 0;
+    const cTh = (TAU_TH * Pr) / (T_OP - T_AMB);
+    const drdT = (EXP_T * rT) / T;
+    const dpLossdT = Pr * (0.85 * ((4 * T * T * T) / T_OP4_MINUS_AMB4) + 0.15 / (T_OP - T_AMB));
+    const denomRe = dpLossdT + (v * v * drdT) / (rT * rT);
+    const denomIm = w * cTh;
+    const denomMag2 = denomRe * denomRe + denomIm * denomIm;
+    let re = 1 / rT;
+    let im = 0;
+    if (denomMag2 > 0 && v !== 0) {
+      const k = (2 * v * v * drdT) / (rT * rT * rT * denomMag2);
+      re -= k * denomRe;
+      im += k * denomIm;
+    }
+    re = Math.max(1e-9, re);
+    s.Gc(na, na, re, im);
+    s.Gc(na, nk, -re, -im);
+    s.Gc(nk, na, -re, -im);
+    s.Gc(nk, nk, re, im);
   },
   probe(el, s) {
     const [na, nk] = el.n;

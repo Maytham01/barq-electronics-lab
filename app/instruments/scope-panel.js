@@ -475,6 +475,17 @@ export function createScopePanel(inst, ctxObj) {
           ys[i] = h * 0.5 - (yS[i] + st.channels[1].offset) * pxY;
         }
         strokeTrace(ctx, xs, ys, N, tokens.ch1, tokens.day, 1.9);
+        if ((measTick++ % 6) === 0) {
+          const m1 = measureWaveform(c1.t, c1.y);
+          const m2 = measureWaveform(c2.t, c2.y);
+          const fs1 = 8 * Math.max(1e-6, st.channels[0].voltsPerDiv);
+          const fs2 = 8 * Math.max(1e-6, st.channels[1].voltsPerDiv);
+          measStrip.innerHTML = `
+            <span>X (CH1) Vpp: <b>${formatReadout(m1.vpp, 'V', { sig: 3, fullScale: fs1 })}</b></span>
+            <span>Y (CH2) Vpp: <b>${formatReadout(m2.vpp, 'V', { sig: 3, fullScale: fs2 })}</b></span>
+            <span>${i18n.t('scope.freq')}: <b>${Number.isFinite(m1.freq) ? formatEng(m1.freq, 'Hz', 4) : '—'}</b></span>
+          `;
+        }
       }
       curHud.textContent = 'X: CH1 · Y: CH2';
       return;

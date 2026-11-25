@@ -650,6 +650,8 @@ export function gradeLabHeadless(lab, engines) {
       const tran = ckt.tran?.({
         tstop: simSpec.tstop,
         tstep: simSpec.tstep ?? simSpec.tstop / 500,
+        tmax: simSpec.tmax,
+        uic: simSpec.uic,
         method: simSpec.method,
       });
       if (tran?.ok) simResults.tran = tran;

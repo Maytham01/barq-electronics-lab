@@ -52,21 +52,23 @@ import { mount as mountInspector } from './inspector.js';
 
 const CLIPBOARD_STORAGE_KEY = 'barq.clipboard.v1';
 
-function ensureStylesheet() {
+function ensureStylesheet(onLoad) {
   if (typeof document === 'undefined') return;
   const href = new URL('./editor.css', import.meta.url).href;
-  const existing = [...document.querySelectorAll('link[rel="stylesheet"]')].some((l) => l.href === href);
+  const existing = [...document.querySelectorAll('link[rel="stylesheet"]')].find((l) => l.href === href);
   if (!existing) {
     const link = document.createElement('link');
     link.rel = 'stylesheet';
     link.href = href;
+    if (onLoad) link.addEventListener('load', onLoad, { once: true });
     document.head.appendChild(link);
   }
 }
 
 export function mount(el, app = {}) {
   if (!el) throw new Error('editor.mount(el, app): target element is required');
-  ensureStylesheet();
+  let onStylesheetLoaded = null;
+  ensureStylesheet(() => onStylesheetLoaded?.());
 
   const catalog = getCatalog(app);
   const docApi = getDocApi(app);
@@ -81,6 +83,12 @@ export function mount(el, app = {}) {
 
   const canvas = isCanvasEl ? el : document.createElement('canvas');
   canvas.className = 'barq-ink-canvas';
+  // Ensure full stage fill immediately even before external editor.css finishes loading
+  if (!isCanvasEl) {
+    canvas.style.display = 'block';
+    canvas.style.width = '100%';
+    canvas.style.height = '100%';
+  }
   canvas.tabIndex = 0;
   canvas.setAttribute('role', 'application');
   canvas.setAttribute('aria-label', i18n.t('canvas.ariaLabel'));
@@ -154,6 +162,11 @@ export function mount(el, app = {}) {
   let kbdCursor = { x: 0, y: 0, visible: false };
   let spacePanDown = false;
   let lastPointerWorld = [0, 0];
+  let pasteStreak = 0;
+  let userAdjustedView = false;
+  let pendingAutoFit = false;
+  let lastFitOpts = {};
+  let fitSettleDeadline = 0;
 
   // Pan/zoom inertia state
   let inertia = null; // { vx, vy, zoomTarget, anchorSx, anchorSy }
@@ -201,7 +214,11 @@ export function mount(el, app = {}) {
     liveTip.classList.remove('is-visible');
   }
 
-  function setView(nextView, { emit = true } = {}) {
+  function setView(nextView, { emit = true, fromUser = true } = {}) {
+    if (fromUser) {
+      userAdjustedView = true;
+      pendingAutoFit = false;
+    }
     const clampedZoom = clamp(nextView.zoom, MIN_ZOOM, MAX_ZOOM);
     view = { x: nextView.x, y: nextView.y, zoom: clampedZoom };
     if (store?.set) store.set('view', view);
@@ -571,16 +588,14 @@ export function mount(el, app = {}) {
       const part = (doc.parts ?? []).find((p) => p.id === hit.id);
       const def = catalog.part?.(part?.type);
 
-      // Momentary Push Button (PB) holds closed while pressed!
-      if (part && def?.interactive === 'press' && (isRunning || !e.shiftKey)) {
+      // Momentary Push Button (PB) holds closed while pressed during simulation!
+      if (part && def?.interactive === 'press' && isRunning && !e.shiftKey) {
         interactiveActiveId = part.id;
         interactiveDrag = { kind: 'pb', partId: part.id };
-        if (isRunning && app.session?.setParam) {
+        if (app.session?.setParam) {
           app.session.setParam(part.id, 'closed', true);
-          setLiveParamOverride(part.id, 'closed', true);
-        } else {
-          setLiveParamOverride(part.id, 'closed', true);
         }
+        setLiveParamOverride(part.id, 'closed', true);
         select([part.id]);
         canvas.setPointerCapture?.(e.pointerId);
         showLiveTip(i18n.t('interactive.pressButton'));
@@ -799,11 +814,16 @@ export function mount(el, app = {}) {
     hoveredHit = hit;
     hoveredNet = (hit.kind === 'pin' || hit.kind === 'wire') ? (hit.net || null) : null;
 
-    // Interactive cursor & tip on hover over SW/PB/POT/LOGICIN
+    // Interactive cursor & tip on hover over SW/PB/POT/LOGICIN or over-rating warning
     if (hit.kind === 'part') {
       const p = (doc.parts ?? []).find((item) => item.id === hit.id);
       const def = catalog.part?.(p?.type);
-      if (def?.interactive) {
+      const faultOver = latestFrame?.display?.[p?.id]?.over;
+      if (faultOver) {
+        interactiveActiveId = null;
+        canvas.style.cursor = def?.interactive ? (def.interactive === 'knob' ? 'ew-resize' : 'pointer') : 'default';
+        showLiveTip(i18n.pick(faultOver.msg) || faultOver.code || i18n.t('inspector.overFault'));
+      } else if (def?.interactive) {
         interactiveActiveId = p.id;
         canvas.style.cursor = def.interactive === 'knob' ? 'ew-resize' : 'pointer';
         const tipKey = def.interactive === 'knob'
@@ -1058,6 +1078,7 @@ export function mount(el, app = {}) {
 
   async function copySelection({ cut = false } = {}) {
     if (selectionSet.size === 0) return;
+    pasteStreak = 0;
     const count = selectionSet.size;
     const json = serializeClipboard(currentDoc(), [...selectionSet]);
     try { localStorage.setItem(CLIPBOARD_STORAGE_KEY, json); } catch {}
@@ -1077,7 +1098,9 @@ export function mount(el, app = {}) {
     }
     const parsed = parseClipboard(text);
     if (!parsed) return;
-    const res = buildPasteOps(currentDoc(), catalog, parsed, [2, 2]);
+    pasteStreak += 1;
+    const step = 2 * pasteStreak;
+    const res = buildPasteOps(currentDoc(), catalog, parsed, [step, step]);
     if (res?.op) {
       applyHistoryOp(res.op);
       select(res.pastedIds);
@@ -1217,9 +1240,10 @@ export function mount(el, app = {}) {
       }
     }
 
-    // Shift+L -> Inductor, Shift+V -> VDC (avoiding shell V=select and L=lang)
+    // Shift+L -> Inductor, Shift+V -> VDC, Shift+T -> Net Label (avoiding shell V/L/T bindings)
     if (e.shiftKey && key === 'l') { e.preventDefault(); e.stopPropagation(); store?.set?.('tool', 'place:L'); return; }
     if (e.shiftKey && key === 'v') { e.preventDefault(); e.stopPropagation(); store?.set?.('tool', 'place:VDC'); return; }
+    if (e.shiftKey && key === 't') { e.preventDefault(); e.stopPropagation(); store?.set?.('tool', 'place:LABEL'); return; }
 
     // Quick part keys when idle in select mode
     if (!e.shiftKey && QUICK_PART_KEYS[key] && (store?.get?.('tool') === 'select' || !store)) {
@@ -1260,6 +1284,8 @@ export function mount(el, app = {}) {
         if (placeGhost) {
           placeGhost.x = kbdCursor.x;
           placeGhost.y = kbdCursor.y;
+        } else if (wireDraft) {
+          updateWirePreview(kbdCursor.x, kbdCursor.y);
         }
         coordsEl.textContent = `${kbdCursor.x}, ${kbdCursor.y}`;
         scheduleDraw();
@@ -1267,7 +1293,7 @@ export function mount(el, app = {}) {
       return;
     }
 
-    // Enter: open inspector or place at keyboard cursor or toggle interactive part
+    // Enter: open inspector, wire via keyboard cursor, place at cursor, select under cursor, or toggle
     if (e.key === 'Enter' && document.activeElement === canvas) {
       e.preventDefault();
       if (placeGhost) {
@@ -1278,8 +1304,37 @@ export function mount(el, app = {}) {
         if (res?.op) {
           applyHistoryOp(res.op);
           select([res.partId]);
+          announce('announce.placed', { name: i18n.pick(placeGhost.def?.name), id: res.partId });
         }
         return;
+      }
+      if ((store?.get?.('tool') || 'select') === 'wire') {
+        const pt = [kbdCursor.x, kbdCursor.y];
+        const [sx, sy] = worldToScreen(pt, view);
+        const hit = hitTestDoc(currentDoc(), catalog, getConnectivityInfo(), sx, sy, view);
+        if (!wireDraft) {
+          kbdCursor.visible = true;
+          wireDraft = { anchors: [pt], preferredBend: 'auto', startDir: null, previewPoints: [pt] };
+        } else {
+          updateWirePreview(pt[0], pt[1]);
+          if (hit.kind === 'pin' || hit.kind === 'wire' ||
+              (wireDraft.anchors.length > 0 && wireDraft.anchors.at(-1)[0] === pt[0] && wireDraft.anchors.at(-1)[1] === pt[1])) {
+            finishWire();
+          } else if (wireDraft.previewPoints?.length >= 2) {
+            wireDraft.anchors = wireDraft.previewPoints;
+          }
+        }
+        scheduleDraw();
+        return;
+      }
+      if (selectionSet.size === 0 && kbdCursor.visible) {
+        const [sx, sy] = worldToScreen([kbdCursor.x, kbdCursor.y], view);
+        const hit = hitTestDoc(currentDoc(), catalog, getConnectivityInfo(), sx, sy, view);
+        if (hit.kind === 'part' || hit.kind === 'pin' || hit.kind === 'wire') {
+          select([hit.id]);
+          announce('announce.selected', { count: 1 });
+          return;
+        }
       }
       if (selectionSet.size === 1) {
         const id = [...selectionSet][0];
@@ -1287,7 +1342,10 @@ export function mount(el, app = {}) {
         if (part && store?.get?.('sim')?.status === 'running') {
           if (handleInteractivePartClick(part, catalog.part?.(part.type))) return;
         }
-        inspectorApi?.focus?.();
+        if (store?.get?.('panels')?.inspector === false) {
+          store?.patch?.('panels', { inspector: true });
+        }
+        setTimeout(() => inspectorApi?.focus?.(), 0);
       }
     }
   }
@@ -1307,18 +1365,43 @@ export function mount(el, app = {}) {
   zoomInBtn.addEventListener('click', () => zoomAtScreenPoint(view.zoom * 1.25, width / 2, height / 2));
   zoomLbl.addEventListener('click', () => fit({ animate: true }));
 
-  // ResizeObserver for crisp layout transitions (e.g., panel toggle)
+  // ResizeObserver for crisp layout transitions (e.g., stylesheet load, panel toggle)
   let resizeObserver = null;
   if (typeof ResizeObserver !== 'undefined') {
     resizeObserver = new ResizeObserver(() => {
+      const prevW = width;
+      const prevH = height;
       updateCanvasSize();
+      if (pendingAutoFit && !userAdjustedView && (width !== prevW || height !== prevH)) {
+        if ((prevW <= 320 && prevH <= 200) || performance.now() <= fitSettleDeadline) {
+          fit({ ...lastFitOpts, animate: false });
+          return;
+        }
+      }
       scheduleDraw();
     });
     resizeObserver.observe(canvas);
   }
 
+  onStylesheetLoaded = () => {
+    updateCanvasSize();
+    if (pendingAutoFit && !userAdjustedView) {
+      fit({ ...lastFitOpts, animate: false });
+    } else {
+      scheduleDraw();
+    }
+  };
+
   // Subscribe to store & bus events
   const unsubs = [];
+  if (app.history?.onChange) {
+    unsubs.push(app.history.onChange(({ source }) => {
+      cachedDoc = null;
+      if (source === 'undo') announce('announce.undone');
+      else if (source === 'redo') announce('announce.redone');
+      scheduleDraw();
+    }));
+  }
   if (store?.sub) {
     unsubs.push(store.sub('tool', updateToolHud));
     unsubs.push(store.sub('selection', (ids) => {
@@ -1340,7 +1423,14 @@ export function mount(el, app = {}) {
     unsubs.push(bus.on('doc:loaded', () => {
       cachedDoc = null;
       liveOverrides.clear();
-      scheduleDraw();
+      userAdjustedView = false;
+      pendingAutoFit = true;
+      fit({ animate: false });
+      if (typeof requestAnimationFrame !== 'undefined') {
+        requestAnimationFrame(() => {
+          if (!userAdjustedView) fit({ animate: false });
+        });
+      }
     }));
     unsubs.push(bus.on('sim:status', ({ status }) => {
       if (status === 'idle') liveOverrides.clear();
@@ -1380,6 +1470,7 @@ export function mount(el, app = {}) {
       liveOverrides.set(partId, entry);
     }
     entry[key] = val;
+    inspectorApi?.syncLiveValues?.(partId);
     scheduleDraw();
   }
 
@@ -1391,30 +1482,36 @@ export function mount(el, app = {}) {
       delete entry[key];
       if (Object.keys(entry).length === 0) liveOverrides.delete(partId);
     }
+    inspectorApi?.syncLiveValues?.(partId);
     scheduleDraw();
   }
 
   function fit(opts = {}) {
     updateCanvasSize();
-    const target = fitDocumentView(currentDoc(), catalog, width, height, opts.padding ?? 72);
+    userAdjustedView = false;
+    pendingAutoFit = true;
+    lastFitOpts = opts;
+    fitSettleDeadline = performance.now() + 900;
+    const target = fitDocumentView(currentDoc(), catalog, width, height, opts.padding);
     if (opts.animate && !reducedMotion()) {
       // Quick smooth interpolation
       const start = { ...view };
       const t0 = performance.now();
       const dur = 220;
       const stepFit = (now) => {
+        if (userAdjustedView) return;
         const u = Math.min(1, (now - t0) / dur);
         const ease = 1 - Math.pow(1 - u, 3);
         setView({
           x: start.x + (target.x - start.x) * ease,
           y: start.y + (target.y - start.y) * ease,
           zoom: start.zoom + (target.zoom - start.zoom) * ease,
-        });
+        }, { fromUser: false });
         if (u < 1) requestAnimationFrame(stepFit);
       };
       requestAnimationFrame(stepFit);
     } else {
-      setView(target);
+      setView(target, { fromUser: false });
     }
     announce('announce.fit');
     return target;

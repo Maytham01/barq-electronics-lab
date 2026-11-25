@@ -8,6 +8,7 @@ import {
   hitTestDoc,
   fitDocumentView,
   orthogonalSimplify,
+  pinOutwardDir,
   routeOrthogonalWire,
   buildObstacles,
   rubberBandWire,
@@ -15,6 +16,7 @@ import {
   insertVertexOnWire,
   spliceInlineSegment,
   selectInMarquee,
+  computeJunctionDots,
 } from '../geometry.js';
 import { computeConnectivity } from '../connectivity-fallback.js';
 import * as catalog from '../../catalog/catalog.js';
@@ -216,4 +218,56 @@ test('selectInMarquee finds overlapping parts and wires', () => {
   };
   const ids = selectInMarquee(doc, catalog, -1, -1, 7, 7);
   assert.deepEqual(ids.sort(), ['R1', 'w1']);
+});
+
+test('pinOutwardDir computes geometric outward unit vectors regardless of catalog string dir', () => {
+  const rDef = catalog.part('R');
+  const opDef = catalog.part('OPAMP');
+  const rPart = { id: 'R1', type: 'R', x: 10, y: 10, rot: 0, mirror: false };
+  assert.deepEqual(pinOutwardDir(rPart, rDef, 'a'), [-1, 0]);
+  assert.deepEqual(pinOutwardDir(rPart, rDef, 'b'), [1, 0]);
+
+  const rRot90 = { id: 'R1', type: 'R', x: 10, y: 10, rot: 90, mirror: false };
+  assert.deepEqual(pinOutwardDir(rRot90, rDef, 'a'), [0, -1]);
+  assert.deepEqual(pinOutwardDir(rRot90, rDef, 'b'), [0, 1]);
+
+  const opMir = { id: 'U1', type: 'OPAMP', x: 0, y: 0, rot: 0, mirror: true };
+  assert.deepEqual(pinOutwardDir(opMir, opDef, 'inp'), [1, 0]);
+  assert.deepEqual(pinOutwardDir(opMir, opDef, 'out'), [-1, 0]);
+});
+
+test('fitDocumentView caps automatic zoom at 2.0 and leaves ~12% margin', () => {
+  const doc = {
+    parts: [
+      { id: 'R1', type: 'R', x: 5, y: 5, rot: 0, params: { R: 1000 } },
+    ],
+    wires: [],
+  };
+  const view = fitDocumentView(doc, catalog, 1600, 1000);
+  assert.equal(view.zoom, 2);
+
+  const wideDoc = {
+    parts: [
+      { id: 'R1', type: 'R', x: 0, y: 0, rot: 0, params: { R: 1000 } },
+      { id: 'R2', type: 'R', x: 40, y: 0, rot: 0, params: { R: 1000 } },
+    ],
+    wires: [],
+  };
+  const wideView = fitDocumentView(wideDoc, catalog, 1000, 800);
+  const leftScreen = worldToScreen([-2, 0], wideView)[0];
+  const rightScreen = worldToScreen([42, 0], wideView)[0];
+  assert.ok(leftScreen >= 100, `expected >= 10% left margin, got ${leftScreen}`);
+  assert.ok(1000 - rightScreen >= 100, `expected >= 10% right margin, got ${1000 - rightScreen}`);
+});
+
+test('computeJunctionDots trusts empty junctions when connectivityInfo is provided', () => {
+  const doc = {
+    parts: [],
+    wires: [
+      { id: 'w1', points: [[0, 0], [10, 0]] },
+      { id: 'w2', points: [[5, -4], [5, 4]] }, // crossing without vertex -> 0 junctions
+    ],
+  };
+  const conn = computeConnectivity(doc, catalog);
+  assert.deepEqual(computeJunctionDots(doc, catalog, conn), []);
 });

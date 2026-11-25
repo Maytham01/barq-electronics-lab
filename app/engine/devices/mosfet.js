@@ -146,18 +146,23 @@ function makeMosDevice(type, defaultPolarity) {
       el.s2 = c.state(el, 2);
       el._vgs = 0;
       el._vgd = 0;
+      el._vbd = 0;
       el._vgsAccepted = 0;
       el._vgdAccepted = 0;
+      el._vbdAccepted = 0;
     },
     limit(el, s) {
       const m = resolveMosModel(el, defaultPolarity);
       const [nd, ng, ns] = el.n;
       const jd = m.RD > 0 ? el.di : nd;
       const js = m.RS > 0 ? el.si : ns;
+      const jb = ns;
       const sp = m.sp;
+      const vt = s.vt ? s.vt() : 0.025864;
 
       const vgsRaw = sp * (s.x(ng) - s.x(js));
       const vgdRaw = sp * (s.x(ng) - s.x(jd));
+      const vbdRaw = sp * (s.x(jb) - s.x(jd));
 
       const vgsOld = s.first
         ? (s.mode === 'tran' ? (el._vgsAccepted ?? sp * (s.xo(ng) - s.xo(js))) : sp * (s.xo(ng) - s.xo(js)))
@@ -165,16 +170,23 @@ function makeMosDevice(type, defaultPolarity) {
       const vgdOld = s.first
         ? (s.mode === 'tran' ? (el._vgdAccepted ?? sp * (s.xo(ng) - s.xo(jd))) : sp * (s.xo(ng) - s.xo(jd)))
         : (el._vgd ?? 0);
+      const vbdOld = s.first
+        ? (s.mode === 'tran' ? (el._vbdAccepted ?? sp * (s.xo(jb) - s.xo(jd))) : sp * (s.xo(jb) - s.xo(jd)))
+        : (el._vbd ?? 0);
 
       const vgs = s.fetlim(vgsRaw, vgsOld, m.vtoNorm);
       const vgd = s.fetlim(vgdRaw, vgdOld, m.vtoNorm);
+      const vcritBd = vt * Math.log(Math.max(vt / (Math.SQRT2 * m.IS_BD), 1));
+      const vbd = s.pnjlim(vbdRaw, vbdOld, vt, vcritBd);
 
       el._vgs = vgs;
       el._vgd = vgd;
+      el._vbd = vbd;
       el._vgsRaw = vgsRaw;
       el._vgdRaw = vgdRaw;
+      el._vbdRaw = vbdRaw;
 
-      if (Math.abs(vgs - vgsRaw) > 1e-6 || Math.abs(vgd - vgdRaw) > 1e-6) {
+      if (Math.abs(vgs - vgsRaw) > 1e-6 || Math.abs(vgd - vgdRaw) > 1e-6 || Math.abs(vbd - vbdRaw) > 1e-6) {
         s.noncon();
       }
     },
@@ -190,11 +202,13 @@ function makeMosDevice(type, defaultPolarity) {
 
       const vgsRaw = sp * (s.x(ng) - s.x(js));
       const vgdRaw = sp * (s.x(ng) - s.x(jd));
+      const vbdRaw = sp * (s.x(jb) - s.x(jd));
 
-      let vgs, vgd;
-      if (el._vgs !== undefined && el._vgsRaw === vgsRaw && el._vgdRaw === vgdRaw) {
+      let vgs, vgd, vbd;
+      if (el._vgs !== undefined && el._vgsRaw === vgsRaw && el._vgdRaw === vgdRaw && el._vbdRaw === vbdRaw) {
         vgs = el._vgs;
         vgd = el._vgd;
+        vbd = el._vbd;
       } else {
         const vgsOld = s.first
           ? (s.mode === 'tran' ? (el._vgsAccepted ?? sp * (s.xo(ng) - s.xo(js))) : sp * (s.xo(ng) - s.xo(js)))
@@ -202,18 +216,26 @@ function makeMosDevice(type, defaultPolarity) {
         const vgdOld = s.first
           ? (s.mode === 'tran' ? (el._vgdAccepted ?? sp * (s.xo(ng) - s.xo(jd))) : sp * (s.xo(ng) - s.xo(jd)))
           : (el._vgd ?? 0);
+        const vbdOld = s.first
+          ? (s.mode === 'tran' ? (el._vbdAccepted ?? sp * (s.xo(jb) - s.xo(jd))) : sp * (s.xo(jb) - s.xo(jd)))
+          : (el._vbd ?? 0);
         vgs = s.fetlim(vgsRaw, vgsOld, m.vtoNorm);
         vgd = s.fetlim(vgdRaw, vgdOld, m.vtoNorm);
+        const vcritBd = vt * Math.log(Math.max(vt / (Math.SQRT2 * m.IS_BD), 1));
+        vbd = s.pnjlim(vbdRaw, vbdOld, vt, vcritBd);
         el._vgs = vgs;
         el._vgd = vgd;
-        if (Math.abs(vgs - vgsRaw) > 1e-6 || Math.abs(vgd - vgdRaw) > 1e-6) s.noncon();
+        el._vbd = vbd;
+        if (Math.abs(vgs - vgsRaw) > 1e-6 || Math.abs(vgd - vgdRaw) > 1e-6 || Math.abs(vbd - vbdRaw) > 1e-6) {
+          s.noncon();
+        }
       }
       el._vgsRaw = undefined;
       el._vgdRaw = undefined;
+      el._vbdRaw = undefined;
 
       const vds = vgs - vgd;
       const vbs = sp * (s.x(jb) - s.x(js));
-      const vbd = sp * (s.x(jb) - s.x(jd));
       const modeDir = vds >= 0 ? 1 : -1;
       const ch = modeDir > 0
         ? evalChannel(vgs, vds, vbs, m)
@@ -263,12 +285,13 @@ function makeMosDevice(type, defaultPolarity) {
       let gBdTot = gbd;
       let ieqBdTot = sp * (ibd - gbd * vbd);
 
-      if (s.mode === 'tran') {
-        const vgsTerm = s.x(ng) - s.x(js);
-        const vgdTerm = s.x(ng) - s.x(jd);
-        const vbdTerm = s.x(jb) - s.x(jd);
+      const vgsTerm = s.x(ng) - s.x(js);
+      const vgdTerm = s.x(ng) - s.x(jd);
+      const intGs = s.integrate(el, el.s0, m.CGSO * vgsTerm, m.CGSO);
+      const intGd = s.integrate(el, el.s1, m.CGDO * vgdTerm, m.CGDO);
+      const intBd = s.integrate(el, el.s2, sp * depBd.q, depBd.c);
 
-        const intGs = s.integrate(el, el.s0, m.CGSO * vgsTerm, m.CGSO);
+      if (s.mode === 'tran') {
         s.G(ng, ng, intGs.geq);
         s.G(ng, js, -intGs.geq);
         s.G(js, ng, -intGs.geq);
@@ -276,7 +299,6 @@ function makeMosDevice(type, defaultPolarity) {
         s.I(ng, -intGs.ceq);
         s.I(js, intGs.ceq);
 
-        const intGd = s.integrate(el, el.s1, m.CGDO * vgdTerm, m.CGDO);
         s.G(ng, ng, intGd.geq);
         s.G(ng, jd, -intGd.geq);
         s.G(jd, ng, -intGd.geq);
@@ -284,9 +306,8 @@ function makeMosDevice(type, defaultPolarity) {
         s.I(ng, -intGd.ceq);
         s.I(jd, intGd.ceq);
 
-        const intBd = s.integrate(el, el.s2, sp * depBd.q, depBd.c);
         const a0Bd = intBd.ag0 ?? (depBd.c > 0 ? intBd.geq / depBd.c : 0);
-        const ieqCapBd = intBd.ceq + a0Bd * (sp * depBd.q - depBd.c * vbdTerm);
+        const ieqCapBd = intBd.ceq + a0Bd * sp * (depBd.q - depBd.c * vbd);
         gBdTot += intBd.geq;
         ieqBdTot += ieqCapBd;
 
@@ -314,10 +335,13 @@ function makeMosDevice(type, defaultPolarity) {
       const [nd, ng, ns] = el.n;
       const jd = m.RD > 0 ? el.di : nd;
       const js = m.RS > 0 ? el.si : ns;
+      const jb = ns;
       el._vgsAccepted = m.sp * (s.x(ng) - s.x(js));
       el._vgdAccepted = m.sp * (s.x(ng) - s.x(jd));
+      el._vbdAccepted = m.sp * (s.x(jb) - s.x(jd));
       el._vgs = el._vgsAccepted;
       el._vgd = el._vgdAccepted;
+      el._vbd = el._vbdAccepted;
     },
     ac(el, s) {
       const m = el._m || resolveMosModel(el, defaultPolarity);

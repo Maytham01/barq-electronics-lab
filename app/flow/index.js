@@ -232,8 +232,8 @@ export function mount(el, app = {}) {
         sparked = true;
       }
       if (checkLiveCurrents) {
-        const pinA = part.type === 'SPDT' ? `${part.id}.a` : `${part.id}.a`;
-        const pinB = part.type === 'SPDT' ? `${part.id}.b` : `${part.id}.b`;
+        const pinA = part.type === 'SPDT' ? `${part.id}.c` : `${part.id}.a`;
+        const pinB = part.type === 'SPDT' ? `${part.id}.a` : `${part.id}.b`;
         const ia = pinCurrents.get(pinA) ?? 0;
         const ib = pinCurrents.get(pinB) ?? 0;
         const mag = Math.max(Math.abs(ia), Math.abs(ib));

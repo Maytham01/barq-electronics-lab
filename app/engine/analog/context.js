@@ -536,7 +536,7 @@ export function estimateLTERatio(ctx, dt, dt1, dt2, method, order, historyCount)
  */
 export function evaluateProbes(ctx, out = {}) {
   const { elements, elemDevices, s } = ctx;
-  const { iObj, iArr, pArr, pinIArr, probesOut } = out;
+  const { iObj, pObj, iArr, pArr, pinIArr, probesOut } = out;
   let pinOffset = 0;
 
   for (let idx = 0; idx < elements.length; idx++) {
@@ -555,6 +555,7 @@ export function evaluateProbes(ctx, out = {}) {
     const pVal = res && Number.isFinite(res.p) ? res.p : 0;
 
     if (iObj) iObj[el.id] = i0;
+    if (pObj) pObj[el.id] = pVal;
     if (iArr) iArr[idx] = i0;
     if (pArr) pArr[idx] = pVal;
     if (pinIArr) {

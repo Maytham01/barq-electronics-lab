@@ -92,8 +92,8 @@ export const TIMER555 = {
     stampConductance(s, reset, vcc, G_RST_PULLUP);
 
     let alpha;
-    if (s.mode !== 'tran') {
-      // Hold Q = 0 during DC OP so astable oscillators settle with C discharged
+    if (s.mode !== 'tran' || (s.first && (s.t ?? 0) === 0)) {
+      // Hold Q = 0 during DC OP / initial t=0 solve so astable oscillators settle with C discharged
       el._Q = 0;
       el._alpha = 0;
       el._alphaStart = 0;

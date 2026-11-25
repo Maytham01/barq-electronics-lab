@@ -29,7 +29,7 @@ export const EDITOR_STRINGS = {
     'symbols.standard': 'معيار الرموز',
 
     'palette.title': 'العناصر',
-    'palette.search': 'ابحث بالعربية أو الإنجليزية أو الرمز (R, مقاومة...)',
+    'palette.search': 'ابحث (R، مقاومة، cap…)',
     'palette.recent': 'المستخدمة مؤخراً',
     'palette.empty': 'لا توجد عناصر مطابقة للبحث',
     'palette.cat.all': 'الكل',
@@ -67,6 +67,7 @@ export const EDITOR_STRINGS = {
     'inspector.multi.count': '{count} عناصر محددة',
     'inspector.scrubHint': 'اسحب أفقياً لتعديل القيمة',
     'inspector.liveBadge': 'حيّ',
+    'inspector.overFault': 'تجاوز الحدّ الاسمي',
 
     'val.invalidNumber': 'أدخل قيمة هندسية صحيحة مثل 4.7k أو 10u',
     'val.tooSmall': 'القيمة أصغر من الحد الأدنى ({min})',
@@ -127,7 +128,7 @@ export const EDITOR_STRINGS = {
     'symbols.standard': 'Symbol Standard',
 
     'palette.title': 'Components',
-    'palette.search': 'Search Arabic, English, or SPICE (R, resistor...)',
+    'palette.search': 'Search (R, C, مقاومة…)',
     'palette.recent': 'Recent',
     'palette.empty': 'No matching components found',
     'palette.cat.all': 'All',
@@ -165,6 +166,7 @@ export const EDITOR_STRINGS = {
     'inspector.multi.count': '{count} items selected',
     'inspector.scrubHint': 'Drag horizontally to scrub value',
     'inspector.liveBadge': 'LIVE',
+    'inspector.overFault': 'Rating Exceeded',
 
     'val.invalidNumber': 'Enter a valid engineering value (e.g. 4.7k, 10u)',
     'val.tooSmall': 'Value is below minimum ({min})',

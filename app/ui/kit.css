@@ -117,6 +117,7 @@
   font-size: var(--text-sm);
   color: var(--ink-2);
   max-inline-size: 32ch;
+  text-wrap: balance;
 }
 
 /* --------------------------------------------------------------------------

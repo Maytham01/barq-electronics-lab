@@ -54,11 +54,11 @@ $$\\Delta V_r \\approx \\frac{V_p}{f R_L C_1} \\approx 1.5\\text{–}1.8\\,\\tex
       { id: 'V1', type: 'VSIN', x: 4, y: 8, params: { VO: 0, VA: 10, f: 50 } },
       // Branch 1: unfiltered half-wave
       { id: 'D1', type: 'D', x: 11, y: 4, params: { model: '1N4148' } },
-      { id: 'R1', type: 'R', x: 16, y: 7, rot: 90, params: { R: 1000 } },
+      { id: 'R1', type: 'R', x: 15, y: 7, rot: 90, params: { R: 1000 } },
       // Branch 2: capacitor-filtered half-wave
       { id: 'D2', type: 'D', x: 11, y: 12, params: { model: '1N4148' } },
-      { id: 'C1', type: 'C', x: 16, y: 15, rot: 90, params: { C: 100e-6, ic: 0 } },
-      { id: 'R2', type: 'R', x: 21, y: 15, rot: 90, params: { R: 1000 } },
+      { id: 'C1', type: 'C', x: 18, y: 15, rot: 90, params: { C: 100e-6, ic: 0 } },
+      { id: 'R2', type: 'R', x: 23, y: 15, rot: 90, params: { R: 1000 } },
       { id: 'GND1', type: 'GND', x: 4, y: 18 },
     ],
     connect: [

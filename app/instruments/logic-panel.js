@@ -281,10 +281,15 @@ export function createLogicPanel(inst, ctxObj) {
     }
 
     if ((decTick++ % 10) === 0) {
-      const recent = decoded.slice(-12);
-      decodedBar.innerHTML = recent.length
-        ? recent.map((d) => `<span class="bi-dec-pill ${d.ok ? '' : 'is-err'}">${d.label}</span>`).join('')
-        : `<span class="bq-muted">${formatStepEng(span, 's')}</span>`;
+      const recent = decoded.slice(-10);
+      if (recent.length && decSel.value === 'uart') {
+        const txt = recent.map((d) => d.label.match(/^'(.)'/)?.[1] ?? '?').join('');
+        decodedBar.innerHTML = `<span class="bi-dec-summary">${i18n.t('logic.decodedFrames')}: <b>"${txt}"</b> (${decoded.length})</span>`;
+      } else if (recent.length) {
+        decodedBar.innerHTML = recent.map((d) => `<span class="bi-dec-pill ${d.ok ? '' : 'is-err'}">${d.label}</span>`).join('');
+      } else {
+        decodedBar.innerHTML = `<span class="bq-muted">${formatStepEng(span, 's')}</span>`;
+      }
     }
   }
 

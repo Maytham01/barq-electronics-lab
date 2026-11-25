@@ -125,3 +125,44 @@ test('evaluateEffects creates part glows and detects over-rating faults', () => 
   assert.equal(faults.length, 3);
   assert.ok(faults.every((f) => f.msg.ar && f.msg.en));
 });
+
+test('evaluateEffects supports both A12 string LOGICOUT display and generic frame.display.over', () => {
+  const doc = {
+    parts: [
+      { id: 'U1', type: 'LOGICOUT', x: 4, y: 2, rot: 0 },
+      { id: 'U2', type: 'LOGICOUT', x: 8, y: 2, rot: 0 },
+      { id: 'Q1', type: 'NPN', x: 12, y: 2, rot: 0 },
+    ],
+  };
+  const ranger = createVoltageRanger();
+  const { effects, faults } = evaluateEffects({
+    doc,
+    frame: {
+      display: {
+        U1: { state: 1, value: '1', brightness: 1 },
+        U2: { state: 2, value: 'X', brightness: 0 },
+        Q1: { over: { code: 'E_OVER_TEMP', msg: { ar: 'حرارة زائدة', en: 'Over temperature' } } },
+      },
+    },
+    topology: null,
+    pinNetMap: new Map(),
+    netVoltages: new Map(),
+    pinCurrents: new Map(),
+    partPower: new Map(),
+    junctions: [],
+    sparks: [],
+    ranger,
+    theme: 'day',
+    simActive: true,
+    ledColorFn: sampleLedColor,
+    lampColorFn: sampleLampColor,
+  });
+
+  const logicGlows = effects.filter((e) => e.type === EFFECT_TYPE.LOGIC_GLOW);
+  assert.equal(logicGlows.length, 2);
+  assert.equal(logicGlows[0].aux0, 0); // 1 = crisp logic high
+  assert.equal(logicGlows[1].aux0, 1); // X = uncertain pulse
+  assert.equal(faults.length, 1);
+  assert.equal(faults[0].partId, 'Q1');
+  assert.equal(faults[0].msg.en, 'Over temperature');
+});

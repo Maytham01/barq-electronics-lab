@@ -1332,7 +1332,10 @@ export function runTran(ctx, { tstop, tstep, tmax, uic = false, method = 'trap',
 /**
  * Creates a realtime interactive transient simulation controller (CONTRACT §8.1).
  */
-export function createRealtime(ctx, { tmax = 1e-4, method = 'trap', uic = false, trapDamping } = {}) {
+export function createRealtime(
+  ctx,
+  { tmax = 1e-4, method = 'trap', uic = false, trapDamping, initialState = null } = {}
+) {
   const stepper = new TransientStepper(ctx, {
     tstep: tmax,
     tmax,
@@ -1340,7 +1343,40 @@ export function createRealtime(ctx, { tmax = 1e-4, method = 'trap', uic = false,
     method,
     trapDamping
   });
-  stepper.init();
+  if (initialState && typeof initialState === 'object' && initialState.v) {
+    const tSaved = Number(initialState.t) || 0;
+    ctx.x.fill(0);
+    for (let i = 0; i < ctx.nodeOrder.length; i++) {
+      const name = ctx.nodeOrder[i];
+      const row = ctx.nodeOrderIdxToMna[i];
+      if (row >= 0 && Number.isFinite(initialState.v[name])) {
+        ctx.x[row] = initialState.v[name];
+      }
+    }
+    // Seed reactive states at initialState.v, then take a tiny 1e-12 s BE settle so branch currents match KCL/KVL
+    ctx.s.mode = 'dcop';
+    ctx.s.t = tSaved;
+    ctx.s.dt = 0;
+    ctx.s.first = true;
+    ctx.integ.kind = 'dc';
+    for (let i = 0; i < ctx.elements.length; i++) {
+      ctx.elemDevices[i].load(ctx.elements[i], ctx.s);
+    }
+    ctx.xo.set(ctx.x);
+    ctx.state1.set(ctx.state0);
+    ctx.state2.set(ctx.state0);
+    ctx.state3.set(ctx.state0);
+    ctx.ccap1.set(ctx.ccap0);
+    stepper.t = tSaved;
+    stepper.dt = Math.min(tmax, 1e-5);
+    stepper.order = 1;
+    stepper.advanceTo(tSaved + 1e-12);
+    stepper.t = tSaved;
+    stepper.order = 1;
+    stepper.historyCount = 1;
+  } else {
+    stepper.init();
+  }
 
   const nodeOrder = [...ctx.nodeOrder];
   const elemOrder = [...ctx.elemOrder];
@@ -1415,11 +1451,13 @@ export function runOP(ctx) {
 
   const v = extractNodeVoltagesObject(ctx);
   const i = {};
-  evaluateProbes(ctx, { iObj: i });
+  const p = {};
+  evaluateProbes(ctx, { iObj: i, pObj: p });
   return {
     ok: true,
     v,
     i,
+    p,
     iters: res.iters,
     method: res.method,
     warnings

@@ -198,8 +198,9 @@
 }
 
 .bi-lens-hud-bot {
-  inset-block-end: 34px;
+  inset-block-end: 32px;
   color: var(--ink-2, #A9A69C);
+  gap: 1px;
 }
 
 .bi-lens-net {
@@ -215,11 +216,22 @@
 .bi-lens-scale {
   color: var(--ink, #E9E4D8);
   font-size: 9.5px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: rgba(7, 10, 18, 0.78);
 }
 
 .bi-lens-meas {
   color: var(--brass-2, #E6C887);
   font-size: 9.5px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: rgba(7, 10, 18, 0.78);
+}
+
+:root[data-theme="day"] .bi-lens-scale,
+:root[data-theme="day"] .bi-lens-meas {
+  background: rgba(244, 239, 228, 0.88);
 }
 
 .bi-lens-actions {
@@ -381,14 +393,27 @@
   border-top: 1px solid var(--line-brass, rgba(200, 161, 90, 0.3));
   color: var(--ink, #E9E4D8);
   font-family: var(--font-sans, sans-serif);
-  min-block-size: 256px;
-  max-block-size: 360px;
+  block-size: min(var(--deck-h, 240px), 36vh);
+  min-block-size: 0;
+  max-block-size: 100%;
   overflow: hidden;
 }
 
+.bi-deck.is-empty:not(.is-collapsed) {
+  block-size: min(148px, 28vh);
+}
+
 .bi-deck.is-collapsed {
-  min-block-size: 38px;
-  max-block-size: 38px;
+  block-size: 36px;
+  min-block-size: 36px;
+  max-block-size: 36px;
+}
+
+@media (max-width: 719px) {
+  .bi-deck {
+    block-size: 100%;
+    max-block-size: none;
+  }
 }
 
 .bi-deck.is-collapsed .bi-deck-stage {
@@ -593,9 +618,12 @@
   background: var(--sky-0, #070A12);
   border: 1px solid var(--line-2, rgba(233, 228, 216, 0.18));
   border-radius: var(--radius-sm, 6px);
-  padding: 3px 7px;
-  font-size: 12px;
+  padding: 3px 6px;
+  font-size: 11.5px;
   color: var(--ink, #E9E4D8);
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  box-sizing: border-box;
 }
 
 .bi-field-label {
@@ -666,7 +694,7 @@
 
 .bi-scope-panel {
   display: grid;
-  grid-template-columns: 1fr 296px;
+  grid-template-columns: 1fr 352px;
   inline-size: 100%;
   block-size: 100%;
   min-block-size: 0;
@@ -684,8 +712,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 5px;
-  padding: 5px 8px;
+  gap: 4px;
+  padding: 4px 8px;
   border-bottom: 1px solid var(--line, rgba(233, 228, 216, 0.1));
 }
 
@@ -710,7 +738,7 @@
 .bi-scope-screen-wrap {
   position: relative;
   flex: 1 1 auto;
-  min-block-size: 110px;
+  min-block-size: 96px;
   overflow: hidden;
   background: var(--sky-0, #070A12);
 }
@@ -756,8 +784,9 @@
 .bi-scope-side {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 6px 8px;
+  gap: 5px;
+  padding: 5px 8px;
+  min-block-size: 0;
   overflow-y: auto;
 }
 
@@ -772,7 +801,7 @@
   align-items: center;
   justify-content: center;
   gap: 4px;
-  padding: 3px;
+  padding: 2px 3px;
   font-size: 11px;
   border-radius: 5px;
   border: 1px solid var(--line, rgba(233, 228, 216, 0.14));
@@ -801,26 +830,65 @@
   flex-wrap: wrap;
 }
 
+.bi-row--tight {
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+
+.bi-row--2col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.bi-ch-net {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+
+.bi-scope-knobs-strip {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 3px;
+  margin-block-start: auto;
+  padding-block-start: 2px;
+}
+
+.bi-knobs-divider {
+  inline-size: 1px;
+  align-self: stretch;
+  background: var(--line, rgba(233, 228, 216, 0.12));
+  margin-inline: 2px;
+}
+
 .bi-knobs-pair,
 .bi-knobs-row {
   display: flex;
   align-items: flex-start;
   justify-content: space-around;
-  gap: 8px;
-  flex: 1;
+  gap: 4px;
+}
+
+.bi-knobs-pair {
+  flex: 2 1 0;
+}
+
+.bi-knobs-row {
+  flex: 3 1 0;
 }
 
 .bi-section-hdr {
-  font-size: 10.5px;
+  font-size: 10px;
   color: var(--brass, #C8A15A);
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  margin-block-end: 3px;
+  flex-shrink: 0;
 }
 
 .bi-trig-box {
   border-top: 1px solid var(--line, rgba(233, 228, 216, 0.1));
-  padding-top: 5px;
+  padding-top: 4px;
 }
 
 /* ── DMM Deck Panel ────────────────────────────────────────────────────── */
@@ -828,9 +896,11 @@
 .bi-dmm-panel {
   display: grid;
   grid-template-columns: 1.2fr 1fr;
-  gap: 12px;
-  padding: 10px 14px;
+  gap: 10px;
+  padding: 8px 12px;
   inline-size: 100%;
+  block-size: 100%;
+  min-block-size: 0;
   overflow-y: auto;
 }
 
@@ -838,8 +908,9 @@
 .bi-dmm-ctrl-col {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
   min-inline-size: 0;
+  min-block-size: 0;
 }
 
 .bi-dmm-modes {
@@ -852,10 +923,10 @@
   background: var(--sky-0, #070A12);
   border: 1px solid var(--line-brass, rgba(200, 161, 90, 0.36));
   border-radius: var(--radius, 10px);
-  padding: 10px 14px;
+  padding: 8px 12px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
 }
 
 .bi-dmm-flags {
@@ -870,7 +941,7 @@
 }
 
 .bi-dmm-digits {
-  font-size: 28px;
+  font-size: 24px;
   font-weight: 600;
   color: var(--ch-1, #2FD3C6);
   letter-spacing: -0.02em;
@@ -910,6 +981,7 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
+  min-inline-size: 0;
 }
 
 .bi-field-inline {
@@ -1033,9 +1105,9 @@
 .bi-bode-panel,
 .bi-curve-panel {
   display: grid;
-  grid-template-columns: 220px 1fr;
+  grid-template-columns: 248px 1fr;
   gap: 10px;
-  padding: 8px 12px;
+  padding: 6px 10px;
   inline-size: 100%;
   block-size: 100%;
   min-block-size: 0;
@@ -1045,7 +1117,8 @@
 .bi-curve-controls {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
+  min-block-size: 0;
   overflow-y: auto;
 }
 
@@ -1053,13 +1126,18 @@
 .bi-curve-metrics {
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  font-size: 11.5px;
-  padding: 6px 8px;
+  gap: 2px;
+  font-size: 11px;
+  padding: 5px 8px;
   border-radius: 6px;
   background: var(--sky-0, #070A12);
   border: 1px solid var(--line, rgba(233, 228, 216, 0.12));
   color: var(--ink-2, #A9A69C);
+}
+.bi-metrics-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px 8px;
 }
 .bi-bode-metrics b,
 .bi-curve-metrics b {
@@ -1084,7 +1162,7 @@
 .bi-bode-canvas-wrap,
 .bi-curve-plot-wrap {
   flex: 1 1 auto;
-  min-block-size: 130px;
+  min-block-size: 96px;
   border: 1px solid var(--line, rgba(233, 228, 216, 0.12));
   border-radius: 8px;
   overflow: hidden;
@@ -1129,7 +1207,7 @@
 
 .bi-logic-canvas-wrap {
   flex: 1 1 auto;
-  min-block-size: 120px;
+  min-block-size: 96px;
   overflow: hidden;
 }
 
@@ -1141,12 +1219,19 @@
 
 .bi-logic-decoded {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  align-items: center;
   gap: 5px;
-  padding: 4px 10px;
+  padding: 3px 10px;
   border-top: 1px solid var(--line, rgba(233, 228, 216, 0.1));
   background: var(--sky-2, #141B2E);
   font-size: 11px;
+  overflow-x: auto;
+  flex-shrink: 0;
+}
+
+.bi-dec-summary b {
+  color: var(--ch-2, #F2C14E);
 }
 
 .bi-dec-pill {

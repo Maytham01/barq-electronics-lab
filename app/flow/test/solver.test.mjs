@@ -246,3 +246,36 @@ test('300-wire circuit compiles and solves well within real-time frame budget', 
   const perFrameMs = (performance.now() - t0) / 60;
   assert.ok(perFrameMs < 5.0, `Expected < 5ms/frame for 300 wires, got ${perFrameMs.toFixed(3)}ms`);
 });
+
+test('mixed-signal net with zero-pinI digital driver distributes full load current from driver pin', () => {
+  // CLOCK1.y at (0,0) drives net N_CLK -> splits at (4,0) to R1.a (8,0) and D1.a (4,4)
+  const wires = [
+    { wireId: 'w1', net: 'N_CLK', points: [[0, 0], [8, 0]] },
+    { wireId: 'w2', net: 'N_CLK', points: [[4, 0], [4, 4]] },
+  ];
+  const pins = [
+    { key: 'CLOCK1.y', partId: 'CLOCK1', partType: 'CLOCK', pinId: 'y', x: 0, y: 0, net: 'N_CLK' },
+    { key: 'R1.a', partId: 'R1', partType: 'R', pinId: 'a', x: 8, y: 0, net: 'N_CLK' },
+    { key: 'D1.a', partId: 'D1', partType: 'LED', pinId: 'a', x: 4, y: 4, net: 'N_CLK' },
+  ];
+  const compiled = buildNetGraphs(wires, pins);
+  const { edgeCurrents, junctions } = solveNetCurrents(compiled, {
+    'CLOCK1.y': 0,
+    'R1.a': 0.012,
+    'D1.a': 0.008,
+  });
+
+  const byCoord = new Map(compiled.edges.map((e, i) => [`${e.x0},${e.y0}->${e.x1},${e.y1}`, edgeCurrents[i]]));
+  assert.ok(Math.abs(byCoord.get('0,0->4,0') - 0.020) < 1e-12);
+  assert.ok(Math.abs(byCoord.get('4,0->8,0') - 0.012) < 1e-12);
+  assert.ok(Math.abs(byCoord.get('4,0->4,4') - 0.008) < 1e-12);
+  assert.equal(junctions.length, 1);
+});
+
+test('degenerate/floating nets with NaN or missing pin currents produce finite zero currents', () => {
+  const wires = [{ wireId: 'w1', net: 'N_FLOAT', points: [[0, 0], [4, 0]] }];
+  const pins = [{ key: 'U1.a', partId: 'U1', partType: 'NOT', pinId: 'a', x: 0, y: 0, net: 'N_FLOAT' }];
+  const compiled = buildNetGraphs(wires, pins);
+  const { edgeCurrents } = solveNetCurrents(compiled, { 'U1.a': NaN });
+  assert.equal(edgeCurrents[0], 0);
+});

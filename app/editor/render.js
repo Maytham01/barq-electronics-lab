@@ -108,20 +108,21 @@ export function renderSkyScene(ctx, state) {
     rubberObstacles = buildObstacles({ parts: effectiveParts }, catalog);
   }
 
-  // Connected pin set for open/closed pin circle rendering
-  const connectedPinKeys = new Set();
-  for (const net of connectivity?.nets ?? []) {
-    if ((net.pins?.length ?? 0) + (net.wires?.length ?? 0) > 1 || net.id === '0' || net.name) {
-      for (const pinRef of net.pins ?? []) {
-        // Only fill circle if pin shares a grid point with another pin/wire (not merely LABEL net)
-        if ((net.wires?.length ?? 0) > 0 || (net.pins?.length ?? 0) > 1) {
-          connectedPinKeys.add(`${pinRef.part}.${pinRef.pin}`);
-        }
-      }
+  // Compute effective wires (moved, rubber-banded, or segment-dragged) once per frame
+  const effectiveWires = wires.map((w) => {
+    let pts = w.points;
+    if (dragMoveState && selectionSet.has(w.id)) {
+      pts = pts.map(([x, y]) => [x + dragMoveState.dx, y + dragMoveState.dy]);
+    } else if (movedPinMap) {
+      pts = rubberBandWire(w, movedPinMap, rubberObstacles);
+    } else if (dragWireSegState && dragWireSegState.wireId === w.id) {
+      pts = dragWireSegState.previewPoints;
     }
-  }
-  // Exact grid coincidence check for pin dots (pin <-> pin or pin <-> wire vertex)
-  const gridPinWireCheck = buildGridOccupancy(effectiveParts, wires, catalog);
+    return { w, pts };
+  });
+
+  // Exact grid coincidence check for pin dots (indexed O(P + W) for 500+ parts at 60 fps)
+  const gridPinWireCheck = buildGridOccupancy(effectiveParts, effectiveWires, catalog);
 
   // Digital net state lookup & node voltage lookup from latestFrame
   const { netV, netDig } = extractFrameMaps(latestFrame, topology);
@@ -131,15 +132,7 @@ export function renderSkyScene(ctx, state) {
   const highlightSet = highlightState?.ids || new Set();
   const isFlowActive = simStatus !== 'idle' && hasFlow;
 
-  for (const w of wires) {
-    let pts = w.points;
-    if (dragMoveState && selectionSet.has(w.id)) {
-      pts = pts.map(([x, y]) => [x + dragMoveState.dx, y + dragMoveState.dy]);
-    } else if (movedPinMap) {
-      pts = rubberBandWire(w, movedPinMap, rubberObstacles);
-    } else if (dragWireSegState && dragWireSegState.wireId === w.id) {
-      pts = dragWireSegState.previewPoints;
-    }
+  for (const { w, pts } of effectiveWires) {
     if (!pts || pts.length < 2) continue;
 
     // Frustum culling per wire bbox
@@ -241,6 +234,8 @@ export function renderSkyScene(ctx, state) {
       displayVal: latestFrame?.display?.[part.id],
       netDigitalVal,
       interactiveActive: interactiveActiveId === part.id,
+      nowMs,
+      reducedMotion,
     });
   }
 
@@ -410,8 +405,8 @@ function drawStarGrid(ctx, { width, height, view, wMinX, wMinY, wMaxX, wMaxY, co
   const endY = Math.ceil(wMaxY / step) * step;
 
   const isDay = colors.themeKey === 'day';
-  const minorColor = isDay ? 'rgba(27, 26, 23, 0.14)' : 'rgba(233, 228, 216, 0.13)';
-  const majorColor = isDay ? 'rgba(138, 100, 36, 0.28)' : 'rgba(200, 161, 90, 0.26)';
+  const minorColor = isDay ? 'rgba(27, 26, 23, 0.21)' : 'rgba(233, 228, 216, 0.16)';
+  const majorColor = isDay ? 'rgba(138, 100, 36, 0.34)' : 'rgba(200, 161, 90, 0.30)';
 
   ctx.save();
   ctx.fillStyle = minorColor;
@@ -538,33 +533,67 @@ function drawEmptySkyFigure(ctx, colors, i18n, width, height, view) {
   ctx.restore();
 }
 
-function buildGridOccupancy(parts, wires, catalog) {
-  const pinWireSet = new Set();
+function buildGridOccupancy(parts, effectiveWires, catalog) {
   const pointSet = new Map();
+  const horizByY = new Map();
+  const vertByX = new Map();
+
   const bump = (x, y) => {
     const k = `${x},${y}`;
     pointSet.set(k, (pointSet.get(k) ?? 0) + 1);
   };
-  for (const w of wires) {
-    for (const pt of w.points ?? []) bump(Math.round(pt[0]), Math.round(pt[1]));
+
+  for (const item of effectiveWires) {
+    const pts = item.pts ?? item.points ?? [];
+    for (let i = 0; i < pts.length; i++) {
+      bump(Math.round(pts[i][0]), Math.round(pts[i][1]));
+      if (i < pts.length - 1) {
+        const [ax, ay] = pts[i];
+        const [bx, by] = pts[i + 1];
+        if (ay === by) {
+          let list = horizByY.get(ay);
+          if (!list) { list = []; horizByY.set(ay, list); }
+          list.push([Math.min(ax, bx), Math.max(ax, bx)]);
+        } else if (ax === bx) {
+          let list = vertByX.get(ax);
+          if (!list) { list = []; vertByX.set(ax, list); }
+          list.push([Math.min(ay, by), Math.max(ay, by)]);
+        }
+      }
+    }
   }
+
   for (const p of parts) {
     const def = catalog?.part?.(p.type);
     if (!def?.pins) continue;
     for (const pin of allPinsWorld(p, def)) {
       bump(pin.x, pin.y);
-      pinWireSet.add(`${pin.x},${pin.y}`);
     }
   }
-  // Connected pins: key `${partId}.${pinId}` if count >= 2 at that grid coordinate,
-  // OR if pin touches interior of a wire segment!
+
+  const hitsWireSeg = (x, y) => {
+    const hs = horizByY.get(y);
+    if (hs) {
+      for (let i = 0; i < hs.length; i++) {
+        if (x >= hs[i][0] && x <= hs[i][1]) return true;
+      }
+    }
+    const vs = vertByX.get(x);
+    if (vs) {
+      for (let i = 0; i < vs.length; i++) {
+        if (y >= vs[i][0] && y <= vs[i][1]) return true;
+      }
+    }
+    return false;
+  };
+
   const connected = new Set();
   for (const p of parts) {
     const def = catalog?.part?.(p.type);
     if (!def?.pins) continue;
     for (const pin of allPinsWorld(p, def)) {
       const k = `${pin.x},${pin.y}`;
-      if ((pointSet.get(k) ?? 0) >= 2 || isPointOnWire(wires, pin.x, pin.y)) {
+      if ((pointSet.get(k) ?? 0) >= 2 || hitsWireSeg(pin.x, pin.y)) {
         connected.add(`${p.id}.${pin.id}`);
         connected.add(k);
       }

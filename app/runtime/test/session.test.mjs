@@ -64,7 +64,6 @@ describe('Session (Main-Thread Runtime Host)', () => {
     const session = createSession(app, {
       inProcess: true,
       debounceMs: 40,
-      schedulerOpts: { engineOverrides: { forceStubs: true } },
     });
 
     const frames = [];
@@ -148,7 +147,6 @@ describe('Session (Main-Thread Runtime Host)', () => {
     const app = makeApp();
     const session = createSession(app, {
       inProcess: true,
-      schedulerOpts: { engineOverrides: { forceStubs: true } },
     });
 
     const errors = [];

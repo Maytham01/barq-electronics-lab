@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { parseEng, formatEng } from '../units.js';
+import { parseEng, formatEng, formatReadout } from '../units.js';
 import {
   TimeSeriesBuffer,
   measureWaveform,
@@ -24,16 +24,23 @@ function approx(actual, expected, tol, label = '') {
   );
 }
 
-test('units parseEng & formatEng match CONTRACT §2', () => {
+test('units parseEng, formatEng & formatReadout match CONTRACT §2 and zero-floor rule', () => {
   approx(parseEng('4.7k'), 4700, 1e-9, '4.7k');
   approx(parseEng('10uF'), 1e-5, 1e-12, '10uF');
   approx(parseEng('1meg'), 1e6, 1e-6, '1meg');
   approx(parseEng('2.2 MΩ'), 2.2e6, 1e-3, '2.2 MΩ');
   approx(parseEng('3.3mV'), 3.3e-3, 1e-9, '3.3mV');
   approx(parseEng('100n'), 100e-9, 1e-15, '100n');
-  assert.equal(formatEng(4700, 'Ω'), '4.70 kΩ');
+  assert.equal(formatEng(4700, 'Ω'), '4.7 kΩ');
   assert.equal(formatEng(0.0005, 's'), '500 µs');
   assert.equal(formatEng(0, 'V'), '0 V');
+
+  // Noise below 1e-6 * fullScale must display as 0.00 <unit> (no femto/atto noise digits)
+  assert.equal(formatReadout(6e-17, 'V', { sig: 3, fullScale: 16, signed: true }), '0.00 V');
+  assert.equal(formatReadout(-1e-16, 'V', { sig: 3, fullScale: 16, signed: true }), '0.00 V');
+  assert.equal(formatReadout(1e-8, 'V', { sig: 3, fullScale: 16, signed: true }), '0.00 V');
+  assert.equal(formatReadout(2.5e-3, 'V', { sig: 3, fullScale: 16, signed: true }), '+2.5 mV');
+  assert.equal(formatReadout(1e-5, 'V', { sig: 3, fullScale: 0.04 }), '10 µV');
 });
 
 test('TimeSeriesBuffer handles circular wrap and simulation reset', () => {
@@ -369,4 +376,9 @@ test('DmmTracker tracks min, max, avg and hold freeze', () => {
   dmm.resetStats();
   const rAfterReset = dmm.update(NaN, 'Ω');
   assert.equal(rAfterReset.formatted, '3.500 V'); // hold preserves reading
+
+  // Noise below 1e-6 * rangeLimit floors to 0.00 V
+  const dmmZero = new DmmTracker();
+  const rNoise = dmmZero.update(5e-17, 'V', 10);
+  assert.equal(rNoise.formatted, '0.00 V');
 });

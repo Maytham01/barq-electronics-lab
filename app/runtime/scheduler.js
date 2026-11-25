@@ -177,13 +177,14 @@ function normalizeMixedBridges(compiled) {
 
   for (const br of bridges) {
     const fam = br.family || 'cmos5';
+    const bridgeId = br.elemId || br.elementId;
     if (br.kind === 'd2a') {
-      let el = br.elemId ? analog.elements.find((e) => e.id === br.elemId) : null;
+      let el = bridgeId ? analog.elements.find((e) => e.id === bridgeId) : null;
       if (!el) {
         el = analog.elements.find((e) => e.type === 'DOUT' && e.nodes?.[0] === br.net);
       }
       if (!el) {
-        const id = br.elemId || `DOUT_${br.net}_${analog.elements.length}`;
+        const id = bridgeId || `DOUT_${br.net}_${analog.elements.length}`;
         ensureNode(br.net);
         ensureNode('0');
         el = { id, type: 'DOUT', nodes: [br.net, '0'], params: { family: fam, level: 0 }, part: br.part || br.net };
@@ -191,12 +192,12 @@ function normalizeMixedBridges(compiled) {
       }
       br.elemId = el.id;
     } else if (br.kind === 'a2d') {
-      let el = br.elemId ? analog.elements.find((e) => e.id === br.elemId) : null;
+      let el = bridgeId ? analog.elements.find((e) => e.id === bridgeId) : null;
       if (!el) {
         el = analog.elements.find((e) => e.type === 'DIN' && e.nodes?.[0] === br.net);
       }
       if (!el) {
-        const id = br.elemId || `DIN_${br.net}_${analog.elements.length}`;
+        const id = bridgeId || `DIN_${br.net}_${analog.elements.length}`;
         ensureNode(br.net);
         ensureNode('0');
         el = { id, type: 'DIN', nodes: [br.net, '0'], params: { family: fam }, part: br.part || br.net };
@@ -296,13 +297,19 @@ function buildTopologyAndMaps(doc, compiled, rt, analogElements = []) {
     }
   }
 
-  // Map each canonical schematic pin [partId, pinId] -> array of { rtPinIdx, sign }
+  // Map each canonical schematic pin [partId, pinId] -> array of { rtPinIdx }
   // so frame.pinI obeys KCL at every schematic net.
-  const pinSources = pins.map(([partId, pinId]) => {
+  // Per CONTRACT Addendum A1 §4, GND and LABEL pins get NaN ("free terminal").
+  const pinIsFreeTerminal = new Uint8Array(pins.length);
+  const pinSources = pins.map(([partId, pinId], pi) => {
     const p = partById.get(partId);
     if (!p) return [];
+    if (p.type === 'GND' || p.type === 'LABEL') {
+      pinIsFreeTerminal[pi] = 1;
+      return [];
+    }
     const def = getCatalogPart(p.type);
-    if (def?.domain === 'digital' || p.type === 'GND' || p.type === 'LABEL') {
+    if (def?.domain === 'digital') {
       return [];
     }
     const eIds = partMap[partId] || [partId];
@@ -391,6 +398,7 @@ function buildTopologyAndMaps(doc, compiled, rt, analogElements = []) {
     elemToPartIdx,
     elemIdToRtIdx,
     pinSources,
+    pinIsFreeTerminal,
     netIsDigital,
     netFamily,
     partTypes: Object.fromEntries((doc?.parts || []).map((p) => [p.id, p.type])),
@@ -521,6 +529,10 @@ export function createScheduler(opts = {}) {
       }
       if (st.pinI) {
         for (let pi = 0; pi < nPins; pi++) {
+          if (topo.pinIsFreeTerminal[pi]) {
+            pinI[pi] = Number.NaN;
+            continue;
+          }
           const srcs = topo.pinSources[pi];
           let sum = 0;
           for (let k = 0; k < srcs.length; k++) {
@@ -528,6 +540,14 @@ export function createScheduler(opts = {}) {
           }
           pinI[pi] = sum;
         }
+      } else {
+        for (let pi = 0; pi < nPins; pi++) {
+          if (topo.pinIsFreeTerminal[pi]) pinI[pi] = Number.NaN;
+        }
+      }
+    } else {
+      for (let pi = 0; pi < nPins; pi++) {
+        if (topo.pinIsFreeTerminal[pi]) pinI[pi] = Number.NaN;
       }
     }
 
@@ -548,7 +568,7 @@ export function createScheduler(opts = {}) {
       }
     }
 
-    // Build display map for LED, LAMP, LOGICOUT, SEG7
+    // Build display map per CONTRACT Addendum A1 §5 (LED, LAMP, LOGICOUT, SEG7, and over-rating halos)
     const display = {};
     for (const partObj of currentDoc?.parts || []) {
       const pIdx = topo.partIndex.get(partObj.id);
@@ -564,9 +584,11 @@ export function createScheduler(opts = {}) {
           brightness = clamp(Math.pow(Math.max(0, iAnode) / 0.015, 0.7), 0, 1);
         }
         display[partObj.id] = {
+          light: brightness,
           brightness,
-          color: partObj.params?.color || 'red',
+          color: probeRes?.color || partObj.params?.color || 'red',
           current: iAnode,
+          ...(probeRes?.over ? { over: probeRes.over } : {}),
         };
       } else if (partObj.type === 'LAMP') {
         const eId = (topo.partMap[partObj.id] || [partObj.id])[0];
@@ -576,28 +598,48 @@ export function createScheduler(opts = {}) {
         const brightness = probeRes && typeof probeRes.light === 'number'
           ? clamp(probeRes.light, 0, 1)
           : clamp(Math.pow(power / pr, 0.6), 0, 1);
-        display[partObj.id] = { brightness, power };
+        display[partObj.id] = {
+          light: brightness,
+          brightness,
+          power,
+          ...(probeRes?.over ? { over: probeRes.over } : {}),
+        };
       } else if (partObj.type === 'LOGICOUT') {
         const disp = digital?.display?.(partObj.id);
         if (disp) {
+          const valNum = typeof disp.value === 'number'
+            ? disp.value
+            : typeof disp.state === 'number'
+              ? disp.state
+              : 2;
+          const lit = disp.lit !== undefined ? Boolean(disp.lit) : valNum === 1;
           display[partObj.id] = {
-            state: disp.state ?? 2,
-            value: disp.value ?? LOGIC_CHAR[disp.state ?? 2] ?? 'X',
-            brightness: disp.brightness ?? (disp.state === 1 ? 1 : 0),
+            value: valNum,
+            state: valNum,
+            label: LOGIC_CHAR[valNum] ?? 'X',
+            light: lit ? 1 : 0,
+            brightness: disp.brightness ?? (lit ? 1 : 0),
           };
         } else {
           const netId = topo.pinNet[`${partObj.id}.a`];
-          const state = netId && digital ? digital.get(netId) : 2;
+          const valNum = netId && digital ? digital.get(netId) : 2;
           display[partObj.id] = {
-            state,
-            value: LOGIC_CHAR[state] ?? 'X',
-            brightness: state === 1 ? 1 : 0,
+            value: valNum,
+            state: valNum,
+            label: LOGIC_CHAR[valNum] ?? 'X',
+            light: valNum === 1 ? 1 : 0,
+            brightness: valNum === 1 ? 1 : 0,
           };
         }
       } else if (partObj.type === 'SEG7') {
         const disp = digital?.display?.(partObj.id);
         if (disp && typeof disp.segments === 'number') {
-          display[partObj.id] = disp;
+          display[partObj.id] = {
+            segments: disp.segments,
+            common: disp.common || (partObj.params?.common === 'anode' ? 'anode' : 'cathode'),
+            states: disp.raw || disp.states,
+            ...(disp.hex !== undefined ? { hex: disp.hex } : {}),
+          };
         } else {
           const common = partObj.params?.common === 'anode' ? 'anode' : 'cathode';
           const segNames = ['a', 'b', 'c', 'd', 'e', 'f', 'g'];
@@ -611,6 +653,15 @@ export function createScheduler(opts = {}) {
             if (lit) mask |= (1 << si);
           }
           display[partObj.id] = { segments: mask, states, common };
+        }
+      } else if (rt?.probe) {
+        const eIds = topo.partMap[partObj.id] || [];
+        for (const eid of eIds) {
+          const probeRes = rt.probe(eid);
+          if (probeRes?.over) {
+            display[partObj.id] = { over: probeRes.over };
+            break;
+          }
         }
       }
     }
@@ -858,11 +909,14 @@ export function createScheduler(opts = {}) {
       autoSpeed = computeAutoSpeed(currentDoc, currentCompiled);
     }
 
-    // Recompute instantaneous static reflection if paused
+    // Recompute instantaneous static reflection (switches use 5 us smooth transition window)
     if (rt) {
-      const settle = rt.advance(1e-12);
+      const settleDt = partObj && (partObj.type === 'SW' || partObj.type === 'PB' || partObj.type === 'SPDT')
+        ? 6e-6
+        : 1e-12;
+      const settle = rt.advance(settleDt);
       if (!settle || settle.ok !== false) {
-        simTime += 1e-12;
+        simTime += settleDt;
       }
     }
     latestFrame = buildFrame(simTime);
@@ -1034,7 +1088,9 @@ export function createScheduler(opts = {}) {
       let sourceElem = analyzeOpts.source;
       if (sourceElem && partMap[sourceElem]?.length) {
         const mapped = partMap[sourceElem].find((id) =>
-          analog.elements.some((e) => e.id === id && (e.type === 'VDC' || e.type === 'IDC' || e.type === 'BAT'))
+          analog.elements.some((e) =>
+            e.id === id && ['VDC', 'V', 'IDC', 'I', 'BAT', 'VSIN', 'VPULSE', 'VPWL', 'FGEN'].includes(e.type)
+          )
         );
         if (mapped) sourceElem = mapped;
       }
@@ -1055,7 +1111,9 @@ export function createScheduler(opts = {}) {
     }
 
     if (kind === 'tran') {
-      const res = ckt.tran(analyzeOpts);
+      const tstop = Number(analyzeOpts.tstop ?? 1e-3);
+      const tstep = Number(analyzeOpts.tstep ?? tstop / 200);
+      const res = ckt.tran({ ...analyzeOpts, tstop, tstep });
       if (!res?.ok) return { ok: false, ...mapEngineError(res, 'E_ANALYSIS') };
       const v = {};
       for (const netId of analysisTopo.nets) {

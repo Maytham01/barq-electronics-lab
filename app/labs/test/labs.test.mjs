@@ -155,6 +155,9 @@ test('headless simulation: verify all labs against BARQ A02/A03/A04/A05 engines'
   skip: !engines ? 'A02/A03/A04/A05 engine modules not yet on disk' : false,
 }, () => {
   for (const lab of LABS) {
+    const compiled = engines.compile(lab.circuit);
+    assert.equal(compiled.ok, true, `${lab.id} compile failed: ${JSON.stringify(compiled.errors)}`);
+    assert.deepEqual(compiled.warnings || [], [], `${lab.id} has compile warnings: ${JSON.stringify(compiled.warnings)}`);
     const res = gradeLabHeadless(lab, engines);
     assert.equal(res.skipped, undefined, `${lab.id}: ${res.reason}`);
     assert.equal(res.ok, true, `${lab.id} failed headless simulation: ${JSON.stringify(res.steps.filter((s) => !s.ok))}`);

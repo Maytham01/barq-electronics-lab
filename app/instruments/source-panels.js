@@ -3,7 +3,7 @@
  * Controls circuit sources in real time via `app.session.setParam` and syncs doc params.
  */
 
-import { formatEng, parseEng } from './units.js';
+import { formatEng, parseEng, formatReadout } from './units.js';
 import { getThemeTokens, syncCanvasSize, strokeTrace, createKnob } from './render.js';
 
 function getPartsByType(app, types) {
@@ -351,9 +351,10 @@ export function createPsuPanel(inst, ctxObj) {
       const cur = pinIdx >= 0 && frame.pinI ? -frame.pinI[pinIdx] : 0;
       const pwr = pIdx >= 0 && frame.p ? Math.abs(frame.p[pIdx]) : Math.abs(info.getSavedV() * cur);
       const dispV = info.getEnabled() ? Number(info.part.params?.V ?? info.getSavedV()) : 0;
-      info.vEl.textContent = formatEng(dispV, 'V', 3);
-      info.iEl.textContent = formatEng(cur, 'A', 3);
-      info.pEl.textContent = formatEng(pwr, 'W', 3);
+      const fsV = Math.max(1, Math.abs(dispV));
+      info.vEl.textContent = formatReadout(dispV, 'V', { sig: 3, fullScale: fsV });
+      info.iEl.textContent = formatReadout(cur, 'A', { sig: 3, fullScale: 1 });
+      info.pEl.textContent = formatReadout(pwr, 'W', { sig: 3, fullScale: 1 });
     }
   }
 

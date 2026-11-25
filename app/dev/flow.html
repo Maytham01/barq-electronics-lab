@@ -294,9 +294,9 @@ const initIdle = qs.get('idle') === '1';
 // ---- Build Showcase Synthetic Circuit ----
 function createDemoCircuit(withFaults = false, switchClosed = true) {
   const parts = [
-    // Bipolar rail sources on the left
-    { id: 'V1', type: 'VDC', x: 6, y: 11, rot: 90, params: { V: 9 } },          // p=(6,9), n=(6,13)
-    { id: 'V2', type: 'VDC', x: 6, y: 18, rot: 90, params: { V: 5 } },          // p=(6,16), n=(6,20)
+    // Bipolar rail sources on the left (VDC pins in catalog: p=(0,-2), n=(0,2) at rot=0)
+    { id: 'V1', type: 'VDC', x: 6, y: 11, rot: 0, params: { V: 9 } },           // p=(6,9), n=(6,13)
+    { id: 'V2', type: 'VDC', x: 6, y: 18, rot: 0, params: { V: 5 } },           // p=(6,16), n=(6,20)
     { id: 'G1', type: 'GND', x: 6, y: 15, rot: 0 },
 
     // Switch feeding main upper +9V rail
@@ -388,7 +388,7 @@ function buildStressCircuit() {
     for (let c = 0; c < cols; c++) {
       const x = 4 + c * 4;
       if (c === 0) {
-        parts.push({ id: `VS${r}`, type: 'VDC', x: x - 2, y: y + 1, rot: 90, params: { V: 3 + (r % 5) * 1.5 } });
+        parts.push({ id: `VS${r}`, type: 'VDC', x: x - 2, y: y + 1, rot: 0, params: { V: 3 + (r % 5) * 1.5 } });
         wires.push({ id: `w${wid++}`, points: [[x - 2, y - 1], [x - 2, y], [x, y]] });
       }
       wires.push({ id: `w${wid++}`, points: [[x, y], [x + 4, y]] });
@@ -414,7 +414,7 @@ const PIN_DEFS = {
   C: [{ id: 'a', x: -2, y: 0 }, { id: 'b', x: 2, y: 0 }],
   CPOL: [{ id: 'p', x: -2, y: 0 }, { id: 'n', x: 2, y: 0 }],
   L: [{ id: 'a', x: -2, y: 0 }, { id: 'b', x: 2, y: 0 }],
-  VDC: [{ id: 'p', x: -2, y: 0 }, { id: 'n', x: 2, y: 0 }],
+  VDC: [{ id: 'p', x: 0, y: -2 }, { id: 'n', x: 0, y: 2 }],
   LED: [{ id: 'a', x: -2, y: 0 }, { id: 'k', x: 2, y: 0 }],
   LAMP: [{ id: 'a', x: -2, y: 0 }, { id: 'b', x: 2, y: 0 }],
   SW: [{ id: 'a', x: -2, y: 0 }, { id: 'b', x: 2, y: 0 }],
@@ -565,14 +565,14 @@ function drawInkLayer() {
         inkCtx.stroke();
       } else if (part.type === 'VDC') {
         inkCtx.beginPath();
-        inkCtx.moveTo(-2 * u, 0); inkCtx.lineTo(-0.35 * u, 0);
-        inkCtx.moveTo(0.35 * u, 0); inkCtx.lineTo(2 * u, 0);
-        inkCtx.moveTo(-0.35 * u, -0.95 * u); inkCtx.lineTo(-0.35 * u, 0.95 * u);
+        inkCtx.moveTo(0, -2 * u); inkCtx.lineTo(0, -0.35 * u);
+        inkCtx.moveTo(0, 0.35 * u); inkCtx.lineTo(0, 2 * u);
+        inkCtx.moveTo(-0.95 * u, -0.35 * u); inkCtx.lineTo(0.95 * u, -0.35 * u);
         inkCtx.lineWidth = 2.4;
         inkCtx.stroke();
         inkCtx.beginPath();
         inkCtx.lineWidth = 1.5;
-        inkCtx.moveTo(0.35 * u, -0.5 * u); inkCtx.lineTo(0.35 * u, 0.5 * u);
+        inkCtx.moveTo(-0.5 * u, 0.35 * u); inkCtx.lineTo(0.5 * u, 0.35 * u);
         inkCtx.stroke();
       } else if (part.type === 'LED') {
         inkCtx.beginPath();
@@ -614,8 +614,9 @@ function drawInkLayer() {
 
       if (part.type !== 'GND') {
         inkCtx.fillStyle = ink2;
-        const offY = (part.rot === 90 || part.rot === 270) ? 0 : -1.25 * u;
-        const offX = (part.rot === 90 || part.rot === 270) ? 1.55 * u : 0;
+        const isVert = part.type === 'VDC' ? (part.rot === 0 || part.rot === 180) : (part.rot === 90 || part.rot === 270);
+        const offY = isVert ? 0 : -1.25 * u;
+        const offX = isVert ? 1.55 * u : 0;
         inkCtx.fillText(part.id, sx + offX, sy + offY);
       }
     }

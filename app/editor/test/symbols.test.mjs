@@ -2,7 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import * as catalog from '../../catalog/catalog.js';
-import { hasSymbolDrawer, primaryValueText, resolveCanvasColors } from '../symbols/index.js';
+import {
+  drawPartSymbol,
+  hasSymbolDrawer,
+  primaryValueText,
+  renderPaletteGlyph,
+  resolveCanvasColors,
+} from '../symbols/index.js';
 import { IEC_DRAWERS } from '../symbols/iec.js';
 import { ANSI_DRAWERS } from '../symbols/ansi.js';
 import { SymbolBitmapCache } from '../symbols/cache.js';
@@ -14,6 +20,9 @@ function createMockCtx() {
     translate() {},
     rotate() {},
     scale() {},
+    rect() {},
+    clip() {},
+    clearRect() {},
     beginPath() {},
     closePath() {},
     moveTo() {},
@@ -28,6 +37,8 @@ function createMockCtx() {
     fillText() {},
     drawImage() {},
     setLineDash() {},
+    measureText(s) { return { width: String(s).length * 7 }; },
+    createRadialGradient() { return { addColorStop() {} }; },
     lineWidth: 1,
     strokeStyle: '',
     fillStyle: '',
@@ -87,4 +98,54 @@ test('SymbolBitmapCache builds keys cleanly and enforces LRU eviction', () => {
   });
   assert.equal(ok, true);
   assert.equal(cache.stats().misses, 1);
+});
+
+test('drawPartSymbol renders Addendum A1 §5 display payloads and over-rating warnings cleanly', () => {
+  const ctx = createMockCtx();
+  const colors = resolveCanvasColors('night');
+
+  // LED with { light, color, over }
+  drawPartSymbol(ctx, { id: 'LED1', type: 'LED', x: 0, y: 0, rot: 0, params: { color: 'red' } }, catalog.part('LED'), {
+    colors,
+    zoom: 1,
+    dpr: 1,
+    displayVal: { light: 0.9, color: 'green', over: { code: 'E_OVER_I', msg: { ar: 'تيار زائد', en: 'Overcurrent' } } },
+    nowMs: 500,
+  });
+
+  // LOGICOUT with { kind:'LOGICOUT', value: 1 }
+  let drawnText = '';
+  const textCtx = { ...ctx, fillText(txt) { drawnText = txt; } };
+  drawPartSymbol(textCtx, { id: 'OUT1', type: 'LOGICOUT', x: 0, y: 0, rot: 0, params: {} }, catalog.part('LOGICOUT'), {
+    colors,
+    zoom: 1,
+    dpr: 1,
+    displayVal: { kind: 'LOGICOUT', value: 1, state: '1', lit: true },
+  });
+  assert.equal(drawnText, '1');
+
+  // SEG7 with integer bitmask (0x7F = all 7 segments a..g) + dp (0x80)
+  let fillCalls = 0;
+  const segCtx = { ...ctx, fill() { fillCalls++; } };
+  drawPartSymbol(segCtx, { id: 'DISP1', type: 'SEG7', x: 0, y: 0, rot: 0, params: {} }, catalog.part('SEG7'), {
+    colors,
+    zoom: 1,
+    dpr: 1,
+    displayVal: { kind: 'SEG7', segments: 0xFF },
+  });
+  assert.ok(fillCalls >= 8);
+});
+
+test('renderPaletteGlyph renders every catalog part cleanly in both standards and themes', () => {
+  const ctx = createMockCtx();
+  const fakeCanvas = { width: 0, height: 0, style: {}, getContext: () => ctx };
+  for (const def of catalog.list()) {
+    for (const standard of ['iec', 'ansi']) {
+      for (const theme of ['night', 'day']) {
+        renderPaletteGlyph(fakeCanvas, def, { standard, theme, dpr: 2, width: 56, height: 38 });
+        assert.equal(fakeCanvas.width, 112);
+        assert.equal(fakeCanvas.height, 76);
+      }
+    }
+  }
 });

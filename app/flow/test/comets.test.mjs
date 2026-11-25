@@ -93,3 +93,58 @@ test('2000+ comet stress update runs well within 60fps CPU budget', () => {
   assert.ok(lastCount > 1500 && lastCount <= 2100, `count=${lastCount}`);
   assert.ok(avgMs < 5.0, `Expected < 5ms/frame for 2000 comets, got ${avgMs.toFixed(3)}ms`);
 });
+
+test('multi-comet edge maintains minimum spacing without collapsing into overlaps', () => {
+  const sys = createCometSystem({ maxComets: 256 });
+  const edges = [
+    { x0: 0, y0: 0, x1: 20, y1: 0, len: 20, uKey: '0,0', vKey: '20,0', current: 0.25, vNorm: 0.9 },
+  ];
+  let res = sys.update(edges, 0.016);
+  for (let f = 0; f < 90; f++) {
+    res = sys.update(edges, 0.016);
+  }
+  const xs = [];
+  for (let i = 0; i < res.count; i++) {
+    xs.push(res.instanceData[i * FLOATS_PER_COMET]);
+  }
+  xs.sort((a, b) => a - b);
+  assert.ok(xs.length >= 10, `expected >= 10 comets, got ${xs.length}`);
+  for (let i = 1; i < xs.length; i++) {
+    assert.ok(xs[i] - xs[i - 1] >= 0.45, `comets too close: gap=${(xs[i] - xs[i - 1]).toFixed(3)}`);
+  }
+});
+
+test('viewport bounds culling omits offscreen comets while keeping simulation active', () => {
+  const sys = createCometSystem({ maxComets: 128 });
+  const edges = [
+    { x0: 0, y0: 0, x1: 10, y1: 0, len: 10, uKey: '0,0', vKey: '10,0', current: 0.05, vNorm: 0.5 },
+    { x0: 100, y0: 100, x1: 110, y1: 100, len: 10, uKey: '100,100', vKey: '110,100', current: 0.05, vNorm: 0.5 },
+  ];
+  const culled = sys.update(edges, 0.016, { bounds: { minX: -2, maxX: 12, minY: -2, maxY: 2 } });
+  assert.ok(culled.count > 0 && culled.count < culled.activeTotal);
+  const full = sys.update(edges, 0.016);
+  assert.equal(full.count, full.activeTotal);
+});
+
+test('comet tail trims cleanly near 90-degree bend start so tails never poke past corners', () => {
+  const sys = createCometSystem({ maxComets: 64 });
+  const edges = [
+    { x0: 0, y0: 0, x1: 4, y1: 0, len: 4, uKey: '0,0', vKey: '4,0', current: 0.1, vNorm: 0.8 },
+    { x0: 4, y0: 0, x1: 4, y1: 4, len: 4, uKey: '4,0', vKey: '4,4', current: 0.1, vNorm: 0.8 },
+  ];
+  let res = sys.update(edges, 0.016);
+  for (let f = 0; f < 40; f++) res = sys.update(edges, 0.016);
+  for (let i = 0; i < res.count; i++) {
+    const base = i * FLOATS_PER_COMET;
+    const x = res.instanceData[base];
+    const y = res.instanceData[base + 1];
+    const dy = res.instanceData[base + 5];
+    const tail = res.instanceData[base + 6];
+    if (Math.abs(dy) > 0.9 && y < 0.35) {
+      assert.ok(tail <= y + 0.06, `tail=${tail} exceeded corner distance y=${y}`);
+    }
+    if (Math.abs(dy) < 0.1 && x < 0.35) {
+      assert.ok(tail <= x + 0.06, `tail=${tail} exceeded source start x=${x}`);
+    }
+  }
+});

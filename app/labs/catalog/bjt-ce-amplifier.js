@@ -94,7 +94,7 @@ $$A_v \\approx -g_m (R_C \\parallel R_L) \\approx -190$$`,
     probes: [
       { id: 'P1', kind: 'scope', target: { net: 'vout' }, ui: {} },
     ],
-    sim: { mode: 'tran', tstop: 0.005, tstep: 5e-6 },
+    sim: { mode: 'tran', tstop: 0.005, tstep: 1e-6, tmax: 2e-6 },
   }),
   steps: [
     {

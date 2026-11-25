@@ -5,7 +5,10 @@ import { createBus } from '../../core/bus.js';
 import { createStore } from '../../core/store.js';
 import { createHistory } from '../../model/history.js';
 import { connectivity } from '../../model/connectivity.js';
+import { pinWorld, transformPoint } from '../../model/geometry.js';
 import { catalog } from '../../catalog/catalog.js';
+import { createSession } from '../../runtime/session.js';
+import { toVCD } from '../../engine/digital/index.js';
 import { createSynthSession, buildSynthDoc } from '../synth.js';
 import { measureResistanceOnCopy, buildCurveCopyDoc } from '../probes.js';
 import { analyzeBode, decodeUART, generateVCD } from '../dsp.js';
@@ -166,4 +169,74 @@ test('Bode & Digital Bus synthetic integration match theoretical RC cutoff and U
 
   busSub.off();
   app.session.destroy();
+});
+
+test('DMM preserves measurement mode when ui.mode is given alongside mode:"lens"', () => {
+  const app = makeMockApp('rc-filter');
+  const api = mount(null, app);
+  const dmmId = api.open('dmm', { net: 'VOUT', part: 'R1' }, { mode: 'deck', ui: { mode: 'vac' } });
+  const item = api.list().find((x) => x.id === dmmId);
+  assert.equal(item.ui.dmmMode, 'vac');
+  assert.equal(api.measure(dmmId).mode, 'vac');
+  api.unmount();
+  app.session.destroy();
+});
+
+test('Real A12/A02/A03/A04 integration: DMM resistance on rotated parts, Bode AC, I-V curve, and VCD', async () => {
+  const bus = createBus();
+  const store = createStore({ theme: 'night', lang: 'en', view: { x: 0, y: 0, zoom: 1 } });
+  // Voltage divider: VDC1 (5V) -> R1 (1k) -> VOUT -> R2 (1k, rot:90) -> GND
+  const dividerDoc = {
+    format: 'barq',
+    version: 1,
+    meta: { title: { ar: 'مقسم', en: 'Divider' }, created: '2026-11-25T00:00:00Z', modified: '2026-11-25T00:00:00Z' },
+    parts: [
+      { id: 'GND1', type: 'GND', x: 0, y: 8, rot: 0, params: {} },
+      { id: 'VDC1', type: 'VDC', x: 0, y: 2, rot: 0, params: { V: 5 } },
+      { id: 'R1', type: 'R', x: 4, y: 0, rot: 0, params: { R: 1000 } },
+      { id: 'R2', type: 'R', x: 8, y: 4, rot: 90, params: { R: 1000 } },
+      { id: 'LV', type: 'LABEL', x: 8, y: 0, rot: 0, params: { name: 'VOUT' } },
+    ],
+    wires: [
+      { id: 'w1', points: [[0, 0], [2, 0]] },
+      { id: 'w2', points: [[6, 0], [8, 0], [8, 2]] },
+      { id: 'w3', points: [[8, 6], [8, 8], [0, 8], [0, 4]] },
+    ],
+    probes: [],
+    sim: { mode: 'realtime' },
+  };
+  const history = createHistory(dividerDoc);
+  const session = createSession({ bus, store }, { inProcess: true });
+  await session.load(dividerDoc);
+
+  const realApp = {
+    bus,
+    store,
+    history,
+    catalog,
+    model: { connectivity, pinWorld, transformPoint },
+    session,
+  };
+
+  // Resistance from VOUT to 0: VDC1 shorts to ground on copy -> 1k || 1k = 500 Ohm
+  const rRes = await measureResistanceOnCopy(realApp, { net: 'VOUT', netB: '0' });
+  assert.equal(rRes.ok, true);
+  approx(rRes.r, 500, 2.0, 'real MNA Thevenin resistance 1k||1k');
+  assert.equal(history.doc.parts.find((p) => p.id === 'VDC1').params.V, 5);
+
+  // Real I-V sweep on 1N4148 diode copy via session.analyze('dc')
+  const diodeDoc = buildCurveCopyDoc({ id: 'D1', type: 'D', params: { model: '1N4148' } });
+  const dcRes = await session.analyze('dc', { doc: diodeDoc, source: '__CURVE_V', start: 0, stop: 1.0, step: 0.05 });
+  assert.equal(dcRes.ok, true);
+  const iCurve = dcRes.pinI?.DUT?.a || dcRes.i?.DUT;
+  assert.ok(iCurve && iCurve[iCurve.length - 1] > 0.05, 'real 1N4148 conducts >50 mA at 1.0 V');
+
+  // Real A04 toVCD integration
+  const vcdOut = toVCD({
+    CLK: { t: new Float64Array([0, 1e-6, 2e-6]), y: new Uint8Array([0, 1, 0]) },
+  }, { timescale: '1ns' });
+  assert.match(vcdOut, /\$enddefinitions/);
+  assert.match(vcdOut, /\$var wire 1 ! CLK \$end/);
+
+  session.destroy();
 });

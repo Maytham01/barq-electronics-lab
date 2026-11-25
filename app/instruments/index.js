@@ -8,10 +8,28 @@ import { TimeSeriesBuffer, measureWaveform, DmmTracker } from './dsp.js';
 import {
   createProbeStore,
   normalizeTarget,
+  resolvePartPinNets,
   measureResistanceOnCopy,
 } from './probes.js';
 import { createScopeLens, createDmmLens, flyLensToDeck } from './lenses.js';
 import { createDeck } from './deck.js';
+
+const DMM_MODES = new Set(['vdc', 'vac', 'idc', 'iac', 'res', 'diode']);
+const DISPLAY_MODES = new Set(['lens', 'deck']);
+
+function ensureStylesheetLoaded() {
+  if (typeof document === 'undefined' || !document.head) return;
+  const cssHref = new URL('./instruments.css', import.meta.url).href;
+  const links = document.querySelectorAll('link[rel="stylesheet"]');
+  for (const lk of links) {
+    if (lk.href === cssHref || lk.dataset?.barqCss === 'instruments') return;
+  }
+  const link = document.createElement('link');
+  link.rel = 'stylesheet';
+  link.href = cssHref;
+  link.dataset.barqCss = 'instruments';
+  document.head.appendChild(link);
+}
 
 function createDefaultState(kind, target, ui = {}) {
   if (kind === 'scope') {
@@ -43,8 +61,11 @@ function createDefaultState(kind, target, ui = {}) {
     };
   }
   if (kind === 'dmm') {
+    const rawMode = DMM_MODES.has(ui.dmmMode)
+      ? ui.dmmMode
+      : (DMM_MODES.has(ui.mode) ? ui.mode : null);
     return {
-      mode: ui.mode || (target.part ? 'idc' : 'vdc'),
+      mode: rawMode || (target.part && !target.net ? 'idc' : 'vdc'),
       manualRange: ui.manualRange || 'auto',
     };
   }
@@ -85,12 +106,23 @@ function serializeUi(inst) {
 export function mount(el, app = {}) {
   const i18n = createI18nAdapter(app);
   const probeStore = createProbeStore(app);
-  const hasDom = typeof document !== 'undefined' && el;
+  const hasDom = typeof document !== 'undefined';
 
-  const deckEl = hasDom ? el : null;
+  if (hasDom) ensureStylesheetLoaded();
+
   let lensesEl = null;
-  if (typeof document !== 'undefined') {
-    lensesEl = app.lensesEl || document.getElementById('barq-lenses') || null;
+  let deckEl = null;
+  if (hasDom) {
+    if (el?.id === 'barq-lenses' || el?.classList?.contains?.('bi-lenses-layer')) {
+      lensesEl = el;
+      deckEl = app.deckEl || document.getElementById('barq-deck') || null;
+    } else if (el) {
+      deckEl = el;
+      lensesEl = app.lensesEl || document.getElementById('barq-lenses') || null;
+    } else {
+      lensesEl = app.lensesEl || document.getElementById('barq-lenses') || null;
+      deckEl = app.deckEl || document.getElementById('barq-deck') || null;
+    }
   }
 
   const instances = new Map(); // id -> inst
@@ -124,6 +156,43 @@ export function mount(el, app = {}) {
     return app?.history?.doc?.parts || [];
   }
 
+  async function triggerDmmResistance(inst) {
+    if (!inst || inst.kind !== 'dmm' || inst._rPending) return null;
+    inst._rPending = true;
+    inst._lastResAt = Date.now();
+    try {
+      const res = await measureResistanceOnCopy(app, inst.target);
+      if (res.ok) {
+        const manLim = inst.state.manualRange && inst.state.manualRange !== 'auto'
+          ? Number(inst.state.manualRange) : 0;
+        const reading = inst.tracker.update(res.r, 'Ω', manLim);
+        inst.lastReading = reading;
+        return reading;
+      }
+      return null;
+    } finally {
+      inst._rPending = false;
+    }
+  }
+
+  function handleStateChange(inst) {
+    if (!inst) return;
+    if (inst.kind === 'scope') {
+      const key = inst.state.channels.map((c) => `${c.enabled ? 1 : 0}:${c.net}`).join('|');
+      if (inst._subKey !== key) {
+        inst._subKey = key;
+        subscribeInstance(inst);
+      }
+    } else if (inst.kind === 'dmm') {
+      const key = `${inst.state.mode}:${inst.target?.net || ''}:${inst.target?.netB || ''}:${inst.target?.part || ''}:${inst.target?.pin || ''}`;
+      if (inst._subKey !== key) {
+        inst._subKey = key;
+        subscribeInstance(inst);
+      }
+    }
+    persistInst(inst);
+  }
+
   const deck = deckEl
     ? createDeck(deckEl, {
         app,
@@ -132,8 +201,9 @@ export function mount(el, app = {}) {
         getAvailableParts,
         onOpenKind(kind) {
           const nets = getAvailableNets();
-          const defaultNet = nets.find((n) => n !== '0') || 'VIN';
-          const defaultNetB = nets.find((n) => n !== '0' && n !== defaultNet) || 'VOUT';
+          const nonGnd = nets.filter((n) => n !== '0');
+          const defaultNet = nonGnd[0] || 'VIN';
+          const defaultNetB = nonGnd[1] || defaultNet;
           const target = kind === 'bode'
             ? { net: defaultNetB, netB: defaultNet }
             : kind === 'scope'
@@ -143,6 +213,7 @@ export function mount(el, app = {}) {
         },
         onCloseInst: (id) => close(id),
         onUnpinInst: (id) => unpin(id),
+        onMeasureResistance: (inst) => triggerDmmResistance(inst),
         onTargetChange(nextTarget, inst) {
           if (!inst) return;
           inst.target = normalizeTarget(nextTarget);
@@ -150,21 +221,7 @@ export function mount(el, app = {}) {
           persistInst(inst);
         },
         onStateChange(inst) {
-          if (!inst) return;
-          if (inst.kind === 'scope') {
-            const key = inst.state.channels.map((c) => `${c.enabled ? 1 : 0}:${c.net}`).join('|');
-            if (inst._subKey !== key) {
-              inst._subKey = key;
-              subscribeInstance(inst);
-            }
-          } else if (inst.kind === 'dmm') {
-            const key = `${inst.state.mode}:${inst.target?.net || ''}:${inst.target?.netB || ''}:${inst.target?.part || ''}`;
-            if (inst._subKey !== key) {
-              inst._subKey = key;
-              subscribeInstance(inst);
-            }
-          }
-          persistInst(inst);
+          handleStateChange(inst);
         },
       })
     : null;
@@ -186,6 +243,24 @@ export function mount(el, app = {}) {
     inst.subs.length = 0;
   }
 
+  function resolveDmmVoltageSpec(inst) {
+    if (inst.target?.net) {
+      return inst.target.netB && inst.target.netB !== '0'
+        ? { kind: 'vd', net: inst.target.net, netB: inst.target.netB }
+        : { kind: 'v', net: inst.target.net };
+    }
+    if (inst.target?.part) {
+      const pn = resolvePartPinNets(inst.target.part, app);
+      if (pn) {
+        return pn.netB && pn.netB !== '0'
+          ? { kind: 'vd', net: pn.netA, netB: pn.netB }
+          : { kind: 'v', net: pn.netA };
+      }
+    }
+    const fallback = getAvailableNets().find((n) => n !== '0') || 'VOUT';
+    return { kind: 'v', net: fallback };
+  }
+
   function subscribeInstance(inst) {
     clearSubscriptions(inst);
     const session = app?.session;
@@ -202,13 +277,15 @@ export function mount(el, app = {}) {
         inst.subs.push(sub);
       });
     } else if (inst.kind === 'dmm') {
-      inst._subKey = `${inst.state.mode}:${inst.target?.net || ''}:${inst.target?.netB || ''}:${inst.target?.part || ''}`;
+      inst._subKey = `${inst.state.mode}:${inst.target?.net || ''}:${inst.target?.netB || ''}:${inst.target?.part || ''}:${inst.target?.pin || ''}`;
       const m = inst.state.mode;
+      if (m === 'res' || m === 'diode') {
+        triggerDmmResistance(inst);
+        return;
+      }
       const spec = (m === 'idc' || m === 'iac')
         ? { kind: 'i', part: inst.target?.part || 'AM1', pin: inst.target?.pin || 'a' }
-        : inst.target?.netB && inst.target.netB !== '0'
-          ? { kind: 'vd', net: inst.target?.net || 'VOUT', netB: inst.target.netB }
-          : { kind: 'v', net: inst.target?.net || 'VOUT' };
+        : resolveDmmVoltageSpec(inst);
       const sub = session.subscribe(spec, { maxRate: 30 });
       sub.on(({ t, y }) => {
         inst.buffers[0].push(t, y);
@@ -246,24 +323,29 @@ export function mount(el, app = {}) {
     let val;
     if (mode === 'vdc' || mode === 'idc') val = meas.vavg;
     else val = meas.vacRms > 1e-6 ? meas.vacRms : meas.vrms;
-    inst.lastReading = inst.tracker.update(val, unit);
+    const manLim = inst.state.manualRange && inst.state.manualRange !== 'auto'
+      ? Number(inst.state.manualRange) : 0;
+    inst.lastReading = inst.tracker.update(val, unit, manLim);
   }
 
   function updateDmmFromFrame(inst, frame) {
     if (!frame || inst.state.mode === 'res' || inst.state.mode === 'diode') return;
     const topo = app?.session?.topology;
     if (!topo) return;
+    const manLim = inst.state.manualRange && inst.state.manualRange !== 'auto'
+      ? Number(inst.state.manualRange) : 0;
     if (inst.state.mode === 'vdc') {
-      const idx = topo.nets?.indexOf(inst.target?.net || 'VOUT') ?? -1;
-      const idxB = inst.target?.netB && inst.target.netB !== '0' ? topo.nets?.indexOf(inst.target.netB) : -1;
+      const spec = resolveDmmVoltageSpec(inst);
+      const idx = topo.nets?.indexOf(spec.net) ?? -1;
+      const idxB = spec.netB && spec.netB !== '0' ? topo.nets?.indexOf(spec.netB) : -1;
       if (idx >= 0 && frame.v) {
         const val = frame.v[idx] - (idxB >= 0 ? frame.v[idxB] : 0);
-        inst.lastReading = inst.tracker.update(val, 'V');
+        inst.lastReading = inst.tracker.update(val, 'V', manLim);
       }
     } else if (inst.state.mode === 'idc' && inst.target?.part) {
       const pIdx = topo.pins?.findIndex(([pid, pin]) => pid === inst.target.part && (!inst.target.pin || pin === inst.target.pin)) ?? -1;
       if (pIdx >= 0 && frame.pinI) {
-        inst.lastReading = inst.tracker.update(frame.pinI[pIdx], 'A');
+        inst.lastReading = inst.tracker.update(frame.pinI[pIdx], 'A', manLim);
       }
     }
   }
@@ -280,11 +362,13 @@ export function mount(el, app = {}) {
       onClose: () => close(inst.id),
       onTargetChange(nextTarget) {
         inst.target = normalizeTarget(nextTarget);
-        if (inst.kind === 'scope') inst.state.channels[0].net = inst.target.net || 'VIN';
+        if (inst.kind === 'scope' && inst.target.net) {
+          inst.state.channels[0].net = inst.target.net;
+        }
         subscribeInstance(inst);
         persistInst(inst);
       },
-      onStateChange: () => persistInst(inst),
+      onStateChange: () => handleStateChange(inst),
     };
 
     const view = inst.kind === 'dmm' ? createDmmLens(inst, common) : createScopeLens(inst, common);
@@ -303,15 +387,21 @@ export function mount(el, app = {}) {
     const id = opts.id || allocId(normKind);
 
     if (instances.has(id)) {
-      const ex = instances.get(id);
       if (opts.mode === 'deck') pin(id);
       else deck?.focusInstrument(id);
       return id;
     }
 
+    const rawUi = { ...(opts.ui || {}) };
+    // Preserve DMM measurement mode if caller put e.g. 'vac' inside ui.mode
+    if (normKind === 'dmm' && DMM_MODES.has(rawUi.mode) && !rawUi.dmmMode) {
+      rawUi.dmmMode = rawUi.mode;
+    }
+
     const defaultMode = (normKind === 'scope' || normKind === 'dmm') && lensesEl ? 'lens' : 'deck';
-    const mode = opts.mode || opts.ui?.mode || defaultMode;
-    const ui = { ...(opts.ui || {}), mode };
+    const candidateMode = opts.mode || (DISPLAY_MODES.has(rawUi.mode) ? rawUi.mode : null) || defaultMode;
+    const mode = candidateMode === 'lens' && lensesEl ? 'lens' : 'deck';
+    const ui = { ...rawUi, mode };
 
     const inst = {
       id,
@@ -349,12 +439,12 @@ export function mount(el, app = {}) {
       attachDeckView(inst);
     }
 
-    persistInst(inst);
+    if (!opts.skipInitialPersist) persistInst(inst);
     app?.bus?.emit?.('probe:attach', { id, kind: normKind, target: normTarget });
     return id;
   }
 
-  function close(id) {
+  function close(id, closeOpts = {}) {
     const inst = instances.get(id);
     if (!inst) return false;
     clearSubscriptions(inst);
@@ -362,7 +452,7 @@ export function mount(el, app = {}) {
     lensViews.delete(id);
     deck?.removeInstrument(id);
     instances.delete(id);
-    probeStore.remove(id);
+    if (closeOpts.persist !== false) probeStore.remove(id);
     app?.bus?.emit?.('probe:detach', { id });
     return true;
   }
@@ -469,11 +559,19 @@ export function mount(el, app = {}) {
   function restoreFromProbes(probes = []) {
     const targetIds = new Set(probes.map((p) => p.id));
     for (const id of [...instances.keys()]) {
-      if (!targetIds.has(id)) close(id);
+      if (!targetIds.has(id) && instances.get(id)?.persist !== false) {
+        close(id, { persist: false });
+      }
     }
     for (const p of probes) {
       if (!instances.has(p.id)) {
-        open(p.kind, p.target, { id: p.id, mode: p.ui?.mode, ui: p.ui, persist: false });
+        open(p.kind, p.target, {
+          id: p.id,
+          mode: p.ui?.mode,
+          ui: p.ui,
+          persist: true,
+          skipInitialPersist: true,
+        });
       }
     }
   }
@@ -498,9 +596,11 @@ export function mount(el, app = {}) {
       restoreFromProbes(doc?.probes || []);
       deck?.refreshAll();
     }));
-    cleanups.push(app.bus.on('doc:changed', ({ doc }) => {
-      if (!probeStore.isInternal && Array.isArray(doc?.probes)) {
-        // Keep lenses aligned if parts moved
+    cleanups.push(app.bus.on('doc:changed', ({ doc, source }) => {
+      if (!probeStore.isInternal && (source === 'undo' || source === 'redo') && Array.isArray(doc?.probes)) {
+        restoreFromProbes(doc.probes);
+      }
+      if (!probeStore.isInternal) {
         for (const lv of lensViews.values()) lv.updatePosition();
       }
     }));
@@ -525,40 +625,68 @@ export function mount(el, app = {}) {
     deck?.updateLanguage();
   }));
 
+  // Keep lenses locked to stage geometry across panel toggles & window resize
+  if (hasDom && lensesEl) {
+    const onResize = () => {
+      for (const lv of lensViews.values()) lv.updatePosition();
+    };
+    window.addEventListener('resize', onResize);
+    cleanups.push(() => window.removeEventListener('resize', onResize));
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(onResize);
+      ro.observe(lensesEl);
+      cleanups.push(() => ro.disconnect());
+    }
+  }
+
   // Stage click-to-probe when `store.tool === 'probe:<kind>'`
   if (lensesEl?.parentElement) {
     const stage = lensesEl.parentElement;
     const onStageDown = (e) => {
+      if (e.button !== 0) return;
       const tool = app?.store?.get?.('tool') || '';
       if (!String(tool).startsWith('probe:')) return;
+      if (e.target?.closest?.('.bi-lens-anchor')) return;
       const kind = String(tool).slice(6) || 'scope';
       const rect = lensesEl.getBoundingClientRect();
       const sx = e.clientX - rect.left;
       const sy = e.clientY - rect.top;
       const hit = app?.editor?.hitTest?.(sx, sy);
       if (hit && hit.kind !== 'empty') {
+        e.stopPropagation();
+        const isPartOrPin = hit.kind === 'part' || hit.kind === 'pin';
         open(kind, {
           net: hit.net,
-          part: hit.kind === 'part' ? hit.id : undefined,
+          part: isPartOrPin ? hit.id : undefined,
           pin: hit.pin,
-          world: hit.world,
+          world: hit.pinPos || hit.world,
         });
       }
     };
-    stage.addEventListener('pointerdown', onStageDown);
-    cleanups.push(() => stage.removeEventListener('pointerdown', onStageDown));
+    stage.addEventListener('pointerdown', onStageDown, { capture: true });
+    cleanups.push(() => stage.removeEventListener('pointerdown', onStageDown, { capture: true }));
   }
 
   // Register bilingual commands (CONTRACT §7)
   if (app?.commands?.register) {
+    const pickNets = () => {
+      const nonGnd = getAvailableNets().filter((n) => n !== '0');
+      return [nonGnd[0] || 'VIN', nonGnd[1] || nonGnd[0] || 'VOUT'];
+    };
     const cmds = [
-      { id: 'instruments.scope', title: { ar: i18n.t('cmd.openScope'), en: 'Instruments: Open Oscilloscope' }, run: () => open('scope', { net: getAvailableNets().find((n) => n !== '0') || 'VIN' }) },
-      { id: 'instruments.dmm', title: { ar: i18n.t('cmd.openDmm'), en: 'Instruments: Open Multimeter' }, run: () => open('dmm', { net: getAvailableNets().find((n) => n !== '0') || 'VOUT' }) },
+      { id: 'instruments.scope', title: { ar: i18n.t('cmd.openScope'), en: 'Instruments: Open Oscilloscope' }, run: () => open('scope', { net: pickNets()[0] }) },
+      { id: 'instruments.dmm', title: { ar: i18n.t('cmd.openDmm'), en: 'Instruments: Open Multimeter' }, run: () => open('dmm', { net: pickNets()[1] }) },
       { id: 'instruments.fgen', title: { ar: i18n.t('cmd.openFgen'), en: 'Instruments: Open Function Generator' }, run: () => open('fgen', {}, { mode: 'deck' }) },
       { id: 'instruments.psu', title: { ar: i18n.t('cmd.openPsu'), en: 'Instruments: Open Power Supply' }, run: () => open('psu', {}, { mode: 'deck' }) },
-      { id: 'instruments.bode', title: { ar: i18n.t('cmd.openBode'), en: 'Instruments: Open Bode Plotter' }, run: () => open('bode', { net: 'VOUT', netB: 'VIN' }, { mode: 'deck' }) },
+      { id: 'instruments.bode', title: { ar: i18n.t('cmd.openBode'), en: 'Instruments: Open Bode Plotter' }, run: () => { const [n0, n1] = pickNets(); open('bode', { net: n1, netB: n0 }, { mode: 'deck' }); } },
       { id: 'instruments.logic', title: { ar: i18n.t('cmd.openLogic'), en: 'Instruments: Open Logic Analyzer' }, run: () => open('logic', {}, { mode: 'deck' }) },
       { id: 'instruments.curve', title: { ar: i18n.t('cmd.openCurve'), en: 'Instruments: Open I–V Tracer' }, run: () => open('curve', {}, { mode: 'deck' }) },
+      { id: 'instruments.probeScope', title: { ar: 'أداة مجسّ راسم الإشارة', en: 'Probe Tool: Scope Lens' }, run: () => app.store?.set?.('tool', 'probe:scope') },
+      { id: 'instruments.probeDmm', title: { ar: 'أداة مجسّ المقياس المتعدّد', en: 'Probe Tool: Crescent DMM' }, run: () => app.store?.set?.('tool', 'probe:dmm') },
+      { id: 'instruments.toggleDeck', title: { ar: i18n.t('cmd.toggleDeck'), en: 'Instruments: Toggle Observatory Deck' }, run: () => {
+        const cur = app.store?.get?.('panels');
+        if (cur && app.store?.patch) app.store.patch('panels', { deck: !cur.deck });
+      } },
     ];
     for (const c of cmds) {
       try { app.commands.register(c); } catch { /* ignore duplicate */ }
@@ -575,6 +703,14 @@ export function mount(el, app = {}) {
   if (hasDom && typeof requestAnimationFrame !== 'undefined') {
     const tick = () => {
       if (destroyed) return;
+      const now = Date.now();
+      for (const inst of instances.values()) {
+        if (inst.kind === 'dmm' && (inst.state.mode === 'res' || inst.state.mode === 'diode')) {
+          if (now - (inst._lastResAt || 0) > 650) {
+            triggerDmmResistance(inst);
+          }
+        }
+      }
       for (const lv of lensViews.values()) lv.renderFrame();
       deck?.renderFrame();
       rafId = requestAnimationFrame(tick);

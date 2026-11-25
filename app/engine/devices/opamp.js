@@ -82,7 +82,7 @@ function makeOpampDevice(type) {
       s.G(inn, inp, -gin);
       s.G(inn, inn, gin);
 
-      const vdiff = (s.x(inp) - s.x(inn)) - m.Vos;
+      const vdiff = (s.x(inp) - s.x(inn)) + m.Vos;
       const vp = s.x(vpRow);
 
       const gm = 2 * Math.PI * m.GBW * CP;
@@ -106,7 +106,7 @@ function makeOpampDevice(type) {
 
       // Anti-windup soft rail clamp on internal pole voltage vp
       const clampDelta = 0.02;
-      const gClampScale = Math.max(gm * 0.5, 1e-2);
+      const gClampScale = Math.max(gm * 20, 1.0);
       const spHigh = softplus(vp - m.vHi, clampDelta);
       const spLow = softplus(m.vLo - vp, clampDelta);
       const iClamp = gClampScale * (spHigh.val - spLow.val);
@@ -114,7 +114,7 @@ function makeOpampDevice(type) {
 
       // Pole node KCL: Cp*dvp/dt + gp*(vp - vMid) + iClamp(vp) - ig(vdiff) = 0
       let gPole = gp + gClamp;
-      let rhsPole = gp * m.vMid - (iClamp - gClamp * vp) + (ig - dg * vdiff) - dg * m.Vos;
+      let rhsPole = gp * m.vMid - (iClamp - gClamp * vp) + (ig - dg * vdiff) + dg * m.Vos;
 
       if (s.mode === 'tran') {
         const { geq, ceq } = s.integrate(el, el.s0, CP * vp, CP);

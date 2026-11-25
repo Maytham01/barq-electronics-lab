@@ -258,18 +258,16 @@ function makeBjtDevice(type, defaultPolarity) {
       let ieqBe = sp * (r.ibe - r.gpi * vbe);
       let ieqBc = sp * (r.ibc - r.gmu * vbc);
 
+      const intE = s.integrate(el, el.s0, sp * r.qbe, r.cbe);
+      const intC = s.integrate(el, el.s1, sp * r.qbc, r.cbc);
       if (s.mode === 'tran') {
-        const vbeTerm = s.x(jb) - s.x(je);
-        const vbcTerm = s.x(jb) - s.x(jc);
-        const intE = s.integrate(el, el.s0, sp * r.qbe, r.cbe);
         const a0E = intE.ag0 ?? (r.cbe > 0 ? intE.geq / r.cbe : 0);
-        const ieqCapE = intE.ceq + a0E * (sp * r.qbe - r.cbe * vbeTerm);
+        const ieqCapE = intE.ceq + a0E * sp * (r.qbe - r.cbe * vbe);
         gBe += intE.geq;
         ieqBe += ieqCapE;
 
-        const intC = s.integrate(el, el.s1, sp * r.qbc, r.cbc);
         const a0C = intC.ag0 ?? (r.cbc > 0 ? intC.geq / r.cbc : 0);
-        const ieqCapC = intC.ceq + a0C * (sp * r.qbc - r.cbc * vbcTerm);
+        const ieqCapC = intC.ceq + a0C * sp * (r.qbc - r.cbc * vbc);
         gBc += intC.geq;
         ieqBc += ieqCapC;
 

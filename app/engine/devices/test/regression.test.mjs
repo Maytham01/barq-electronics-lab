@@ -1,0 +1,266 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createCircuit } from '../../analog/index.js';
+import { devices, models } from '../index.js';
+
+test('Realtime breakpoints scale O(window) past 10,000 periods for VPULSE and FGEN (with live freq change)', () => {
+  const ckt = createCircuit({
+    elements: [
+      { id: 'VP1', type: 'VPULSE', nodes: ['vp', '0'], params: { V1: 0, V2: 5, TD: 0, TR: 1e-8, TF: 1e-8, PW: 5e-6, PER: 10e-6 } },
+      { id: 'R1', type: 'R', nodes: ['vp', '0'], params: { R: 1000 } },
+      { id: 'FG1', type: 'FGEN', nodes: ['fg', '0'], params: { wave: 'square', amp: 2.5, offset: 2.5, f: 100e3, duty: 0.5 } },
+      { id: 'R2', type: 'R', nodes: ['fg', '0'], params: { R: 1000 } },
+    ],
+  }, { devices });
+
+  const rt = ckt.realtime({ tmax: 1e-4 });
+  // Advance in 2 ms chunks past t = 0.2 s (> 20,000 periods at 100 kHz)
+  for (let k = 0; k < 105; k++) {
+    const r = rt.advance(2e-3);
+    assert.equal(r.ok, true);
+  }
+  assert.ok(rt.state().t > 0.2);
+
+  // At t = 0.21 s, breakpoints must still be generated in (0.21, 0.21 + 20e-6]
+  const vpBps = devices.VPULSE.breakpoints(
+    { params: { V1: 0, V2: 5, TD: 0, TR: 1e-8, TF: 1e-8, PW: 5e-6, PER: 10e-6 } },
+    0.21 + 20e-6,
+    0.21
+  );
+  const fgElMock = { params: { wave: 'square', amp: 2.5, offset: 2.5, f: 100e3, duty: 0.5 }, _tAccepted: 0.2, _phi: 0 };
+  const fgBps = devices.FGEN.breakpoints(fgElMock, 0.21 + 20e-6, 0.21);
+  assert.ok(vpBps.length >= 4 && vpBps.every((b) => b >= 0.21 && b <= 0.21 + 20e-6));
+  assert.ok(fgBps.length >= 4 && fgBps.every((b) => b >= 0.21 && b <= 0.21 + 20e-6));
+
+  // Live frequency change on FGEN must still emit phase-continuous breakpoints in the new period
+  rt.setParam('FG1', 'f', 50e3);
+  const adv = rt.advance(20e-6);
+  assert.equal(adv.ok, true);
+  const tNow = rt.state().t;
+  const fgBpsNew = devices.FGEN.breakpoints(
+    { params: { wave: 'square', amp: 2.5, offset: 2.5, f: 50e3, duty: 0.5 }, _tAccepted: tNow, _phi: 0.25 },
+    tNow + 40e-6,
+    tNow
+  );
+  assert.ok(fgBpsNew.length >= 4 && fgBpsNew.every((b) => b >= tNow && b <= tNow + 40e-6));
+});
+
+test('BJT CE AC-coupled amplifier initializes DC OP charges cleanly without timestep collapse', () => {
+  const ckt = createCircuit({
+    elements: [
+      { id: 'VCC', type: 'VDC', nodes: ['vcc', '0'], params: { V: 12 } },
+      { id: 'Vin', type: 'VSIN', nodes: ['vin', '0'], params: { VO: 0, VA: 0.005, f: 1000, acmag: 0.005 } },
+      { id: 'Cin', type: 'C', nodes: ['vin', 'vb'], params: { C: 10e-6 } },
+      { id: 'R1', type: 'R', nodes: ['vcc', 'vb'], params: { R: 47000 } },
+      { id: 'R2', type: 'R', nodes: ['vb', '0'], params: { R: 10000 } },
+      { id: 'Q1', type: 'NPN', nodes: ['vc', 'vb', 've'], params: { model: '2N2222' } },
+      { id: 'Rc', type: 'R', nodes: ['vcc', 'vc'], params: { R: 2200 } },
+      { id: 'Re', type: 'R', nodes: ['ve', '0'], params: { R: 470 } },
+      { id: 'Ce', type: 'C', nodes: ['ve', '0'], params: { C: 100e-6 } },
+      { id: 'Cout', type: 'C', nodes: ['vc', 'vout'], params: { C: 10e-6 } },
+      { id: 'RL', type: 'R', nodes: ['vout', '0'], params: { R: 10000 } },
+    ],
+  }, { devices });
+
+  const tr = ckt.tran({ tstop: 5e-3, tstep: 5e-6 });
+  assert.equal(tr.ok, true);
+  assert.ok(tr.stats.steps < 3000, `Expected <3000 steps, got ${tr.stats.steps}`);
+
+  // Check zero spurious spike on step 1 (t ~ 5 us where vin ~ 0.16 mV -> |vout| < 0.06 V)
+  assert.ok(Math.abs(tr.v.vout[1]) < 0.06, `Spurious step-1 jump vout[1]=${tr.v.vout[1]}`);
+
+  // Steady-state output swing at 1 kHz (gain ~170 on 10 mVpp input -> ~1.7 Vpp)
+  let vMin = Infinity;
+  let vMax = -Infinity;
+  for (let i = 0; i < tr.t.length; i++) {
+    if (tr.t[i] >= 2e-3) {
+      if (tr.v.vout[i] < vMin) vMin = tr.v.vout[i];
+      if (tr.v.vout[i] > vMax) vMax = tr.v.vout[i];
+    }
+  }
+  const vpp = vMax - vMin;
+  assert.ok(vpp > 1.2 && vpp < 2.2, `CE amp Vout_pp=${vpp}`);
+});
+
+test('DC-biased Diode, MOSFET, XFMR, and K initialize integration states before transient step 1', () => {
+  // Steady DC circuits with zero AC excitation must stay completely flat at t > 0
+  const ckt = createCircuit({
+    elements: [
+      { id: 'V1', type: 'VDC', nodes: ['v5', '0'], params: { V: 5 } },
+      { id: 'Rd', type: 'R', nodes: ['v5', 'da'], params: { R: 220 } },
+      { id: 'D1', type: 'D', nodes: ['da', '0'], params: { model: '1N4148' } }, // has TT + CJO
+
+      { id: 'Rm', type: 'R', nodes: ['v5', 'md'], params: { R: 1000 } },
+      { id: 'M1', type: 'NMOS', nodes: ['md', 'v5', '0'], params: { model: '2N7000' } }, // has CGSO/CGDO/CBD
+
+      { id: 'Rx1', type: 'R', nodes: ['v5', 'xp'], params: { R: 100 } },
+      { id: 'T1', type: 'XFMR', nodes: ['xp', '0', 'xs', '0'], params: { Lp: 10e-3, n: 2, Rp: 10, Rs: 10 } },
+      { id: 'Rx2', type: 'R', nodes: ['xs', '0'], params: { R: 1000 } },
+
+      { id: 'Rk1', type: 'R', nodes: ['v5', 'kp'], params: { R: 100 } },
+      { id: 'L1', type: 'L', nodes: ['kp', '0'], params: { L: 10e-3, Rs: 10 } },
+      { id: 'L2', type: 'L', nodes: ['ks', '0'], params: { L: 40e-3, Rs: 10 } },
+      { id: 'K1', type: 'K', nodes: [], params: { L1: 'L1', L2: 'L2', k: 0.99 } },
+      { id: 'Rk2', type: 'R', nodes: ['ks', '0'], params: { R: 1000 } },
+    ],
+  }, { devices });
+
+  const tr = ckt.tran({ tstop: 1e-4, tstep: 1e-6 });
+  assert.equal(tr.ok, true);
+  for (const node of ['da', 'md', 'xp', 'xs', 'kp', 'ks']) {
+    const v0 = tr.v[node][0];
+    for (let i = 1; i < tr.t.length; i++) {
+      assert.ok(Math.abs(tr.v[node][i] - v0) < 1e-9, `${node} drifted from ${v0} to ${tr.v[node][i]} at step ${i}`);
+    }
+  }
+});
+
+test('MOSFET body-diode pnjlim convergence & LAMP UIC cold-start + AC thermal roll-off', () => {
+  // Strong reverse drain drive turns on body diode (s=5V, d=0V through 1 ohm) -> needs pnjlim
+  const mos = createCircuit({
+    elements: [
+      { id: 'Vs', type: 'VDC', nodes: ['s', '0'], params: { V: 5 } },
+      { id: 'Rd', type: 'R', nodes: ['d', '0'], params: { R: 1 } },
+      { id: 'M1', type: 'NMOS', nodes: ['d', '0', 's'], params: { model: '2N7000' } },
+    ],
+  }, { devices });
+  const opM = mos.op();
+  assert.equal(opM.ok, true);
+  // With RD=0.8 ohm internal and Rd=1 ohm external, Vbd ~ 0.85 V => Vd = (5 - 0.85)*1/(1+0.8) ~ 2.30 V
+  assert.ok(opM.v.d > 2.2 && opM.v.d < 2.4, `Body diode clamped Vd=${opM.v.d}`);
+
+  // LAMP UIC cold-start at t=0 -> inrush current >> steady-state hot current
+  const lamp = createCircuit({
+    elements: [
+      { id: 'V1', type: 'VDC', nodes: ['n1', '0'], params: { V: 12 } },
+      { id: 'L1', type: 'LAMP', nodes: ['n1', '0'], params: { Vr: 12, Pr: 5 } },
+    ],
+  }, { devices });
+  const tr = lamp.tran({ tstop: 0.15, tstep: 2e-3, uic: true });
+  assert.equal(tr.ok, true);
+  const iCold = tr.i.L1[0];
+  const iHot = tr.i.L1[tr.i.L1.length - 1];
+  assert.ok(iCold > iHot * 5, `UIC cold inrush i(0)=${iCold} vs hot=${iHot}`);
+
+  // LAMP AC conductance transitions from low-freq thermal slope (< 1/rHot) to 1/rHot above thermal pole
+  const lampAc = createCircuit({
+    elements: [
+      { id: 'V1', type: 'VSIN', nodes: ['n1', '0'], params: { VO: 12, VA: 0.01, f: 1, acmag: 1 } },
+      { id: 'Rs', type: 'R', nodes: ['n1', 'l'], params: { R: 10 } },
+      { id: 'L1', type: 'LAMP', nodes: ['l', '0'], params: { Vr: 12, Pr: 5 } },
+    ],
+  }, { devices });
+  const ac = lampAc.ac({ fstart: 0.01, fstop: 1000, points: 2, sweep: 'dec' });
+  assert.equal(ac.ok, true);
+  const gLow = Math.hypot(ac.v.l.re[0], ac.v.l.im[0]);
+  const gHigh = Math.hypot(ac.v.l.re[ac.f.length - 1], ac.v.l.im[ac.f.length - 1]);
+  // At high freq filament resistance doesn't track AC ripple, so incremental impedance rT is LOWER than DC differential R => lower |Vl|
+  assert.ok(gLow > gHigh + 0.05, `LAMP AC thermal attenuation low=${gLow} > high=${gHigh}`);
+});
+
+test('TIMER555 repeated tran(uic) determinism, non-UIC startup, and ctrl modulation', () => {
+  const mk555 = (ctrlV = null) => {
+    const elements = [
+      { id: 'Vcc', type: 'VDC', nodes: ['vcc', '0'], params: { V: 5 } },
+      { id: 'R1', type: 'R', nodes: ['vcc', 'dis'], params: { R: 1000 } },
+      { id: 'R2', type: 'R', nodes: ['dis', 'tc'], params: { R: 10000 } },
+      { id: 'C1', type: 'C', nodes: ['tc', '0'], params: { C: 100e-9 } },
+      { id: 'U1', type: 'TIMER555', nodes: ['0', 'tc', 'out', 'vcc', 'ctrl', 'tc', 'dis', 'vcc'], params: {} },
+    ];
+    if (ctrlV !== null) {
+      elements.push({ id: 'Vctrl', type: 'VDC', nodes: ['ctrl', '0'], params: { V: ctrlV } });
+    }
+    return createCircuit({ elements }, { devices });
+  };
+
+  // Repeated tran({ uic: true }) on the same circuit instance must be bit-identical
+  const c1 = mk555();
+  const rA = c1.tran({ tstop: 6e-3, tstep: 5e-6, uic: true });
+  const rB = c1.tran({ tstop: 6e-3, tstep: 5e-6, uic: true });
+  assert.equal(rA.ok, true);
+  assert.equal(rB.ok, true);
+  assert.equal(rA.v.out.length, rB.v.out.length);
+  for (let i = 0; i < rA.v.out.length; i++) {
+    assert.equal(rA.v.out[i], rB.v.out[i]);
+  }
+
+  // Without uic (uic: false): starts from DC OP and still oscillates cleanly
+  const cNoUic = mk555();
+  const rNoUic = cNoUic.tran({ tstop: 6e-3, tstep: 5e-6 });
+  assert.equal(rNoUic.ok, true);
+  const vMax = Math.max(...rNoUic.v.out);
+  const vMin = Math.min(...rNoUic.v.out);
+  assert.ok(vMax > 4.8 && vMin < 0.2, `555 non-UIC swing [${vMin}, ${vMax}]`);
+
+  // Lowering ctrl voltage to 2.0 V (from 3.33 V) speeds up astable oscillation significantly
+  const cMod = mk555(2.0);
+  const rMod = cMod.tran({ tstop: 6e-3, tstep: 5e-6, uic: true });
+  assert.equal(rMod.ok, true);
+  const countEdges = (tr) => {
+    let n = 0;
+    for (let i = 1; i < tr.v.out.length; i++) {
+      if (tr.v.out[i - 1] < 2.5 && tr.v.out[i] >= 2.5) n++;
+    }
+    return n;
+  };
+  assert.ok(countEdges(rMod) > countEdges(rA), `CTRL=2V should oscillate faster (${countEdges(rMod)} vs ${countEdges(rA)} edges)`);
+});
+
+test('DOUT Z/X/ttl/cmos33, DIN Cin RC loading, engineering strings, and KCL pin conservation', () => {
+  // DOUT families + DIN Cin transient
+  const dig = createCircuit({
+    elements: [
+      { id: 'D_cmos33', type: 'DOUT', nodes: ['n33', '0'], params: { family: 'cmos33', level: 1 } },
+      { id: 'I_cmos33', type: 'DIN', nodes: ['n33', '0'], params: { family: 'cmos33', Cin: 10e-9 } },
+      { id: 'D_ttl', type: 'DOUT', nodes: ['nttl', '0'], params: { family: 'ttl', level: 1 } },
+      { id: 'I_ttl', type: 'DIN', nodes: ['nttl', '0'], params: { family: 'ttl' } },
+      { id: 'D_z', type: 'DOUT', nodes: ['nz', '0'], params: { family: 'cmos5', level: 'Z' } },
+      { id: 'R_pull', type: 'R', nodes: ['nz', '0'], params: { R: '10k' } },
+    ],
+  }, { devices });
+
+  const opD = dig.op();
+  assert.equal(opD.ok, true);
+  assert.ok(Math.abs(opD.v.n33 - 3.3) < 1e-4);
+  assert.ok(Math.abs(opD.v.nttl - 3.4 * (50e3 / 50100)) < 1e-3);
+  assert.ok(Math.abs(opD.v.nz) < 1e-6);
+
+  // Engineering notation strings on R, POT, C, L
+  const eng = createCircuit({
+    elements: [
+      { id: 'V1', type: 'VDC', nodes: ['vcc', '0'], params: { V: '10' } },
+      { id: 'P1', type: 'POT', nodes: ['vcc', 'w', '0'], params: { R: '10k', pos: 0.4 } },
+      { id: 'R1', type: 'R', nodes: ['w', 'c'], params: { R: '2.2k' } },
+      { id: 'C1', type: 'C', nodes: ['c', '0'], params: { C: '100n' } },
+      { id: 'L1', type: 'L', nodes: ['vcc', 'l'], params: { L: '10m', Rs: '100' } },
+      { id: 'R2', type: 'R', nodes: ['l', '0'], params: { R: '900' } },
+    ],
+  }, { devices });
+  const opE = eng.op();
+  assert.equal(opE.ok, true);
+  assert.ok(Math.abs(opE.v.w - 6.0) < 1e-6);
+  assert.ok(Math.abs(opE.v.l - 9.0) < 1e-6);
+
+  // KCL conservation on every multi-terminal device probe()
+  const kclCkt = createCircuit({
+    elements: [
+      { id: 'Vcc', type: 'VDC', nodes: ['vcc', '0'], params: { V: 12 } },
+      { id: 'P1', type: 'POT', nodes: ['vcc', 'w', '0'], params: { R: 10000, pos: 0.3 } },
+      { id: 'R1', type: 'R', nodes: ['w', '0'], params: { R: 5000 } },
+      { id: 'R2', type: 'R', nodes: ['vcc', 'b'], params: { R: 100e3 } },
+      { id: 'R3', type: 'R', nodes: ['vcc', 'c'], params: { R: 2000 } },
+      { id: 'Q1', type: 'NPN', nodes: ['c', 'b', 'e'], params: { model: '2N2222' } },
+      { id: 'Re', type: 'R', nodes: ['e', '0'], params: { R: 470 } },
+      { id: 'M1', type: 'NMOS', nodes: ['md', 'w', '0'], params: { model: '2N7000' } },
+      { id: 'Rd', type: 'R', nodes: ['vcc', 'md'], params: { R: 1000 } },
+      { id: 'U1', type: 'TIMER555', nodes: ['0', 'w', 'uout', 'vcc', 'uctrl', 'w', 'udis', 'vcc'], params: {} },
+    ],
+  }, { devices });
+  const rtKcl = kclCkt.realtime({ tmax: 1e-5 });
+  rtKcl.advance(2e-5);
+  for (const id of ['P1', 'Q1', 'M1', 'U1']) {
+    const pr = rtKcl.probe(id);
+    const sumI = pr.i.reduce((a, b) => a + b, 0);
+    assert.ok(Math.abs(sumI) < 1e-12, `KCL violation on ${id}: sum(i)=${sumI}`);
+  }
+});

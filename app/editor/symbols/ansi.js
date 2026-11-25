@@ -55,7 +55,7 @@ function drawAnsiOr(ctx, colors, { inverted = false, xor = false } = {}) {
   const xBack = xor ? -1.42 : -1.8;
   const xCtrl = xor ? -0.68 : -1.0;
   // Exact curve intersection at y = ±1 for quadratic curve from -1.55 to 1.55
-  const leadEnd = xor ? -1.91 : -1.56;
+  const leadEnd = xor ? -2.0 : -1.56;
   line(ctx, -3, -1, leadEnd, -1);
   line(ctx, -3, 1, leadEnd, 1);
 
@@ -184,8 +184,8 @@ export const ANSI_DRAWERS = {
 
   MUX4(ctx, part, colors) {
     for (const iy of [-3, -1, 1, 3]) line(ctx, -3, iy, -1.65, iy);
-    line(ctx, -1, 4, -1, 3.25);
-    line(ctx, 1, 4, 1, 2.65);
+    line(ctx, -1, 4, -1, 3.31);
+    line(ctx, 1, 4, 1, 2.59);
     line(ctx, 1.65, 0, 3, 0);
     ctx.beginPath();
     ctx.moveTo(-1.65, -3.55);
@@ -199,5 +199,7 @@ export const ANSI_DRAWERS = {
     const lbl = { rot: part.rot, mirror: part.mirror, color: colors.labelMuted, font: '500 0.34px "JetBrains Mono", monospace' };
     drawUprightText(ctx, 0.1, 0, 'MUX4', { rot: part.rot, mirror: part.mirror, color: colors.stroke, font: '700 0.4px "JetBrains Mono", monospace' });
     ['0', '1', '2', '3'].forEach((t, idx) => drawUprightText(ctx, -1.15, -3 + idx * 2, t, lbl));
+    drawUprightText(ctx, -0.95, 2.65, 'S0', lbl);
+    drawUprightText(ctx, 1.0, 2.0, 'S1', lbl);
   },
 };

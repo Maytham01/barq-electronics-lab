@@ -45,6 +45,28 @@ const PART_DESCRIPTIONS = {
   LOGICIN: { ar: 'مفتاح دخل منطقي (0 أو 1) يُبدَّل بالنقر أثناء التشغيل.', en: 'Interactive digital logic source (0 / 1); click on canvas to toggle.' },
   LOGICOUT:{ ar: 'مصباح فحص رقمي يعرض 0 أو 1 أو X أو Z.', en: 'Digital logic state probe showing 0, 1, X, or Z.' },
   SEG7:    { ar: 'شاشة عرض سباعية القطع تضيء كل قطعة فيها من إشارة دخلها.', en: '7-segment LED display driven by individual logic inputs a–g.' },
+  AND:     { ar: 'بوّابة منطقية تُخرج 1 فقط عندما تكون جميع مداخلها 1.', en: 'Logic gate outputting 1 only when all inputs are 1.' },
+  OR:      { ar: 'بوّابة منطقية تُخرج 1 إذا كان أحد مداخلها على الأقل 1.', en: 'Logic gate outputting 1 when any input is 1.' },
+  NAND:    { ar: 'بوّابة نفي وَ؛ عكس خرج بوّابة AND.', en: 'Universal inverted AND gate.' },
+  NOR:     { ar: 'بوّابة نفي أو؛ عكس خرج بوّابة OR.', en: 'Universal inverted OR gate.' },
+  XOR:     { ar: 'بوّابة أو الحصرية؛ تُخرج 1 عند اختلاف المداخل.', en: 'Exclusive-OR gate outputting 1 when inputs differ.' },
+  XNOR:    { ar: 'بوّابة نفي أو الحصرية؛ تُخرج 1 عند تساوي المداخل.', en: 'Equivalence gate outputting 1 when inputs match.' },
+  NOT:     { ar: 'عاكس منطقي يقلب الحالة بين 0 و 1.', en: 'Logic inverter complementing input 0 ↔ 1.' },
+  BUF:     { ar: 'دارئ منطقي ينقل الإشارة مع تأخير انتشار مضبوط.', en: 'Non-inverting logic buffer with propagation delay.' },
+  TRIBUF:  { ar: 'دارئ ثلاثي الحالة يدخل المعاوقة العالية (Z) عند التعطيل.', en: 'Tri-state buffer driving high-impedance Z when disabled.' },
+  DFF:     { ar: 'قلّاب D متزامن يحفظ قيمة الدخل عند الحافة الصاعدة للساعة.', en: 'Rising-edge D flip-flop latching input D on clock edge.' },
+  JKFF:    { ar: 'قلّاب JK متزامن يدعم التثبيت والتصفير والتبديل.', en: 'Edge-triggered JK flip-flop supporting set, reset, and toggle.' },
+  TFF:     { ar: 'قلّاب T يبدّل حالته عند الحافة الصاعدة إذا كان T=1.', en: 'Toggle flip-flop inverting state on clock edge when T=1.' },
+  SRLATCH: { ar: 'ماسِك ثنائي الاستقرار بمدخلي تثبيت (S) وتصفير (R).', en: 'Set-reset bistable latch.' },
+  COUNTER4:{ ar: 'عدّاد ثنائي متزامن 4 بت يعدّ من 0 إلى 15 مع تصفير.', en: '4-bit synchronous binary counter (0–15) with reset.' },
+  BCD7SEG: { ar: 'مفكّك شيفرة يحوّل دخل BCD رباعي البت إلى قطع الشاشة السباعية.', en: '4-bit BCD to 7-segment display decoder.' },
+  SHIFT8:  { ar: 'مسجّل إزاحة تسلسلي 8 بت يتقدّم عند كل نبضة ساعة.', en: '8-bit serial-in parallel-out shift register.' },
+  MUX2:    { ar: 'مضاعف إرسال 2 إلى 1 يختار أحد الدخلين عبر إشارة S.', en: '2-to-1 multiplexer selecting D0 or D1 via S.' },
+  MUX4:    { ar: 'مضاعف إرسال 4 إلى 1 يختار من أربعة مداخل عبر S0 و S1.', en: '4-to-1 multiplexer selecting among 4 inputs via S0, S1.' },
+  DEC2TO4: { ar: 'مفكّك شيفرة 2 إلى 4 يفعّل أحد المخارج الأربعة وفق الدخل الثنائي.', en: '2-to-4 binary decoder with optional enable.' },
+  ADDER4:  { ar: 'جامع ثنائي 4 بت يجمع عددين رباعيي البت مع حمل داخل وخارج.', en: '4-bit binary full adder with carry-in and carry-out.' },
+  COMP4:   { ar: 'مقارن رقمي 4 بت يحدّد A>B و A=B و A<B.', en: '4-bit magnitude comparator outputting >, =, < flags.' },
+  REG4:    { ar: 'مسجّل بيانات متزامن 4 بت مع تمكين وتصفير.', en: '4-bit clocked register with enable and reset.' },
 };
 
 /**
@@ -203,9 +225,10 @@ export function mount(el, app = {}) {
       const menu = document.createElement('div');
       menu.className = 'bq-menu';
       menu.setAttribute('role', 'listbox');
-      menu.style.minInlineSize = `${Math.max(150, rect.width)}px`;
-      menu.style.insetBlockStart = `${Math.min(window.innerHeight - 200, rect.bottom + 4)}px`;
-      menu.style.insetInlineStart = `${Math.max(8, Math.min(window.innerWidth - rect.width - 8, rect.left))}px`;
+      const menuW = Math.max(150, rect.width);
+      menu.style.minInlineSize = `${menuW}px`;
+      menu.style.top = `${Math.min(window.innerHeight - 200, rect.bottom + 4)}px`;
+      menu.style.left = `${Math.max(8, Math.min(window.innerWidth - menuW - 8, rect.left))}px`;
 
       for (const opt of options) {
         const itemBtn = document.createElement('button');
@@ -563,6 +586,15 @@ export function mount(el, app = {}) {
     const scroll = document.createElement('div');
     scroll.className = 'barq-insp-scroll';
 
+    // Over-rating warning card if sim reported a fault on this part
+    const faultOver = latestFrame?.display?.[part.id]?.over;
+    if (faultOver) {
+      const faultBox = document.createElement('div');
+      faultBox.className = 'barq-insp-fault';
+      faultBox.textContent = `${i18n.t('inspector.overFault')}: ${i18n.pick(faultOver.msg) || faultOver.code || ''}`;
+      scroll.appendChild(faultBox);
+    }
+
     // Description (bilingual)
     const descObj = PART_DESCRIPTIONS[part.type];
     if (descObj) {
@@ -580,7 +612,7 @@ export function mount(el, app = {}) {
     const transTitle = document.createElement('div');
     transTitle.className = 'barq-insp-sec-title';
     const posMono = document.createElement('span');
-    posMono.style.fontFamily = 'var(--font-mono, monospace)';
+    posMono.className = 'barq-insp-sec-val';
     posMono.textContent = `(${part.x}, ${part.y}) · ${part.rot || 0}°`;
     transTitle.append(document.createTextNode(i18n.t('inspector.transform')), posMono);
 
@@ -660,6 +692,7 @@ export function mount(el, app = {}) {
           wrap.className = 'bq-unit-input';
           const input = document.createElement('input');
           input.type = 'text';
+          input.dataset.paramKey = spec.key;
           input.value = formatEng(Number(curVal), '');
           input.setAttribute('aria-label', i18n.pick(spec.label) || spec.key);
 
@@ -713,6 +746,7 @@ export function mount(el, app = {}) {
             const parsed = parseAndValidateParam(spec, chosen);
             if (parsed.ok) commitParam(part.id, spec, parsed.value);
           });
+          dropdown.dataset.paramKey = spec.key;
           dropdown.setAttribute('aria-label', i18n.pick(spec.label) || spec.key);
           field.appendChild(dropdown);
         } else if (spec.kind === 'bool') {
@@ -720,6 +754,7 @@ export function mount(el, app = {}) {
           toggle.className = 'bq-toggle';
           const chk = document.createElement('input');
           chk.type = 'checkbox';
+          chk.dataset.paramKey = spec.key;
           chk.checked = Boolean(curVal);
           const track = document.createElement('span');
           track.className = 'bq-toggle-track';
@@ -771,8 +806,7 @@ export function mount(el, app = {}) {
       const pTitle = document.createElement('span');
       pTitle.textContent = i18n.t('inspector.pins');
       const pwrBadge = document.createElement('span');
-      pwrBadge.style.fontFamily = 'var(--font-mono, monospace)';
-      pwrBadge.style.color = 'var(--brass-2, #E6C887)';
+      pwrBadge.className = 'barq-insp-sec-val';
       pwrBadge.dataset.partId = part.id;
       pwrBadge.textContent = '—';
       livePowerEl = pwrBadge;
@@ -793,7 +827,10 @@ export function mount(el, app = {}) {
         meta.className = 'barq-pin-meta';
         const pName = document.createElement('div');
         pName.className = 'barq-pin-name';
-        pName.textContent = `${pin.id} · ${i18n.pick(pin.name) || pin.id}`;
+        const pinLocalized = i18n.pick(pin.name) || '';
+        pName.textContent = (!pinLocalized || pinLocalized.toLowerCase() === pin.id.toLowerCase())
+          ? pin.id
+          : `${pin.id} · ${pinLocalized}`;
         const pNet = document.createElement('div');
         pNet.className = 'barq-pin-net';
         pNet.textContent = netId ? `Net ${netId}` : 'NC';
@@ -858,6 +895,29 @@ export function mount(el, app = {}) {
     focus() {
       const firstInput = root.querySelector('input, button');
       firstInput?.focus?.();
+    },
+    syncLiveValues(partId) {
+      const sel = store?.get?.('selection') || [];
+      if (sel.length !== 1 || (partId && sel[0] !== partId)) return;
+      const part = (docNow().parts ?? []).find((p) => p.id === sel[0]);
+      if (!part) return;
+      const eff = effectivePart(part);
+      const def = catalog.part?.(part.type);
+      for (const spec of def?.params ?? []) {
+        const val = eff.params?.[spec.key] ?? spec.default;
+        const ctrl = root.querySelector(`[data-param-key="${spec.key}"]`);
+        if (!ctrl || document.activeElement === ctrl) continue;
+        if (spec.kind === 'number') {
+          ctrl.value = formatEng(Number(val), '');
+        } else if (spec.kind === 'bool') {
+          ctrl.checked = Boolean(val);
+          const lbl = ctrl.closest('label')?.querySelector('span:last-child');
+          if (lbl) lbl.textContent = ctrl.checked ? i18n.t('announce.on') : i18n.t('announce.off');
+        } else if (spec.kind === 'enum' || spec.kind === 'model') {
+          const span = ctrl.querySelector('span');
+          if (span) span.textContent = String(val);
+        }
+      }
     },
     refresh() {
       render({ force: true });

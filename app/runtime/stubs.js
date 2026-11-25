@@ -8,9 +8,6 @@
 
 import { part as getCatalogPart } from '../catalog/catalog.js';
 import { makeBilingualError } from './strings.js';
-import { stubCreateCircuit, stubDevices, stubModels } from './stub-analog.js';
-
-export { stubCreateCircuit, stubDevices, stubModels };
 
 // ── Digital 4-State Constants (CONTRACT §8.3) ────────────────────────────────────────────────
 const ZERO = 0;
@@ -750,7 +747,13 @@ export function stubCreateDigital(digitalNetlist = {}) {
       if (!g) return null;
       if (g.type === 'LOGICOUT') {
         const s = signalValues.get(g.inputs[0]) ?? X;
-        return { state: s, value: s === 0 ? 0 : s === 1 ? 1 : s === 2 ? 'X' : 'Z', brightness: s === 1 ? 1 : 0 };
+        return {
+          kind: 'LOGICOUT',
+          value: s,
+          state: s === 0 ? '0' : s === 1 ? '1' : s === 2 ? 'X' : 'Z',
+          lit: s === 1,
+          brightness: s === 1 ? 1 : 0,
+        };
       }
       if (g.type === 'SEG7') {
         const common = g.params.common === 'anode' ? 'anode' : 'cathode';
@@ -786,11 +789,14 @@ async function tryImport(relPath) {
  */
 export async function resolveEngines(overrides = {}) {
   if (overrides.forceStubs) {
+    const stubAnalogMod = (!overrides.createCircuit || !overrides.devices || !overrides.models)
+      ? await import('./stub-analog.js')
+      : null;
     return {
       compile: overrides.compile || stubCompile,
-      createCircuit: overrides.createCircuit || stubCreateCircuit,
-      devices: overrides.devices || stubDevices,
-      models: overrides.models || stubModels,
+      createCircuit: overrides.createCircuit || stubAnalogMod.stubCreateCircuit,
+      devices: overrides.devices || stubAnalogMod.stubDevices,
+      models: overrides.models || stubAnalogMod.stubModels,
       createDigital: overrides.createDigital || stubCreateDigital,
       digitalParts: overrides.digitalParts || null,
       usingReal: { compile: false, analog: false, devices: false, digital: false },
@@ -810,11 +816,17 @@ export async function resolveEngines(overrides = {}) {
   const realModels = devicesMod?.models && typeof devicesMod.models === 'object' ? devicesMod.models : null;
   const realDigital = typeof digitalMod?.createDigital === 'function' ? digitalMod.createDigital : null;
 
+  // Load stub-analog.js ONLY as a last-resort fallback if real analog or devices failed to load
+  let stubAnalogMod = null;
+  if ((!overrides.createCircuit && !realAnalog) || (!overrides.devices && !realDevices) || (!overrides.models && !realModels)) {
+    stubAnalogMod = await tryImport('./stub-analog.js');
+  }
+
   return {
     compile: overrides.compile || realCompile || stubCompile,
-    createCircuit: overrides.createCircuit || realAnalog || stubCreateCircuit,
-    devices: overrides.devices || realDevices || stubDevices,
-    models: overrides.models || realModels || stubModels,
+    createCircuit: overrides.createCircuit || realAnalog || stubAnalogMod?.stubCreateCircuit,
+    devices: overrides.devices || realDevices || stubAnalogMod?.stubDevices,
+    models: overrides.models || realModels || stubAnalogMod?.stubModels,
     createDigital: overrides.createDigital || realDigital || stubCreateDigital,
     digitalParts: overrides.digitalParts || digitalMod?.parts || null,
     usingReal: {

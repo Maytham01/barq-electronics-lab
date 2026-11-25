@@ -85,12 +85,11 @@ export class SymbolBitmapCache {
       // Compute world-space bbox centered at (0,0)
       const relPart = { ...part, x: 0, y: 0 };
       const box = partWorldBBox(relPart, def);
-      // Extra margin for LABEL text width or photon arrows
-      const extraW = part.type === 'LABEL' ? 2.4 : 0.7;
-      const pad = 0.7;
+      // Extra margin for rotated LABEL flags or photon arrows
+      const pad = part.type === 'LABEL' ? 2.6 : 0.7;
       const minX = box.x - pad;
       const minY = box.y - pad;
-      const wUnits = box.w + pad * 2 + extraW;
+      const wUnits = box.w + pad * 2;
       const hUnits = box.h + pad * 2;
 
       const cw = Math.max(4, Math.ceil(wUnits * bucketPx));

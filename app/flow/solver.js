@@ -761,7 +761,7 @@ export function solveNetCurrents(compiled, pinCurrents) {
         for (let k = order.length - 1; k >= 1; k--) {
           const v = order[k];
           const f = flow[v];
-          edgeCurrents[parentEdge[v]] = f * parentSign[v];
+          edgeCurrents[parentEdge[v]] = (f * parentSign[v]) || 0;
           flow[parent[v]] += f;
         }
       } else if (comp.kind === 'cycle') {
@@ -783,7 +783,7 @@ export function solveNetCurrents(compiled, pinCurrents) {
 
         for (let ei = 0; ei < edges.length; ei++) {
           const e = edges[ei];
-          edgeCurrents[e.globalIdx] = e.w * (phi[e.u] - phi[e.v]);
+          edgeCurrents[e.globalIdx] = (e.w * (phi[e.u] - phi[e.v])) || 0;
         }
       }
     }

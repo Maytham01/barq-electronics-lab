@@ -51,20 +51,21 @@ $$V_{\\text{pp}} = \\frac{V_{\\text{in}}}{R_1 C_1} \\Delta t = \\frac{1\\,\\text
     parts: [
       { id: 'V1', type: 'VPULSE', x: 4, y: 8, params: { V1: -1, V2: 1, TD: 0, TR: 1e-6, TF: 1e-6, PW: 5e-4, PER: 1e-3 } },
       { id: 'R1', type: 'R', x: 10, y: 6, params: { R: 10000 } },
-      { id: 'OA1', type: 'OPAMP', x: 16, y: 5, params: { model: 'ideal', vpos: 15, vneg: -15 } },
-      { id: 'C1', type: 'C', x: 16, y: 1, params: { C: 100e-9, ic: 0.25 } },
-      { id: 'Rf', type: 'R', x: 16, y: -2, params: { R: 1e6 } },
+      { id: 'OA1', type: 'OPAMP', x: 18, y: 5, params: { model: 'ideal', vpos: 15, vneg: -15 } },
+      { id: 'C1', type: 'C', x: 18, y: 1, params: { C: 100e-9, ic: 0.25 } },
+      { id: 'Rf', type: 'R', x: 18, y: -2, params: { R: 1e6 } },
       { id: 'GND1', type: 'GND', x: 4, y: 12 },
     ],
     connect: [
       ['V1.p', 'R1.a', 6],
       ['R1.b', 'OA1.inn'],
-      ['OA1.inn', 'C1.a', 1],
+      [[13, 6], 'C1.a', 1],
       ['C1.b', 'OA1.out', 1],
-      ['OA1.inn', 'Rf.a', -2],
-      ['Rf.b', 'OA1.out', -2],
+      ['C1.a', 'Rf.a', -2],
+      ['Rf.b', 'C1.b', -2],
       ['V1.n', 'GND1.g'],
-      ['OA1.inp', 'GND1.g', 12],
+      ['OA1.inp', [14, 4]],
+      [[14, 4], 'GND1.g', 12],
     ],
     labels: [
       { net: 'vin', pin: 'V1.p' },
@@ -74,7 +75,7 @@ $$V_{\\text{pp}} = \\frac{V_{\\text{in}}}{R_1 C_1} \\Delta t = \\frac{1\\,\\text
     probes: [
       { id: 'P1', kind: 'scope', target: { net: 'vout' }, ui: {} },
     ],
-    sim: { mode: 'tran', tstop: 0.005, tstep: 5e-6 },
+    sim: { mode: 'tran', tstop: 0.005, tstep: 5e-6, uic: true },
   }),
   steps: [
     {

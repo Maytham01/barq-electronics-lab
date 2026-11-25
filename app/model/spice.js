@@ -795,7 +795,7 @@ export function exportSpice(doc) {
     const p = el.params ?? {};
     switch (el.type) {
       case 'R':
-        lines.push(`${el.id} ${n[0]} ${n[1]} ${fmtSpice(p.R ?? 1000)}`);
+        lines.push(`${spiceId('R', el.id)} ${n[0]} ${n[1]} ${fmtSpice(p.R ?? 1000)}`);
         break;
       case 'POT': {
         const R = Number(p.R ?? 10000);
@@ -806,10 +806,10 @@ export function exportSpice(doc) {
       }
       case 'C':
       case 'CPOL':
-        lines.push(`${el.id} ${n[0]} ${n[1]} ${fmtSpice(p.C ?? 1e-6)}${p.ic ? ` IC=${fmtSpice(p.ic)}` : ''}`);
+        lines.push(`${spiceId('C', el.id)} ${n[0]} ${n[1]} ${fmtSpice(p.C ?? 1e-6)}${p.ic ? ` IC=${fmtSpice(p.ic)}` : ''}`);
         break;
       case 'L':
-        lines.push(`${el.id} ${n[0]} ${n[1]} ${fmtSpice(p.L ?? 1e-3)}${p.ic ? ` IC=${fmtSpice(p.ic)}` : ''}`);
+        lines.push(`${spiceId('L', el.id)} ${n[0]} ${n[1]} ${fmtSpice(p.L ?? 1e-3)}${p.ic ? ` IC=${fmtSpice(p.ic)}` : ''}`);
         break;
       case 'XFMR': {
         const lp = Number(p.Lp ?? 10e-3);
@@ -822,7 +822,7 @@ export function exportSpice(doc) {
         break;
       }
       case 'VDC':
-        lines.push(`${el.id} ${n[0]} ${n[1]} DC ${fmtSpice(p.V ?? 5)}`);
+        lines.push(`${spiceId('V', el.id)} ${n[0]} ${n[1]} DC ${fmtSpice(p.V ?? 5)}`);
         break;
       case 'BAT': {
         const rint = Number(p.Rint ?? 0);
@@ -839,21 +839,21 @@ export function exportSpice(doc) {
         lines.push(`V${el.id} ${n[0]} ${n[1]} DC 0`);
         break;
       case 'IDC':
-        lines.push(`${el.id} ${n[0]} ${n[1]} DC ${fmtSpice(p.I ?? 0.01)}`);
+        lines.push(`${spiceId('I', el.id)} ${n[0]} ${n[1]} DC ${fmtSpice(p.I ?? 0.01)}`);
         break;
       case 'VSIN':
         lines.push(
-          `${el.id} ${n[0]} ${n[1]} SIN(${fmtSpice(p.VO ?? 0)} ${fmtSpice(p.VA ?? 5)} ${fmtSpice(p.f ?? 1000)} ${fmtSpice(p.td ?? 0)} 0 ${p.phase ?? 0}) AC ${fmtSpice(p.acmag ?? 1)}`,
+          `${spiceId('V', el.id)} ${n[0]} ${n[1]} SIN(${fmtSpice(p.VO ?? 0)} ${fmtSpice(p.VA ?? 5)} ${fmtSpice(p.f ?? 1000)} ${fmtSpice(p.td ?? 0)} 0 ${p.phase ?? 0}) AC ${fmtSpice(p.acmag ?? 1)}`,
         );
         break;
       case 'VPULSE':
         lines.push(
-          `${el.id} ${n[0]} ${n[1]} PULSE(${fmtSpice(p.V1 ?? 0)} ${fmtSpice(p.V2 ?? 5)} ${fmtSpice(p.TD ?? 0)} ${fmtSpice(p.TR ?? 1e-6)} ${fmtSpice(p.TF ?? 1e-6)} ${fmtSpice(p.PW ?? 0.5e-3)} ${fmtSpice(p.PER ?? 1e-3)})`,
+          `${spiceId('V', el.id)} ${n[0]} ${n[1]} PULSE(${fmtSpice(p.V1 ?? 0)} ${fmtSpice(p.V2 ?? 5)} ${fmtSpice(p.TD ?? 0)} ${fmtSpice(p.TR ?? 1e-6)} ${fmtSpice(p.TF ?? 1e-6)} ${fmtSpice(p.PW ?? 0.5e-3)} ${fmtSpice(p.PER ?? 1e-3)})`,
         );
         break;
       case 'VPWL': {
         const pts = (Array.isArray(p.points) ? p.points : []).map(([t, v]) => `${fmtSpice(t)} ${fmtSpice(v)}`).join(' ');
-        lines.push(`${el.id} ${n[0]} ${n[1]} PWL(${pts})`);
+        lines.push(`${spiceId('V', el.id)} ${n[0]} ${n[1]} PWL(${pts})`);
         break;
       }
       case 'FGEN': {
@@ -870,16 +870,16 @@ export function exportSpice(doc) {
         break;
       }
       case 'E':
-        lines.push(`${el.id} ${n[0]} ${n[1]} ${n[2]} ${n[3]} ${p.gain ?? 1}`);
+        lines.push(`${spiceId('E', el.id)} ${n[0]} ${n[1]} ${n[2]} ${n[3]} ${p.gain ?? 1}`);
         break;
       case 'G':
-        lines.push(`${el.id} ${n[0]} ${n[1]} ${n[2]} ${n[3]} ${fmtSpice(p.gain ?? 1e-3)}`);
+        lines.push(`${spiceId('G', el.id)} ${n[0]} ${n[1]} ${n[2]} ${n[3]} ${fmtSpice(p.gain ?? 1e-3)}`);
         break;
       case 'F':
-        lines.push(`${el.id} ${n[0]} ${n[1]} ${p.ctrl ?? 'V1'} ${p.gain ?? 1}`);
+        lines.push(`${spiceId('F', el.id)} ${n[0]} ${n[1]} ${p.ctrl ?? 'V1'} ${p.gain ?? 1}`);
         break;
       case 'H':
-        lines.push(`${el.id} ${n[0]} ${n[1]} ${p.ctrl ?? 'V1'} ${fmtSpice(p.gain ?? 1000)}`);
+        lines.push(`${spiceId('H', el.id)} ${n[0]} ${n[1]} ${p.ctrl ?? 'V1'} ${fmtSpice(p.gain ?? 1000)}`);
         break;
       case 'D':
       case 'ZD':

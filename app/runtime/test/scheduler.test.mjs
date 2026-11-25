@@ -33,14 +33,21 @@ describe('Scheduler & Mixed-Signal Co-Simulation', () => {
       ]
     );
 
-    const sched = createScheduler({ engineOverrides: { forceStubs: true } });
+    const sched = createScheduler();
     const loaded = await sched.load(ledDoc);
     assert.equal(loaded.ok, true);
+    assert.equal(sched.usingReal.analog, true);
+    assert.equal(sched.usingReal.devices, true);
+    assert.equal(sched.usingReal.compile, true);
+    assert.equal(sched.usingReal.digital, true);
 
     const netAnodeIdx = loaded.topology.nets.indexOf(loaded.topology.pinNet['LED1.a']);
     const netRailIdx = loaded.topology.nets.indexOf(loaded.topology.pinNet['V1.p']);
+    const gndPinIdx = loaded.topology.pins.findIndex(([p, pin]) => p === 'GND1' && pin === 'g');
+    assert.ok(Number.isNaN(loaded.frame.pinI[gndPinIdx]), 'GND pinI must be NaN per Addendum A1 §4');
     assert.ok(Math.abs(loaded.frame.v[netRailIdx] - 5.0) < 1e-4);
     assert.ok(loaded.frame.v[netAnodeIdx] > 1.2 && loaded.frame.v[netAnodeIdx] < 2.5);
+    assert.ok(loaded.frame.display.LED1.light > 0.5);
     assert.ok(loaded.frame.display.LED1.brightness > 0.5);
     assert.equal(loaded.frame.display.LED1.color, 'red');
 
@@ -102,7 +109,7 @@ describe('Scheduler & Mixed-Signal Co-Simulation', () => {
       ]
     );
 
-    const sched = createScheduler({ engineOverrides: { forceStubs: true } });
+    const sched = createScheduler();
     const loaded = await sched.load(chainDoc);
     assert.equal(loaded.ok, true);
 
@@ -136,7 +143,7 @@ describe('Scheduler & Mixed-Signal Co-Simulation', () => {
       ]
     );
 
-    const sched = createScheduler({ engineOverrides: { forceStubs: true } });
+    const sched = createScheduler();
     const loaded = await sched.load(clkLedDoc);
     assert.equal(loaded.ok, true);
 
@@ -175,7 +182,7 @@ describe('Scheduler & Mixed-Signal Co-Simulation', () => {
       ]
     );
 
-    const sched = createScheduler({ engineOverrides: { forceStubs: true } });
+    const sched = createScheduler();
     const loaded = await sched.load(a2dDoc);
     assert.equal(loaded.ok, true);
 
@@ -244,7 +251,7 @@ describe('Scheduler & Mixed-Signal Co-Simulation', () => {
       ]
     );
 
-    const sched = createScheduler({ engineOverrides: { forceStubs: true } });
+    const sched = createScheduler();
     await sched.load(divDoc);
     sched.advance(0.1);
     const liveTBefore = sched.t;
@@ -280,7 +287,7 @@ describe('Scheduler & Mixed-Signal Co-Simulation', () => {
       [{ id: 'w1', points: [[0, 0], [2, 0]] }]
     );
 
-    const sched = createScheduler({ engineOverrides: { forceStubs: true } });
+    const sched = createScheduler();
     const res = await sched.load(noGroundDoc);
     assert.equal(res.ok, false);
     assert.equal(res.errors[0].code, 'E_NO_GROUND');

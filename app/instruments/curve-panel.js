@@ -20,7 +20,7 @@ export function createCurvePanel(inst, ctxObj) {
         <label class="bi-field-label" data-k="curve.part">${i18n.t('curve.part')}</label>
         <select class="bi-select bi-curve-part"></select>
       </div>
-      <div class="bi-row">
+      <div class="bi-row bi-row--2col">
         <div class="bi-field">
           <label class="bi-field-label" data-k="curve.vstart">${i18n.t('curve.vstart')}</label>
           <input type="number" step="0.5" class="bi-input bq-mono bq-num bi-curve-vs" value="-2"/>
@@ -84,21 +84,28 @@ export function createCurvePanel(inst, ctxObj) {
     const p = currentPart();
     if (p.type === 'ZD') { vsIn.value = '-7'; veIn.value = '1.5'; }
     else if (p.type === 'D' || p.type === 'LED') { vsIn.value = '-1'; veIn.value = p.type === 'LED' ? '3.2' : '1.5'; }
+    else if (p.type === 'PNP' || p.type === 'PMOS') { vsIn.value = '-8'; veIn.value = '0'; }
     else { vsIn.value = '0'; veIn.value = '8'; }
   }
 
   async function runSweep() {
     if (!app?.session?.analyze) return;
     const part = currentPart();
-    const start = Number(vsIn.value) || -2;
-    const stop = Number(veIn.value) || 5;
+    const rawStart = Number(vsIn.value);
+    const rawStop = Number(veIn.value);
+    const start = Number.isFinite(rawStart) ? Math.min(rawStart, rawStop) : -2;
+    const stop = Number.isFinite(rawStop) ? Math.max(rawStart, rawStop) : 5;
     const step = Math.max(0.01, Math.abs(stop - start) / 140);
 
     let stepList = [{ val: 0, label: part.params?.model || part.type }];
-    if (part.type === 'NPN' || part.type === 'PNP') {
+    if (part.type === 'NPN') {
       stepList = [10e-6, 25e-6, 40e-6, 60e-6].map((ib) => ({ val: ib, label: `Ib=${formatEng(ib, 'A', 2)}` }));
-    } else if (part.type === 'NMOS' || part.type === 'PMOS') {
+    } else if (part.type === 'PNP') {
+      stepList = [-10e-6, -25e-6, -40e-6, -60e-6].map((ib) => ({ val: ib, label: `Ib=${formatEng(ib, 'A', 2)}` }));
+    } else if (part.type === 'NMOS') {
       stepList = [2.2, 3.0, 3.8, 4.6].map((vgs) => ({ val: vgs, label: `Vgs=${vgs.toFixed(1)}V` }));
+    } else if (part.type === 'PMOS') {
+      stepList = [-2.2, -3.0, -3.8, -4.6].map((vgs) => ({ val: vgs, label: `Vgs=${vgs.toFixed(1)}V` }));
     }
 
     runBtn.disabled = true;
@@ -116,11 +123,13 @@ export function createCurvePanel(inst, ctxObj) {
           stepParamValue: sItem.val,
         });
         if (res?.ok && res.x?.length) {
-          // Extract DUT current (DUT or negative of sweep VDC branch current)
-          const rawI = res.i?.DUT || res.i?.__DUT_V || res.i?.__CURVE_V;
+          // Prefer exact DUT terminal current (collector/drain/anode), fallback to negated source branch current
+          const pinI = res.pinI?.DUT;
+          const dutPinI = pinI?.c || pinI?.d || pinI?.a;
+          const rawI = dutPinI || res.i?.DUT || res.i?.__DUT_V || res.i?.__CURVE_V;
           if (rawI) {
             const iArr = new Float64Array(rawI.length);
-            const flip = !res.i?.DUT && res.i?.__CURVE_V ? -1 : 1;
+            const flip = (!dutPinI && !res.i?.DUT && !res.i?.__DUT_V && res.i?.__CURVE_V) ? -1 : 1;
             for (let k = 0; k < rawI.length; k++) iArr[k] = rawI[k] * flip;
             nextCurves.push({ label: sItem.label, x: Float64Array.from(res.x), i: iArr });
           }
@@ -137,20 +146,32 @@ export function createCurvePanel(inst, ctxObj) {
 
   function extractMetrics() {
     if (!curves.length) return;
+    const part = currentPart();
     const { x, i } = curves[curves.length - 1];
     let vf = NaN;
+    let vz = NaN;
     let ron = NaN;
     for (let k = 1; k < x.length; k++) {
-      if (i[k - 1] < 0.01 && i[k] >= 0.01) {
+      if (!Number.isFinite(vf) && i[k - 1] < 0.01 && i[k] >= 0.01) {
         const u = (0.01 - i[k - 1]) / (i[k] - i[k - 1] || 1e-12);
         vf = x[k - 1] + u * (x[k] - x[k - 1]);
         const di = i[k] - i[k - 1];
         const dv = x[k] - x[k - 1];
         if (di > 1e-9) ron = dv / di;
-        break;
+      }
+      if (!Number.isFinite(vz) && i[k - 1] <= -0.005 && i[k] > -0.005) {
+        const u = (-0.005 - i[k - 1]) / (i[k] - i[k - 1] || 1e-12);
+        vz = Math.abs(x[k - 1] + u * (x[k] - x[k - 1]));
       }
     }
-    root.querySelector('[data-cm="vf"]').textContent = Number.isFinite(vf) ? `${vf.toFixed(3)} V` : '—';
+    const vfLbl = root.querySelector('[data-cm="vf"]').previousElementSibling;
+    if (part.type === 'ZD' && Number.isFinite(vz)) {
+      if (vfLbl) vfLbl.textContent = `${i18n.t('curve.vz')}:`;
+      root.querySelector('[data-cm="vf"]').textContent = `${vz.toFixed(2)} V`;
+    } else {
+      if (vfLbl) vfLbl.textContent = `${i18n.t('curve.vf')}:`;
+      root.querySelector('[data-cm="vf"]').textContent = Number.isFinite(vf) ? `${vf.toFixed(3)} V` : '—';
+    }
     root.querySelector('[data-cm="ron"]').textContent = Number.isFinite(ron) ? formatEng(ron, 'Ω', 3) : '—';
   }
 

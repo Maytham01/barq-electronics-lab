@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="night">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BARQ | بَرْق — Labs Dev Harness</title>
+  <link rel="icon" href="../ui/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../ui/theme.css">
+  <link rel="stylesheet" href="../ui/kit.css">
+  <link rel="stylesheet" href="../vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="../labs/styles.css">
+  <script src="../vendor/katex/katex.min.js" defer></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-block-size: 100%;
+      background-color: var(--sky-0);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      background-image: radial-gradient(var(--line) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+    .ldev-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 20px;
+      background: var(--sky-1);
+      border-block-end: 1px solid var(--line-brass);
+    }
+    .ldev-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+    }
+    .ldev-brand img { block-size: 24px; }
+    .ldev-actions { display: flex; align-items: center; gap: 8px; }
+    .ldev-wrap {
+      max-inline-size: 980px;
+      margin: 20px auto;
+      padding-inline: 16px;
+    }
+    .ldev-sheet {
+      background: var(--sky-1);
+      border: 1px solid var(--line-brass);
+      border-radius: var(--radius);
+      overflow: hidden;
+      min-block-size: 680px;
+      max-block-size: calc(100vh - 110px);
+      display: flex;
+      flex-direction: column;
+    }
+  </style>
+</head>
+<body>
+  <header class="ldev-bar">
+    <div class="ldev-brand">
+      <img src="../ui/logo.svg" alt="BARQ">
+      <span id="dev-title">BARQ Labs Harness (25 University Experiments)</span>
+    </div>
+    <div class="ldev-actions">
+      <div class="bq-seg" role="group" aria-label="Language">
+        <button type="button" class="bq-seg-btn" id="btn-ar" aria-pressed="true">ع</button>
+        <button type="button" class="bq-seg-btn" id="btn-en" aria-pressed="false">EN</button>
+      </div>
+      <button type="button" class="bq-icon-btn" id="btn-theme" aria-label="Toggle theme"></button>
+    </div>
+  </header>
+
+  <main class="ldev-wrap">
+    <section id="barq-labs-dev" class="ldev-sheet" aria-label="Labs"></section>
+  </main>
+
+  <script type="module">
+    import { createBus } from '../core/bus.js';
+    import { createStore } from '../core/store.js';
+    import { createI18n } from '../core/i18n.js';
+    import { createHistory } from '../model/history.js';
+    import { createDoc } from '../model/doc.js';
+    import { icon, setTheme, getTheme } from '../ui/kit.js';
+    import { mount } from '../labs/index.js';
+
+    const params = new URLSearchParams(window.location.search);
+    const initLang = params.get('lang') === 'en' ? 'en' : 'ar';
+    const initTheme = params.get('theme') === 'day' ? 'day' : 'night';
+
+    document.documentElement.lang = initLang;
+    document.documentElement.dir = initLang === 'ar' ? 'rtl' : 'ltr';
+    setTheme(initTheme, { animate: false });
+
+    const bus = createBus();
+    const store = createStore({ lang: initLang, theme: initTheme });
+    const i18n = createI18n({ defaultLang: initLang });
+    const history = createHistory(createDoc());
+
+    const app = {
+      bus,
+      store,
+      i18n,
+      history,
+      ui: { icon },
+      editor: { highlight: (ids) => console.log('[dev] highlight', ids), fit: () => {} },
+      instruments: { open: (kind, target) => console.log('[dev] open instrument', kind, target) },
+      session: { load: () => {}, setParam: (p, k, v) => console.log('[dev] setParam', p, k, v) },
+      toast: (kind, text) => console.log(`[dev toast:${kind}]`, text),
+    };
+
+    const host = document.getElementById('barq-labs-dev');
+    const api = mount(host, app);
+
+    function syncChrome() {
+      const l = i18n.lang;
+      document.documentElement.lang = l;
+      document.documentElement.dir = l === 'ar' ? 'rtl' : 'ltr';
+      document.getElementById('btn-ar').setAttribute('aria-pressed', String(l === 'ar'));
+      document.getElementById('btn-en').setAttribute('aria-pressed', String(l === 'en'));
+      const th = getTheme();
+      document.getElementById('btn-theme').replaceChildren(icon(th === 'night' ? 'theme-day' : 'theme-night'));
+    }
+
+    document.getElementById('btn-ar').addEventListener('click', () => { i18n.set('ar'); syncChrome(); });
+    document.getElementById('btn-en').addEventListener('click', () => { i18n.set('en'); syncChrome(); });
+    document.getElementById('btn-theme').addEventListener('click', () => {
+      const next = getTheme() === 'night' ? 'day' : 'night';
+      setTheme(next, { animate: true });
+      bus.emit('theme:changed', { theme: next });
+      syncChrome();
+    });
+
+    syncChrome();
+
+    window.__barqTest = () => ({
+      lang: document.documentElement.lang,
+      dir: document.documentElement.dir,
+      theme: getTheme(),
+      cards: document.querySelectorAll('.bl-lab-card').length,
+      katexRendered: document.querySelectorAll('.katex').length,
+      tabs: document.querySelectorAll('.bl-tab').length,
+      steps: document.querySelectorAll('.bl-step-card').length,
+      apiReady: typeof api.openLab === 'function',
+    });
+  </script>
+</body>
+</html>

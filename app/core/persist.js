@@ -496,11 +496,12 @@ export function createPersist(opts = {}) {
     const saved = coerceBarqDoc(await loadAutosave(), app?.model);
     if (saved) return { doc: saved, source: 'autosave' };
 
-    // Try loading first curated example as a welcoming first-run circuit
+    // Try loading curated starter example (prefer rc-lowpass) as a welcoming first-run circuit
     const index = await fetchExamplesIndex();
-    if (index.length > 0 && index[0]?.slug) {
-      const firstDoc = coerceBarqDoc(await fetchExample(index[0].slug), app?.model);
-      if (firstDoc) return { doc: firstDoc, source: 'starter', slug: index[0].slug };
+    const starterEntry = index.find((item) => item?.slug === 'rc-lowpass') || index[0];
+    if (starterEntry?.slug) {
+      const firstDoc = coerceBarqDoc(await fetchExample(starterEntry.slug), app?.model);
+      if (firstDoc) return { doc: firstDoc, source: 'starter', slug: starterEntry.slug };
     }
 
     const fallback = typeof app?.model?.createDoc === 'function'

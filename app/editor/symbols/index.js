@@ -139,13 +139,16 @@ export function primaryValueText(part, def) {
  * interactive POT knob dot) on top of cached symbol artwork.
  */
 function drawDynamicOverlay(ctx, part, colors, opts) {
-  const { displayVal, netDigitalVal, interactiveActive, zoom = 1 } = opts;
+  const { displayVal, netDigitalVal, interactiveActive, zoom = 1, nowMs = 0, reducedMotion = false } = opts;
   const rot = normalizeRot(part.rot || 0);
 
   if (part.type === 'LED') {
-    const level = typeof displayVal === 'number' ? displayVal : (displayVal?.brightness ?? 0);
+    const level = typeof displayVal === 'number'
+      ? displayVal
+      : Number(displayVal?.light ?? displayVal?.brightness ?? 0);
     if (level > 0.02) {
-      const col = LED_COLORS[part.params?.color] || LED_COLORS.red;
+      const colSpec = displayVal?.color || part.params?.color;
+      const col = LED_COLORS[colSpec] || colSpec || LED_COLORS.red;
       ctx.save();
       ctx.translate(part.x, part.y);
       ctx.globalAlpha = Math.min(0.85, 0.25 + level * 0.65);
@@ -159,7 +162,9 @@ function drawDynamicOverlay(ctx, part, colors, opts) {
       ctx.restore();
     }
   } else if (part.type === 'LAMP') {
-    const level = typeof displayVal === 'number' ? displayVal : (displayVal?.brightness ?? 0);
+    const level = typeof displayVal === 'number'
+      ? displayVal
+      : Number(displayVal?.light ?? displayVal?.brightness ?? 0);
     if (level > 0.02) {
       ctx.save();
       ctx.translate(part.x, part.y);
@@ -176,7 +181,12 @@ function drawDynamicOverlay(ctx, part, colors, opts) {
     }
   } else if (part.type === 'SEG7') {
     const activeSegs = extractSeg7Active(displayVal);
-    if (activeSegs.size > 0) {
+    const hasDp = Boolean(
+      (typeof displayVal?.segments === 'number' && (displayVal.segments & 0x80)) ||
+      displayVal?.dp ||
+      displayVal?.bits?.dp,
+    );
+    if (activeSegs.size > 0 || hasDp) {
       ctx.save();
       ctx.translate(part.x, part.y);
       if (rot) ctx.rotate((rot * Math.PI) / 180);
@@ -185,10 +195,16 @@ function drawDynamicOverlay(ctx, part, colors, opts) {
       for (const seg of activeSegs) {
         if (SEG7_PATHS[seg]) fillPolygon(ctx, SEG7_PATHS[seg]);
       }
+      if (hasDp) {
+        ctx.beginPath();
+        ctx.arc(1.38, 2.38, 0.18, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.restore();
     }
   } else if (part.type === 'LOGICOUT') {
-    const dVal = displayVal !== undefined ? displayVal : netDigitalVal;
+    const rawDisplay = (displayVal && typeof displayVal === 'object') ? displayVal.value : displayVal;
+    const dVal = rawDisplay !== undefined ? rawDisplay : netDigitalVal;
     let fill = null;
     let glyph = '';
     if (dVal === 1 || dVal === '1') {
@@ -221,7 +237,7 @@ function drawDynamicOverlay(ctx, part, colors, opts) {
       ctx.fillStyle = colors.bg;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(glyph, 0, 0.5);
+      ctx.fillText(glyph, 0.15 * 20, 0.5);
       ctx.restore();
     }
   } else if (part.type === 'POT') {
@@ -237,6 +253,20 @@ function drawDynamicOverlay(ctx, part, colors, opts) {
     ctx.arc(lx, ly, interactiveActive ? 0.25 : 0.18, 0, Math.PI * 2);
     ctx.fillStyle = interactiveActive ? colors.strokeBright : colors.stroke;
     ctx.fill();
+    ctx.restore();
+  }
+
+  // Over-rating fault warning halo (Addendum A1 §5, DESIGN.md §2)
+  if (displayVal && typeof displayVal === 'object' && displayVal.over) {
+    const flicker = reducedMotion ? 0.85 : (0.5 + 0.5 * Math.sin(nowMs / 110));
+    ctx.save();
+    ctx.translate(part.x, part.y);
+    ctx.strokeStyle = colors.error;
+    ctx.lineWidth = 2.0 / (20 * zoom);
+    ctx.globalAlpha = 0.45 + 0.5 * flicker;
+    ctx.beginPath();
+    ctx.arc(0, 0, 1.85, 0, Math.PI * 2);
+    ctx.stroke();
     ctx.restore();
   }
 
@@ -267,6 +297,16 @@ function extractSeg7Active(displayVal) {
     return out;
   }
   if (typeof displayVal === 'object') {
+    if (typeof displayVal.segments === 'number') {
+      for (let i = 0; i < 7; i++) {
+        if ((displayVal.segments >> i) & 1) out.add(order[i]);
+      }
+      return out;
+    }
+    if (displayVal.bits && typeof displayVal.bits === 'object') {
+      for (const k of order) if (displayVal.bits[k]) out.add(k);
+      return out;
+    }
     for (const k of order) if (displayVal[k]) out.add(k);
     if (Array.isArray(displayVal.segments)) {
       for (let i = 0; i < 7; i++) if (displayVal.segments[i]) out.add(order[i]);
@@ -343,6 +383,11 @@ function drawPartLabels(ctx, part, def, colors, opts) {
     anchorX = box.x + box.w / 2 + offX;
     anchorY = box.y + 0.55 + offY;
     baseline = 'bottom';
+  } else if (part.type === 'POT' && normalizeRot(part.rot || 0) === 0) {
+    // Keep clear of top wiper pin (0, -2)
+    anchorX = box.x + box.w / 2 + offX;
+    anchorY = box.y + box.h - 0.1 + offY;
+    baseline = 'top';
   } else if (isTall) {
     anchorX = box.x + box.w + 0.28 + offX;
     anchorY = box.y + box.h / 2 + offY;
@@ -352,12 +397,12 @@ function drawPartLabels(ctx, part, def, colors, opts) {
 
   ctx.save();
   ctx.translate(anchorX, anchorY);
-  // Cancel world transform (zoom * 20) so label typography renders in fixed CSS pixels (11–15 px)
+  // Cancel world transform (zoom * 20) so label typography renders in fixed CSS pixels (11–13 px)
   const invScale = 1 / (20 * zoom);
   ctx.scale(invScale, invScale);
 
-  const idPx = Math.max(11, Math.min(15, Math.round(10.5 + zoom * 1.5)));
-  const valPx = Math.max(11, Math.min(14, idPx - 1));
+  const idPx = Math.max(11, Math.min(13, Math.round(10.5 + zoom * 0.9)));
+  const valPx = Math.max(11, idPx - 1);
   ctx.textAlign = align;
   ctx.textBaseline = baseline;
 
@@ -430,16 +475,47 @@ export function drawPartSymbol(ctx, part, def, opts = {}) {
   drawPartLabels(ctx, part, def, colors, { zoom, selected, ghost });
 }
 
+const TIGHT_PALETTE_BOUNDS = {
+  // Trim outer lead tails in palette tiles so source circles/diamonds match resistor/cap scale
+  VDC:     { x: -1.1, y: -1.42, w: 2.2, h: 2.84 },
+  BAT:     { x: -1.0, y: -1.42, w: 2.0, h: 2.84 },
+  IDC:     { x: -1.1, y: -1.42, w: 2.2, h: 2.84 },
+  VSIN:    { x: -1.1, y: -1.42, w: 2.2, h: 2.84 },
+  VPULSE:  { x: -1.1, y: -1.42, w: 2.2, h: 2.84 },
+  VPWL:    { x: -1.1, y: -1.42, w: 2.2, h: 2.84 },
+  FGEN:    { x: -1.1, y: -1.42, w: 2.2, h: 2.84 },
+  F:       { x: -1.1, y: -1.5,  w: 2.2, h: 3.0 },
+  H:       { x: -1.1, y: -1.5,  w: 2.2, h: 3.0 },
+  E:       { x: -1.65, y: -1.35, w: 3.3, h: 2.7 },
+  G:       { x: -1.65, y: -1.35, w: 3.3, h: 2.7 },
+  XFMR:    { x: -1.65, y: -1.45, w: 3.3, h: 2.9 },
+  OPAMP:   { x: -2.35, y: -1.85, w: 4.7, h: 3.7 },
+  AND:     { x: -2.4,  y: -1.7,  w: 4.8, h: 3.4 },
+  OR:      { x: -2.4,  y: -1.7,  w: 4.8, h: 3.4 },
+  NAND:    { x: -2.4,  y: -1.7,  w: 4.8, h: 3.4 },
+  NOR:     { x: -2.4,  y: -1.7,  w: 4.8, h: 3.4 },
+  XOR:     { x: -2.45, y: -1.7,  w: 4.9, h: 3.4 },
+  XNOR:    { x: -2.45, y: -1.7,  w: 4.9, h: 3.4 },
+  NOT:     { x: -2.35, y: -1.55, w: 4.7, h: 3.1 },
+  BUF:     { x: -2.35, y: -1.55, w: 4.7, h: 3.1 },
+  TRIBUF:  { x: -2.35, y: -1.75, w: 4.7, h: 3.45 },
+  LABEL:   { x: 0,     y: -0.75, w: 2.8, h: 1.5 },
+  CLOCK:   { x: -1.6,  y: -0.95, w: 3.3, h: 1.9 },
+  LOGICIN: { x: -1.6,  y: -0.95, w: 3.3, h: 1.9 },
+  LOGICOUT:{ x: -1.55, y: -1.1,  w: 2.85, h: 2.2 },
+};
+
 /**
  * Render an engraved mini-glyph preview into a palette tile `<canvas>`.
+ * Fits every real symbol tightly inside the tile with uniform CSS stroke weight.
  */
 export function renderPaletteGlyph(canvas, def, opts = {}) {
   if (!canvas || !def) return;
   const standard = opts.standard || 'iec';
   const colors = opts.colors || resolveCanvasColors(opts.theme || 'night');
   const dpr = opts.dpr || (typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1);
-  const cssW = opts.width || 44;
-  const cssH = opts.height || 34;
+  const cssW = opts.width || 56;
+  const cssH = opts.height || 38;
 
   canvas.width = Math.round(cssW * dpr);
   canvas.height = Math.round(cssH * dpr);
@@ -463,20 +539,24 @@ export function renderPaletteGlyph(canvas, def, opts = {}) {
     params: Object.fromEntries((def.params || []).map((p) => [p.key, p.default])),
   };
 
-  const b = def.bbox || { x: -2, y: -1, w: 4, h: 2 };
-  const pad = 0.8;
+  const b = TIGHT_PALETTE_BOUNDS[def.type] || def.bbox || { x: -2, y: -1, w: 4, h: 2 };
+  const pad = 0.22;
   const bw = b.w + pad * 2;
   const bh = b.h + pad * 2;
-  const scale = Math.min((cssW - 6) / bw, (cssH - 6) / bh) * dpr;
+  const scale = Math.min((cssW - 4) / bw, (cssH - 4) / bh) * dpr;
 
   ctx.save();
+  ctx.beginPath();
+  ctx.rect(1 * dpr, 1 * dpr, (cssW - 2) * dpr, (cssH - 2) * dpr);
+  ctx.clip();
+
   ctx.translate(canvas.width / 2, canvas.height / 2);
   ctx.scale(scale, scale);
   ctx.translate(-(b.x + b.w / 2), -(b.y + b.h / 2));
 
   ctx.strokeStyle = colors.stroke;
   ctx.fillStyle = colors.stroke;
-  ctx.lineWidth = Math.max(1.25 * dpr, 1.2) / scale;
+  ctx.lineWidth = (1.5 * dpr) / scale;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
 

@@ -296,19 +296,22 @@ export const IEC_DRAWERS = {
     ]);
   },
 
-  FGEN(ctx, part, colors) {
+  FGEN(ctx) {
     drawSourceBody(ctx, 0.88);
+    // Upper crisp sine wave + lower crisp square step (readable at every scale)
     ctx.beginPath();
-    ctx.moveTo(-0.5, -0.1);
-    ctx.bezierCurveTo(-0.25, -0.52, 0, -0.52, 0, -0.1);
-    ctx.bezierCurveTo(0, 0.32, 0.25, 0.32, 0.5, -0.1);
+    ctx.moveTo(-0.46, -0.22);
+    ctx.bezierCurveTo(-0.23, -0.62, 0, -0.62, 0, -0.22);
+    ctx.bezierCurveTo(0, 0.18, 0.23, 0.18, 0.46, -0.22);
     ctx.stroke();
-    drawUprightText(ctx, 0, 0.45, 'FG', {
-      rot: part.rot,
-      mirror: part.mirror,
-      color: colors.stroke,
-      font: '600 0.36px "JetBrains Mono", monospace',
-    });
+    polyline(ctx, [
+      [-0.44, 0.44],
+      [-0.22, 0.44],
+      [-0.22, 0.16],
+      [0.22, 0.16],
+      [0.22, 0.44],
+      [0.44, 0.44],
+    ]);
   },
 
   E(ctx, part, colors) {
@@ -592,10 +595,11 @@ export const IEC_DRAWERS = {
     line(ctx, -1, -2, -1, y0);
     line(ctx, 1, -2, 1, y0);
     line(ctx, x0 + w, -1, 3, -1);
-    line(ctx, x0 + w, 1, 3, 1);
+    line(ctx, x0 + w + 0.48, 1, 3, 1);
     ctx.fillStyle = colors.bodyFill;
     ctx.fillRect(x0, y0, w, h);
     ctx.strokeRect(x0, y0, w, h);
+    drawBubble(ctx, x0 + w + 0.24, 1, 0.24, colors.bg);
     drawClockTriangle(ctx, x0, 1);
     const lbl = { rot: part.rot, mirror: part.mirror, color: colors.stroke, font: '600 0.44px "JetBrains Mono", monospace' };
     drawUprightText(ctx, -1.35, -1, 'T', lbl);
@@ -610,10 +614,11 @@ export const IEC_DRAWERS = {
     line(ctx, -3, -1, x0, -1);
     line(ctx, -3, 1, x0, 1);
     line(ctx, x0 + w, -1, 3, -1);
-    line(ctx, x0 + w, 1, 3, 1);
+    line(ctx, x0 + w + 0.48, 1, 3, 1);
     ctx.fillStyle = colors.bodyFill;
     ctx.fillRect(x0, y0, w, h);
     ctx.strokeRect(x0, y0, w, h);
+    drawBubble(ctx, x0 + w + 0.24, 1, 0.24, colors.bg);
     const lbl = { rot: part.rot, mirror: part.mirror, color: colors.stroke, font: '600 0.46px "JetBrains Mono", monospace' };
     drawUprightText(ctx, -1.35, -1, 'S', lbl);
     drawUprightText(ctx, -1.35, 1, 'R', lbl);
@@ -631,8 +636,10 @@ export const IEC_DRAWERS = {
     ctx.fillRect(x0, y0, w, h);
     ctx.strokeRect(x0, y0, w, h);
     const lbl = { rot: part.rot, mirror: part.mirror, color: colors.labelMuted, font: '500 0.34px "JetBrains Mono", monospace' };
-    drawUprightText(ctx, 0, -2.1, 'BCD', { rot: part.rot, mirror: part.mirror, color: colors.stroke, font: '700 0.46px "JetBrains Mono", monospace' });
-    drawUprightText(ctx, 0, -1.35, '7SEG', { rot: part.rot, mirror: part.mirror, color: colors.stroke, font: '600 0.36px "JetBrains Mono", monospace' });
+    drawUprightText(ctx, 0, -1.3, 'BCD', { rot: part.rot, mirror: part.mirror, color: colors.stroke, font: '700 0.44px "JetBrains Mono", monospace' });
+    drawUprightText(ctx, 0, -0.55, '7SEG', { rot: part.rot, mirror: part.mirror, color: colors.stroke, font: '600 0.35px "JetBrains Mono", monospace' });
+    drawUprightText(ctx, -1, -3.05, 'LT', lbl);
+    drawUprightText(ctx, 1, -3.05, 'BI', lbl);
     ['D0', 'D1', 'D2', 'D3'].forEach((t, idx) => drawUprightText(ctx, -1.3, -3 + idx * 2, t, lbl));
     ['a', 'b', 'c', 'd', 'e', 'f', 'g'].forEach((t, idx) => drawUprightText(ctx, 1.5, -3 + idx, t, lbl));
   },
@@ -743,13 +750,19 @@ export const IEC_DRAWERS = {
     ctx.fillStyle = colors.bodyFill;
     ctx.fillRect(x0, y0, w, h);
     ctx.strokeRect(x0, y0, w, h);
+    // Upward clock triangle at bottom CLK edge
+    ctx.beginPath();
+    ctx.moveTo(-1.3, y0 + h);
+    ctx.lineTo(-1, y0 + h - 0.45);
+    ctx.lineTo(-0.7, y0 + h);
+    ctx.stroke();
     const lbl = { rot: part.rot, mirror: part.mirror, color: colors.labelMuted, font: '500 0.32px "JetBrains Mono", monospace' };
     drawUprightText(ctx, 0, 0, 'REG4', { rot: part.rot, mirror: part.mirror, color: colors.stroke, font: '700 0.42px "JetBrains Mono", monospace' });
     ['D0', 'D1', 'D2', 'D3'].forEach((t, idx) => drawUprightText(ctx, -1.35, -3 + idx * 2, t, lbl));
     ['Q0', 'Q1', 'Q2', 'Q3'].forEach((t, idx) => drawUprightText(ctx, 1.35, -3 + idx * 2, t, lbl));
     drawUprightText(ctx, -1, -2.9, 'EN', lbl);
     drawUprightText(ctx, 1, -2.9, 'RST', lbl);
-    drawUprightText(ctx, -1, 2.9, 'CLK', lbl);
+    drawUprightText(ctx, -1, 2.75, 'CLK', lbl);
   },
 
   DFF(ctx, part, colors) {
@@ -757,11 +770,12 @@ export const IEC_DRAWERS = {
     line(ctx, -3, -1, x0, -1);
     line(ctx, -3, 1, x0, 1);
     line(ctx, x0 + w, -1, 3, -1);
-    line(ctx, x0 + w, 1, 3, 1);
+    line(ctx, x0 + w + 0.48, 1, 3, 1);
 
     ctx.fillStyle = colors.bodyFill;
     ctx.fillRect(x0, y0, w, h);
     ctx.strokeRect(x0, y0, w, h);
+    drawBubble(ctx, x0 + w + 0.24, 1, 0.24, colors.bg);
     drawClockTriangle(ctx, x0, 1);
 
     const lbl = { rot: part.rot, mirror: part.mirror, color: colors.stroke, font: '600 0.48px "JetBrains Mono", monospace' };
@@ -776,11 +790,12 @@ export const IEC_DRAWERS = {
     line(ctx, -3, 0, x0, 0);
     line(ctx, -3, 2, x0, 2);
     line(ctx, x0 + w, -1, 3, -1);
-    line(ctx, x0 + w, 1, 3, 1);
+    line(ctx, x0 + w + 0.48, 1, 3, 1);
 
     ctx.fillStyle = colors.bodyFill;
     ctx.fillRect(x0, y0, w, h);
     ctx.strokeRect(x0, y0, w, h);
+    drawBubble(ctx, x0 + w + 0.24, 1, 0.24, colors.bg);
     drawClockTriangle(ctx, x0, 0);
 
     const lbl = { rot: part.rot, mirror: part.mirror, color: colors.stroke, font: '600 0.48px "JetBrains Mono", monospace' };

@@ -2,6 +2,7 @@
  * Passive linear devices & switches (CONTRACT §8.2).
  * Pure ES module — zero DOM dependencies.
  */
+import { parseEng } from '../../model/units.js';
 
 const G_MIN_DEFAULT = 1e-12;
 const R_MIN = 1e-12;
@@ -9,8 +10,18 @@ const SW_GON = 100;       // Ron = 0.01 Ω
 const SW_GOFF = 1e-9;     // Roff = 1 GΩ
 const SW_TAU = 5e-6;      // Smooth transition window (s)
 
+function num(val, fallback) {
+  if (typeof val === 'number') return Number.isFinite(val) ? val : fallback;
+  if (typeof val === 'string') {
+    const p = parseEng(val);
+    return Number.isFinite(p) ? p : fallback;
+  }
+  return fallback;
+}
+
 function clampR(val, fallback = 1000) {
-  const r = Number(val);
+  if (val === Infinity) return Infinity;
+  const r = num(val, fallback);
   if (!Number.isFinite(r)) return r === Infinity ? Infinity : fallback;
   return r <= 0 ? R_MIN : Math.max(r, R_MIN);
 }
@@ -92,14 +103,14 @@ export const R = {
   set(el, key, value) {
     if (key === 'R') {
       el.params = el.params || {};
-      el.params.R = Number(value);
+      el.params.R = num(value, el.params.R);
     }
   },
 };
 
 function potConductances(el) {
   const Rtot = clampR(el.params?.R, 10000);
-  const rawPos = Number(el.params?.pos ?? 0.5);
+  const rawPos = num(el.params?.pos, 0.5);
   const pos = Number.isFinite(rawPos) ? Math.min(1, Math.max(0, rawPos)) : 0.5;
   const rFloor = Math.max(Rtot * 1e-6, 1e-6);
   const raw = Math.max(pos * Rtot, rFloor);
@@ -161,17 +172,18 @@ function makeCapacitor(type, pins, polarized) {
     },
     load(el, s) {
       const [a, b] = el.n;
-      const cap = Math.max(Number(el.params?.C ?? (polarized ? 10e-6 : 1e-6)), 0);
+      const cap = Math.max(num(el.params?.C, polarized ? 10e-6 : 1e-6), 0);
       const va = s.x(a);
       const vb = s.x(b);
       const v = va - vb;
 
       if (s.uic && s.mode === 'tran' && (s.t ?? 0) === 0) {
         el._mode = 'tran';
-        const ic = Number(el.params?.ic ?? 0) || 0;
+        const ic = num(el.params?.ic, 0) || 0;
         const gIc = 1e6;
         el._geq = gIc;
         el._ceq = -gIc * ic;
+        el._gmin = 0;
         s.integrate(el, el.s0, cap * v, cap);
         stampConductance(s, a, b, gIc);
         s.I(a, gIc * ic);
@@ -184,6 +196,7 @@ function makeCapacitor(type, pins, polarized) {
         const gmin = s.gmin ?? G_MIN_DEFAULT;
         el._geq = gmin;
         el._ceq = 0;
+        el._gmin = gmin;
         s.integrate(el, el.s0, cap * v, cap);
         stampConductance(s, a, b, gmin);
         return;
@@ -192,23 +205,26 @@ function makeCapacitor(type, pins, polarized) {
       el._mode = 'tran';
       const q = cap * v;
       const { geq, ceq } = s.integrate(el, el.s0, q, cap);
+      const gmin = s.gmin ?? G_MIN_DEFAULT;
       el._geq = geq;
       el._ceq = ceq;
-      const g = geq + (s.gmin ?? G_MIN_DEFAULT);
+      el._gmin = gmin;
+      const g = geq + gmin;
       stampConductance(s, a, b, g);
       s.I(a, -ceq);
       s.I(b, ceq);
     },
     ac(el, s) {
       const [a, b] = el.n;
-      const cap = Math.max(Number(el.params?.C ?? (polarized ? 10e-6 : 1e-6)), 0);
+      const cap = Math.max(num(el.params?.C, polarized ? 10e-6 : 1e-6), 0);
       const bCap = (s.omega ?? 0) * cap;
       stampConductanceAC(s, a, b, 0, bCap);
     },
     probe(el, s) {
       const [a, b] = el.n;
       const v = s.x(a) - s.x(b);
-      const i = el._mode === 'tran' ? (el._geq ?? 0) * v + (el._ceq ?? 0) : v * (s.gmin ?? G_MIN_DEFAULT);
+      const gEff = (el._geq ?? 0) + (el._mode === 'tran' ? (el._gmin ?? 0) : 0);
+      const i = el._mode === 'tran' ? gEff * v + (el._ceq ?? 0) : v * (el._gmin ?? s.gmin ?? G_MIN_DEFAULT);
       const res = { i: [i, -i], p: v * i };
       if (polarized) {
         const vmax = Math.max(Number(el.params?.vmax ?? 25), 0.1);
@@ -258,8 +274,8 @@ export const L = {
   load(el, s) {
     const [a, b] = el.n;
     const br = el.br;
-    const ind = Math.max(Number(el.params?.L ?? 1e-3), 1e-15);
-    const rs = Math.max(Number(el.params?.Rs ?? 0), 0);
+    const ind = Math.max(num(el.params?.L, 1e-3), 1e-15);
+    const rs = Math.max(num(el.params?.Rs, 0), 0);
 
     s.G(a, br, 1);
     s.G(b, br, -1);
@@ -268,7 +284,7 @@ export const L = {
     const phi = ind * iL;
 
     if (s.uic && s.mode === 'tran' && (s.t ?? 0) === 0) {
-      const ic = Number(el.params?.ic ?? 0) || 0;
+      const ic = num(el.params?.ic, 0) || 0;
       s.integrate(el, el.s0, phi, ind);
       s.G(br, br, 1);
       s.I(br, ic);
@@ -292,8 +308,8 @@ export const L = {
   ac(el, s) {
     const [a, b] = el.n;
     const br = el.br;
-    const ind = Math.max(Number(el.params?.L ?? 1e-3), 1e-15);
-    const rs = Math.max(Number(el.params?.Rs ?? 0), 0);
+    const ind = Math.max(num(el.params?.L, 1e-3), 1e-15);
+    const rs = Math.max(num(el.params?.Rs, 0), 0);
     s.Gc(a, br, 1, 0);
     s.Gc(b, br, -1, 0);
     s.Gc(br, a, 1, 0);
@@ -309,19 +325,19 @@ export const L = {
   set(el, key, value) {
     el.params = el.params || {};
     if (key === 'L' || key === 'Rs' || key === 'ic') {
-      el.params[key] = Number(value);
+      el.params[key] = num(value, el.params[key]);
     }
   },
 };
 
 function xfmrParams(el) {
-  const Lp = Math.max(Number(el.params?.Lp ?? 10e-3), 1e-12);
-  const n = Math.max(Number(el.params?.n ?? 1), 1e-6);
-  const k = Math.min(0.999999, Math.max(0, Number(el.params?.k ?? 0.999)));
+  const Lp = Math.max(num(el.params?.Lp, 10e-3), 1e-12);
+  const n = Math.max(num(el.params?.n, 1), 1e-6);
+  const k = Math.min(0.999999, Math.max(0, num(el.params?.k, 0.999)));
   const Ls = n * n * Lp;
   const M = k * n * Lp;
-  const Rp = Math.max(Number(el.params?.Rp ?? 0), 0);
-  const Rs = Math.max(Number(el.params?.Rs ?? 0), 0);
+  const Rp = Math.max(num(el.params?.Rp, 0), 0);
+  const Rs = Math.max(num(el.params?.Rs, 0), 0);
   return { Lp, Ls, M, Rp, Rs };
 }
 
@@ -348,6 +364,24 @@ export const XFMR = {
     s.G(s1, br2, 1);
     s.G(s2, br2, -1);
 
+    const i1 = s.x(br1);
+    const i2 = s.x(br2);
+    const phi1 = Lp * i1 + M * i2;
+    const phi2 = M * i1 + Ls * i2;
+
+    if (s.uic && s.mode === 'tran' && (s.t ?? 0) === 0) {
+      s.integrate(el, el.s0, phi1, Lp);
+      s.integrate(el, el.s1, phi2, Ls);
+      s.G(br1, br1, 1);
+      s.I(br1, num(el.params?.ic1, 0) || 0);
+      s.G(br2, br2, 1);
+      s.I(br2, num(el.params?.ic2, 0) || 0);
+      return;
+    }
+
+    const r1 = s.integrate(el, el.s0, phi1, Lp);
+    const r2 = s.integrate(el, el.s1, phi2, Ls);
+
     s.G(br1, p1, 1);
     s.G(br1, p2, -1);
     s.G(br2, s1, 1);
@@ -359,12 +393,6 @@ export const XFMR = {
       return;
     }
 
-    const i1 = s.x(br1);
-    const i2 = s.x(br2);
-    const phi1 = Lp * i1 + M * i2;
-    const phi2 = M * i1 + Ls * i2;
-    const r1 = s.integrate(el, el.s0, phi1, Lp);
-    const r2 = s.integrate(el, el.s1, phi2, Ls);
     const a0 = r1.ag0 ?? (Lp > 0 ? r1.geq / Lp : 0);
     const gM = a0 * M;
 
@@ -405,6 +433,12 @@ export const XFMR = {
     const vs = s.x(s1) - s.x(s2);
     return { i: [i1, -i1, i2, -i2], p: vp * i1 + vs * i2 };
   },
+  set(el, key, value) {
+    el.params = el.params || {};
+    if (key === 'Lp' || key === 'n' || key === 'k' || key === 'Rp' || key === 'Rs') {
+      el.params[key] = num(value, el.params[key]);
+    }
+  },
 };
 
 function resolveCoupledInductors(el) {
@@ -415,9 +449,9 @@ function resolveCoupledInductors(el) {
   const br1 = e1?.br ?? (el._branchOf ? el._branchOf(id1, 0) : -1);
   const br2 = e2?.br ?? (el._branchOf ? el._branchOf(id2, 0) : -1);
   if (!e1 || !e2 || br1 < 0 || br2 < 0) return null;
-  const L1 = Math.max(Number(e1.params?.L ?? 1e-3), 1e-15);
-  const L2 = Math.max(Number(e2.params?.L ?? 1e-3), 1e-15);
-  const k = Math.min(0.999999, Math.max(-0.999999, Number(el.params?.k ?? 0.999)));
+  const L1 = Math.max(num(e1.params?.L, 1e-3), 1e-15);
+  const L2 = Math.max(num(e2.params?.L, 1e-3), 1e-15);
+  const k = Math.min(0.999999, Math.max(-0.999999, num(el.params?.k, 0.999)));
   const M = k * Math.sqrt(L1 * L2);
   return { br1, br2, M };
 }
@@ -436,7 +470,6 @@ export const K = {
     el._branchOf = c.branchOf ? (id, k) => c.branchOf(id, k) : null;
   },
   load(el, s) {
-    if (s.mode !== 'tran') return;
     const info = resolveCoupledInductors(el);
     if (!info) return;
     const { br1, br2, M } = info;
@@ -444,6 +477,8 @@ export const K = {
     const i2 = s.x(br2);
     const r1 = s.integrate(el, el.s0, M * i2, M);
     const r2 = s.integrate(el, el.s1, M * i1, M);
+    if (s.mode !== 'tran') return;
+    if (s.uic && (s.t ?? 0) === 0) return;
     s.G(br1, br2, -r1.geq);
     s.I(br1, r1.ceq);
     s.G(br2, br1, -r2.geq);

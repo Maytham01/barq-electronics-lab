@@ -184,25 +184,19 @@
 
 .barq-cat-bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 4px;
-  overflow-x: auto;
-  padding-block-end: 2px;
-  scrollbar-width: none;
-}
-
-.barq-cat-bar::-webkit-scrollbar {
-  display: none;
 }
 
 .barq-cat-chip {
   flex: 0 0 auto;
-  padding: 3px 8px;
+  padding: 2px 7px;
   border-radius: 999px;
   border: 1px solid var(--line, rgba(233, 228, 216, 0.10));
   background: transparent;
   color: var(--ink-2, #A9A69C);
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
@@ -259,14 +253,14 @@
   align-items: center;
   justify-content: space-between;
   gap: 4px;
-  padding: 7px 6px 6px;
+  padding: 6px 5px 5px;
   border-radius: var(--radius, 10px);
   border: 1px solid var(--line, rgba(233, 228, 216, 0.10));
   background-color: var(--sky-0, #070A12);
   color: var(--ink, #E9E4D8);
   cursor: grab;
   text-align: center;
-  min-block-size: 68px;
+  min-block-size: 72px;
   transition: border-color 120ms ease, background-color 120ms ease, transform 120ms ease;
 }
 
@@ -291,8 +285,8 @@
 }
 
 .barq-part-name {
-  font-size: 11px;
-  line-height: 1.25;
+  font-size: 10.5px;
+  line-height: 1.22;
   color: var(--ink, #E9E4D8);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -406,6 +400,25 @@
 [dir="rtl"] .barq-insp-sec-title {
   letter-spacing: 0;
   text-transform: none;
+}
+
+.barq-insp-sec-val {
+  font-family: var(--font-mono, monospace);
+  font-variant-numeric: tabular-nums;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--brass-2, #E6C887);
+  direction: ltr;
+}
+
+.barq-insp-fault {
+  padding: 8px 10px;
+  border-radius: var(--radius-sm, 6px);
+  border: 1px solid var(--error, #FF5D73);
+  background-color: var(--error-bg, rgba(255, 93, 115, 0.14));
+  color: var(--error, #FF5D73);
+  font-size: 12px;
+  line-height: 1.45;
 }
 
 .barq-param-label-row {
