@@ -19,13 +19,18 @@ export function createCanvas2DRenderer(canvas) {
   const colorCache = new Map();
   const cachedColor = (vNorm, theme) => {
     const key = `${theme}:${Math.round(vNorm * 120)}`;
-    let hex = colorCache.get(key);
-    if (!hex) {
-      hex = srgbToHex(sampleVoltageSrgb(vNorm, theme));
+    let entry = colorCache.get(key);
+    if (!entry) {
+      const srgb = sampleVoltageSrgb(vNorm, theme);
+      const hex = srgbToHex(srgb);
+      const r = Math.round(srgb[0] * 255);
+      const g = Math.round(srgb[1] * 255);
+      const b = Math.round(srgb[2] * 255);
+      entry = { hex, r, g, b };
       if (colorCache.size > 512) colorCache.clear();
-      colorCache.set(key, hex);
+      colorCache.set(key, entry);
     }
-    return hex;
+    return entry;
   };
 
   return {
@@ -93,7 +98,7 @@ export function createCanvas2DRenderer(canvas) {
           if (sx < -12 || sy < -12 || sx > cssWidth + 12 || sy > cssHeight + 12) continue;
           const inten = starData[base + 3] * zoomFade;
           if (inten <= 0.01) continue;
-          const col = cachedColor(starData[base + 2], theme);
+          const col = cachedColor(starData[base + 2], theme).hex;
           ctx.globalAlpha = Math.min(0.65, inten * (isNight ? 0.55 : 0.42));
           ctx.fillStyle = col;
           ctx.beginPath();
