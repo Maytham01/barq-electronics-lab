@@ -7,7 +7,7 @@
  */
 
 const CACHE_PREFIX = 'barq-cache-';
-const CACHE_VERSION = 'v1';
+const CACHE_VERSION = 'v2';
 const CACHE_NAME = `${CACHE_PREFIX}${CACHE_VERSION}`;
 
 const CORE_ASSETS = [

@@ -28,7 +28,12 @@ const STRINGS = {
     kpiMedianErr: 'الوسيط للخطأ النسبي',
     kpiMaxErr: 'أقصى خطأ نسبي',
     kpiExecutedNote: 'من الحالات المنفَّذة',
+    kpiExactNote: 'للحالات التحليلية الدقيقة',
     kpiRuntime: 'زمن التشغيل الكلي',
+    refExactGroup: 'الحالات التحليلية المغلقة الدقيقة',
+    refApproxGroup: 'تقريبات هندسية من الرتبة الأولى (مستثناة من أقصى خطأ دقيق)',
+    refApproxBadge: 'تقريب',
+    refNoteLabel: 'ملاحظة المرجع',
     secModules: 'جاهزية الوحدات البرمجية',
     secModulesSub: 'فحص حي لنقاط الدخول المطلوبة',
     secPlots: 'منحنيات المحاكاة مقابل الحل التحليلي',
@@ -101,7 +106,12 @@ const STRINGS = {
     kpiMedianErr: 'Median Rel. Error',
     kpiMaxErr: 'Worst Rel. Error',
     kpiExecutedNote: 'Across executed cases',
+    kpiExactNote: 'Exact closed-form cases',
     kpiRuntime: 'Total Suite Runtime',
+    refExactGroup: 'Exact Closed-Form Cases',
+    refApproxGroup: 'First-Order Engineering Approximations (excluded from exact worst error)',
+    refApproxBadge: 'APPROX',
+    refNoteLabel: 'Reference Note',
     secModules: 'Module Readiness',
     secModulesSub: 'Live probe of required engine and model entrypoints',
     secPlots: 'Simulated vs. Analytic Curves',
@@ -310,8 +320,8 @@ function renderMetaAndKpis(data) {
     { label: t('kpiPassed'), val: `${s.passed}/${s.executed}`, cls: 'acc-kpi-val--ok', note: s.passRateOfExecutedPct != null ? `${s.passRateOfExecutedPct}% ${t('kpiExecutedNote')}` : '—', ico: 'ok' },
     { label: t('kpiFailed'), val: String(s.failed), cls: s.failed > 0 ? 'acc-kpi-val--error' : 'acc-kpi-val--ok', note: s.failed === 0 ? t('kpiNoRegressions') : t('kpiNeedsAttn'), ico: s.failed > 0 ? 'error' : 'check' },
     { label: t('kpiSkipped'), val: String(s.skipped), cls: s.skipped > 0 ? 'acc-kpi-val--warn' : 'acc-kpi-val--ok', note: t('kpiNeverPass'), ico: 'warn' },
-    { label: t('kpiMedianErr'), val: s.medianRelErrorPct != null ? `${s.medianRelErrorPct.toFixed(4)}%` : '—', cls: 'acc-kpi-val--brass', note: t('kpiExecutedNote'), ico: 'curve' },
-    { label: t('kpiMaxErr'), val: s.maxRelErrorPct != null ? `${s.maxRelErrorPct.toFixed(4)}%` : '—', cls: 'acc-kpi-val--brass', note: t('kpiExecutedNote'), ico: 'scope' },
+    { label: t('kpiMedianErr'), val: s.medianRelErrorPct != null ? `${s.medianRelErrorPct.toFixed(4)}%` : '—', cls: 'acc-kpi-val--brass', note: t('kpiExactNote'), ico: 'curve' },
+    { label: t('kpiMaxErr'), val: s.maxRelErrorPct != null ? `${s.maxRelErrorPct.toFixed(4)}%` : '—', cls: 'acc-kpi-val--brass', note: t('kpiExactNote'), ico: 'scope' },
   ];
 
   const grid = document.getElementById('kpi-grid');
@@ -615,11 +625,20 @@ function renderPlots(data) {
     idEl.append(codeSpan, document.createTextNode(` · ${yLbl} / ${xLbl}`));
     titleBox.append(titleEl, idEl);
 
+    const badgeWrap = document.createElement('div');
+    badgeWrap.className = 'acc-plot-badges';
+    if (c.reference === 'approximation') {
+      const approxBadge = document.createElement('span');
+      approxBadge.className = 'acc-badge acc-badge--info';
+      approxBadge.textContent = t('refApproxBadge');
+      badgeWrap.appendChild(approxBadge);
+    }
     const badge = document.createElement('span');
     badge.className = `acc-badge ${c.status === 'pass' ? 'acc-badge--ok' : 'acc-badge--error'}`;
     badge.textContent = c.relErrorPct != null ? `${c.relErrorPct.toFixed(4)}%` : c.status.toUpperCase();
+    badgeWrap.appendChild(badge);
 
-    head.append(titleBox, badge);
+    head.append(titleBox, badgeWrap);
 
     const legend = document.createElement('div');
     legend.className = 'acc-plot-legend';
@@ -695,6 +714,12 @@ function renderPlots(data) {
 
     state.plotDrawers.push(redraw);
     card.append(head, legend, wrap, readout);
+    if (c.reference === 'approximation' && c.referenceNote) {
+      const refNote = document.createElement('div');
+      refNote.className = 'acc-ref-note';
+      refNote.textContent = pick(c.referenceNote);
+      card.appendChild(refNote);
+    }
     requestAnimationFrame(redraw);
     return card;
   }));
@@ -807,7 +832,11 @@ function renderTable() {
   }
 
   const rows = [];
-  for (const c of filtered) {
+  const exactFiltered = filtered.filter((c) => c.reference !== 'approximation');
+  const approxFiltered = filtered.filter((c) => c.reference === 'approximation');
+
+  const appendCaseRows = (list) => {
+    for (const c of list) {
     const isExpanded = state.expanded.has(c.id);
     const tr = document.createElement('tr');
     tr.className = 'acc-case-row';
@@ -840,6 +869,12 @@ function renderTable() {
     idDiv.className = 'acc-case-id mono';
     idDiv.textContent = c.id;
     tdName.append(tDiv, idDiv);
+    if (c.reference === 'approximation' && c.referenceNote) {
+      const noteDiv = document.createElement('div');
+      noteDiv.className = 'acc-ref-note-inline';
+      noteDiv.textContent = pick(c.referenceNote);
+      tdName.appendChild(noteDiv);
+    }
 
     const tdCat = document.createElement('td');
     tdCat.className = 'mono';
@@ -870,6 +905,13 @@ function renderTable() {
     tdTime.textContent = `${c.timingMs?.toFixed(2) ?? '0.00'} ms`;
 
     const tdStatus = document.createElement('td');
+    if (c.reference === 'approximation') {
+      const approx = document.createElement('span');
+      approx.className = 'acc-badge acc-badge--info';
+      approx.style.marginInlineEnd = '6px';
+      approx.textContent = t('refApproxBadge');
+      tdStatus.appendChild(approx);
+    }
     tdStatus.appendChild(statusBadge(c));
 
     tr.append(tdName, tdCat, tdMetric, tdExp, tdGot, tdErr, tdTol, tdTime, tdStatus);
@@ -890,6 +932,14 @@ function renderTable() {
       desc.style.color = 'var(--ink-2)';
       desc.textContent = pick(c.description);
       left.appendChild(desc);
+
+      if (c.reference === 'approximation' && c.referenceNote) {
+        const refBox = document.createElement('div');
+        refBox.className = 'acc-ref-note';
+        refBox.style.marginBlockEnd = 'var(--space-2)';
+        refBox.textContent = `${t('refNoteLabel')}: ${pick(c.referenceNote)}`;
+        left.appendChild(refBox);
+      }
 
       if (c.reason) {
         const reason = document.createElement('div');
@@ -952,6 +1002,29 @@ function renderTable() {
       dtr.appendChild(dtd);
       rows.push(dtr);
     }
+    }
+  };
+
+  if (exactFiltered.length && approxFiltered.length) {
+    const gtr = document.createElement('tr');
+    gtr.className = 'acc-group-row';
+    const gtd = document.createElement('td');
+    gtd.colSpan = 9;
+    gtd.textContent = t('refExactGroup');
+    gtr.appendChild(gtd);
+    rows.push(gtr);
+  }
+  appendCaseRows(exactFiltered);
+
+  if (approxFiltered.length) {
+    const gtr = document.createElement('tr');
+    gtr.className = 'acc-group-row acc-group-row--approx';
+    const gtd = document.createElement('td');
+    gtd.colSpan = 9;
+    gtd.textContent = t('refApproxGroup');
+    gtr.appendChild(gtd);
+    rows.push(gtr);
+    appendCaseRows(approxFiltered);
   }
 
   tbody.replaceChildren(...rows);

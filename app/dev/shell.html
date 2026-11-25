@@ -42,7 +42,7 @@
       block-size: 156px;
       border-radius: 50%;
       border: 1.5px solid var(--brass);
-      background: radial-gradient(circle, rgba(12,17,32,0.88), rgba(7,10,18,0.95));
+      background: radial-gradient(circle, var(--sky-2), var(--sky-0));
       display: grid;
       place-items: center;
       color: var(--ch-1);
@@ -107,6 +107,7 @@
               <button type="button" class="bq-btn bq-btn--outline bq-btn--sm" id="barq-standby-btn"></button>
             </div>
           </div>
+          <div id="barq-module-notice" class="bq-module-notice" hidden role="status"></div>
         </main>
 
         <section id="barq-deck" aria-label="Instrument Deck"></section>
@@ -122,7 +123,6 @@
     <div id="barq-modal"></div>
     <div id="barq-coach"></div>
     <div id="barq-toasts" class="bq-toasts" aria-live="polite" aria-atomic="true"></div>
-    <div id="barq-module-notice" class="bq-module-notice" hidden role="status"></div>
   </div>
 
   <script type="module">

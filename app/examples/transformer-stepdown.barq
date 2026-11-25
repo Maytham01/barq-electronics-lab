@@ -1,0 +1,229 @@
+{
+  "format": "barq",
+  "version": 1,
+  "meta": {
+    "title": {
+      "ar": "محوّل خافض للجهد (5:1)",
+      "en": "Step-Down AC Transformer (5:1)"
+    },
+    "description": {
+      "ar": "محوّل حثّي مقترن يخفض موجة جيبية 25 فولت إلى 5 فولت عبر نسبة اللفّات n = 0.2.",
+      "en": "Magnetically coupled transformer stepping down a 25 V AC primary waveform to 5 V across a secondary load."
+    },
+    "author": "BARQ",
+    "created": "2026-11-25T00:00:00Z",
+    "modified": "2026-11-25T00:00:00Z",
+    "tags": [
+      "analog",
+      "transformer",
+      "ac"
+    ]
+  },
+  "parts": [
+    {
+      "id": "V1",
+      "type": "VSIN",
+      "x": 4,
+      "y": 8,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "VO": 0,
+        "VA": 25,
+        "f": 1000
+      }
+    },
+    {
+      "id": "Rs",
+      "type": "R",
+      "x": 8,
+      "y": 5,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "R": 10
+      }
+    },
+    {
+      "id": "T1",
+      "type": "XFMR",
+      "x": 14,
+      "y": 8,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "Lp": 0.01,
+        "n": 0.2,
+        "k": 0.999
+      }
+    },
+    {
+      "id": "RL",
+      "type": "R",
+      "x": 20,
+      "y": 8,
+      "rot": 90,
+      "mirror": false,
+      "params": {
+        "R": 100
+      }
+    },
+    {
+      "id": "GND1",
+      "type": "GND",
+      "x": 14,
+      "y": 13,
+      "rot": 0,
+      "mirror": false,
+      "params": {}
+    },
+    {
+      "id": "LBL_1",
+      "type": "LABEL",
+      "x": 12,
+      "y": 7,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "name": "vprim"
+      }
+    },
+    {
+      "id": "LBL_2",
+      "type": "LABEL",
+      "x": 16,
+      "y": 7,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "name": "vsec"
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "points": [
+        [
+          4,
+          6
+        ],
+        [
+          4,
+          5
+        ],
+        [
+          6,
+          5
+        ]
+      ]
+    },
+    {
+      "id": "w2",
+      "points": [
+        [
+          10,
+          5
+        ],
+        [
+          10,
+          7
+        ],
+        [
+          12,
+          7
+        ]
+      ]
+    },
+    {
+      "id": "w3",
+      "points": [
+        [
+          4,
+          10
+        ],
+        [
+          4,
+          13
+        ],
+        [
+          14,
+          13
+        ]
+      ]
+    },
+    {
+      "id": "w4",
+      "points": [
+        [
+          12,
+          9
+        ],
+        [
+          12,
+          13
+        ],
+        [
+          14,
+          13
+        ]
+      ]
+    },
+    {
+      "id": "w5",
+      "points": [
+        [
+          16,
+          7
+        ],
+        [
+          16,
+          6
+        ],
+        [
+          20,
+          6
+        ]
+      ]
+    },
+    {
+      "id": "w6",
+      "points": [
+        [
+          16,
+          9
+        ],
+        [
+          16,
+          13
+        ],
+        [
+          14,
+          13
+        ]
+      ]
+    },
+    {
+      "id": "w7",
+      "points": [
+        [
+          20,
+          10
+        ],
+        [
+          20,
+          13
+        ],
+        [
+          14,
+          13
+        ]
+      ]
+    }
+  ],
+  "probes": [],
+  "sim": {
+    "mode": "realtime",
+    "speed": 0.001
+  }
+}

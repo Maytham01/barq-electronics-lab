@@ -44,11 +44,13 @@ export function generateAccuracyMarkdown(results) {
   lines.push('| Metric | Value |');
   lines.push('|---|---|');
   lines.push(`| Total Cases | ${s.total} |`);
+  lines.push(`| Exact Closed-Form Cases | ${s.exactTotal ?? s.total} |`);
+  lines.push(`| First-Order Engineering Approximations | ${s.approxTotal ?? 0} |`);
   lines.push(`| Passed | ${s.passed} |`);
   lines.push(`| Failed | ${s.failed} |`);
   lines.push(`| Skipped (awaiting upstream modules) | ${s.skipped} |`);
-  lines.push(`| Worst Relative Error (executed cases) | ${s.maxRelErrorPct !== null ? s.maxRelErrorPct.toFixed(4) + '%' : '—'} |`);
-  lines.push(`| Median Relative Error (executed cases) | ${s.medianRelErrorPct !== null ? s.medianRelErrorPct.toFixed(4) + '%' : '—'} |`);
+  lines.push(`| Worst Relative Error (exact closed-form cases) | ${s.maxRelErrorPct !== null ? s.maxRelErrorPct.toFixed(4) + '%' : '—'} |`);
+  lines.push(`| Median Relative Error (exact closed-form cases) | ${s.medianRelErrorPct !== null ? s.medianRelErrorPct.toFixed(4) + '%' : '—'} |`);
   lines.push('');
   lines.push('## Module Readiness');
   lines.push('');
@@ -59,11 +61,8 @@ export function generateAccuracyMarkdown(results) {
     lines.push(`| ${id} | \`${info.path}\` | ${status} | ${info.mtime || '—'} |`);
   }
   lines.push('');
-  lines.push('## Validation Cases');
-  lines.push('');
-  lines.push('| ID | Category | Case | Metric | Expected | Got | Rel Error | Tolerance | Time (ms) | Status |');
-  lines.push('|---|---|---|---|---|---|---|---|---|---|');
-  for (const c of results.cases) {
+
+  const formatRow = (c) => {
     const errStr = c.relErrorPct !== null && c.relErrorPct !== undefined
       ? `${c.relErrorPct.toFixed(4)}%`
       : (c.absError !== null && c.absError !== undefined ? fmtNum(c.absError) : '—');
@@ -75,11 +74,39 @@ export function generateAccuracyMarkdown(results) {
       : c.status === 'fail'
         ? `FAIL${c.reason ? `: ${c.reason}` : ''}`
         : `SKIPPED (${c.reason || 'unready'})`;
-    lines.push(
-      `| \`${c.id}\` | ${c.category} | ${c.title.en} | \`${c.metric}\` | ${expStr} | ${gotStr} | ${errStr} | ${fmtTol(c.tolerance)} | ${c.timingMs.toFixed(2)} | ${statusStr} |`
-    );
+    return `| \`${c.id}\` | ${c.category} | ${c.title.en} | \`${c.metric}\` | ${expStr} | ${gotStr} | ${errStr} | ${fmtTol(c.tolerance)} | ${c.timingMs.toFixed(2)} | ${statusStr} |`;
+  };
+
+  const exactList = results.cases.filter((c) => c.reference !== 'approximation');
+  const approxList = results.cases.filter((c) => c.reference === 'approximation');
+
+  lines.push('## Exact Closed-Form Validation Cases');
+  lines.push('');
+  lines.push('| ID | Category | Case | Metric | Expected | Got | Rel Error | Tolerance | Time (ms) | Status |');
+  lines.push('|---|---|---|---|---|---|---|---|---|---|');
+  for (const c of exactList) {
+    lines.push(formatRow(c));
   }
   lines.push('');
+
+  if (approxList.length) {
+    lines.push('## First-Order Engineering Approximations');
+    lines.push('');
+    lines.push('> These benchmarks compare full nonlinear simulation against textbook first-order approximations and are excluded from the exact closed-form worst/median error summary.');
+    lines.push('');
+    lines.push('| ID | Category | Case | Metric | Approx Expected | Got | Diff | Tolerance | Time (ms) | Status |');
+    lines.push('|---|---|---|---|---|---|---|---|---|---|');
+    for (const c of approxList) {
+      lines.push(formatRow(c));
+    }
+    lines.push('');
+    for (const c of approxList) {
+      if (c.referenceNote?.en) {
+        lines.push(`- **\`${c.id}\`**: ${c.referenceNote.en}`);
+      }
+    }
+    lines.push('');
+  }
   return lines.join('\n');
 }
 

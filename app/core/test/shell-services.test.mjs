@@ -240,6 +240,37 @@ describe('persist.js', () => {
     assert.equal(r3.source, 'autosave');
     assert.equal(r3.doc.meta.title.en, 'From Autosave');
   });
+
+  it('integrates with real model/share.js and model/spice.js modules', async () => {
+    const shareMod = await import('../../model/share.js');
+    const spiceMod = await import('../../model/spice.js');
+    const docMod = await import('../../model/doc.js');
+
+    const netlist = '* RC Divider\nV1 in 0 5\nR1 in out 1k\nC1 out 0 1u\n.end';
+    const imported = coerceBarqDoc(spiceMod.importSpice(netlist), docMod);
+    assert.ok(imported);
+    assert.equal(imported.parts.length >= 3, true);
+
+    const token = shareMod.encodeShare(imported);
+    assert.equal(typeof token, 'string');
+    assert.ok(token.length > 0);
+
+    const backend = makeMockBackend();
+    const bus = createBus();
+    const i18n = createI18n({ bus, store: createStore(), storage: makeMemoryStorage(), doc: null });
+    const persist = createPersist({
+      bus,
+      i18n,
+      backend,
+      doc: null,
+      win: { location: { href: `http://localhost/app/#share=${token}` } },
+      fetch: null,
+    });
+
+    const restored = await persist.restoreOnStart({ model: { ...docMod, ...shareMod } }, new URLSearchParams(''));
+    assert.equal(restored.source, 'share');
+    assert.equal(restored.doc.parts.length, imported.parts.length);
+  });
 });
 
 describe('onboarding.js & manifest.webmanifest', () => {
@@ -277,6 +308,7 @@ describe('onboarding.js & manifest.webmanifest', () => {
         listeners.set(evt, set);
       },
       append(...nodes) { this.children.push(...nodes); },
+      appendChild(node) { this.children.push(node); return node; },
       replaceChildren(...nodes) { this.children = [...nodes]; },
       querySelector() { return null; },
       getBoundingClientRect() { return { top: 44, left: 0, right: 248, bottom: 844, width: 248, height: 800 }; },

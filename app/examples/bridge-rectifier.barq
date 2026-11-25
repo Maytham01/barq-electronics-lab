@@ -1,0 +1,315 @@
+{
+  "format": "barq",
+  "version": 1,
+  "meta": {
+    "title": {
+      "ar": "مقوّم قنطري (4 ثنائيات) مع تنعيم",
+      "en": "Full-Wave Bridge Rectifier"
+    },
+    "description": {
+      "ar": "قنطرة غرايتز من أربعة ثنائيات 1N4007 لتحويل الموجة المتناوبة كاملةً مع مكثّف ترشيح.",
+      "en": "Four-diode Graetz bridge rectifier converting full AC cycles into smoothed DC."
+    },
+    "author": "BARQ",
+    "created": "2026-11-25T00:00:00Z",
+    "modified": "2026-11-25T00:00:00Z",
+    "tags": [
+      "analog",
+      "diode",
+      "rectifier",
+      "bridge"
+    ]
+  },
+  "parts": [
+    {
+      "id": "V1",
+      "type": "VSIN",
+      "x": 4,
+      "y": 10,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "VO": 0,
+        "VA": 12,
+        "f": 50
+      }
+    },
+    {
+      "id": "D1",
+      "type": "D",
+      "x": 12,
+      "y": 5,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "model": "1N4007"
+      }
+    },
+    {
+      "id": "D2",
+      "type": "D",
+      "x": 12,
+      "y": 15,
+      "rot": 180,
+      "mirror": false,
+      "params": {
+        "model": "1N4007"
+      }
+    },
+    {
+      "id": "D3",
+      "type": "D",
+      "x": 18,
+      "y": 5,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "model": "1N4007"
+      }
+    },
+    {
+      "id": "D4",
+      "type": "D",
+      "x": 18,
+      "y": 15,
+      "rot": 180,
+      "mirror": false,
+      "params": {
+        "model": "1N4007"
+      }
+    },
+    {
+      "id": "C1",
+      "type": "CPOL",
+      "x": 24,
+      "y": 10,
+      "rot": 90,
+      "mirror": false,
+      "params": {
+        "C": 0.0001,
+        "vmax": 25
+      }
+    },
+    {
+      "id": "R1",
+      "type": "R",
+      "x": 29,
+      "y": 10,
+      "rot": 90,
+      "mirror": false,
+      "params": {
+        "R": 1000
+      }
+    },
+    {
+      "id": "GND1",
+      "type": "GND",
+      "x": 24,
+      "y": 18,
+      "rot": 0,
+      "mirror": false,
+      "params": {}
+    },
+    {
+      "id": "LBL_1",
+      "type": "LABEL",
+      "x": 29,
+      "y": 8,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "name": "vdc"
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "points": [
+        [
+          4,
+          8
+        ],
+        [
+          4,
+          5
+        ],
+        [
+          10,
+          5
+        ]
+      ]
+    },
+    {
+      "id": "w2",
+      "points": [
+        [
+          10,
+          5
+        ],
+        [
+          10,
+          7
+        ],
+        [
+          16,
+          7
+        ],
+        [
+          16,
+          15
+        ]
+      ]
+    },
+    {
+      "id": "w3",
+      "points": [
+        [
+          4,
+          12
+        ],
+        [
+          4,
+          15
+        ],
+        [
+          10,
+          15
+        ]
+      ]
+    },
+    {
+      "id": "w4",
+      "points": [
+        [
+          10,
+          15
+        ],
+        [
+          10,
+          13
+        ],
+        [
+          16,
+          13
+        ],
+        [
+          16,
+          5
+        ]
+      ]
+    },
+    {
+      "id": "w5",
+      "points": [
+        [
+          14,
+          5
+        ],
+        [
+          20,
+          5
+        ]
+      ]
+    },
+    {
+      "id": "w6",
+      "points": [
+        [
+          20,
+          5
+        ],
+        [
+          20,
+          3
+        ],
+        [
+          24,
+          3
+        ],
+        [
+          24,
+          8
+        ]
+      ]
+    },
+    {
+      "id": "w7",
+      "points": [
+        [
+          24,
+          8
+        ],
+        [
+          29,
+          8
+        ]
+      ]
+    },
+    {
+      "id": "w8",
+      "points": [
+        [
+          14,
+          15
+        ],
+        [
+          20,
+          15
+        ]
+      ]
+    },
+    {
+      "id": "w9",
+      "points": [
+        [
+          20,
+          15
+        ],
+        [
+          20,
+          18
+        ],
+        [
+          24,
+          18
+        ]
+      ]
+    },
+    {
+      "id": "w10",
+      "points": [
+        [
+          24,
+          12
+        ],
+        [
+          24,
+          18
+        ]
+      ]
+    },
+    {
+      "id": "w11",
+      "points": [
+        [
+          29,
+          12
+        ],
+        [
+          29,
+          18
+        ],
+        [
+          24,
+          18
+        ]
+      ]
+    }
+  ],
+  "probes": [],
+  "sim": {
+    "mode": "realtime",
+    "speed": 0.01
+  }
+}

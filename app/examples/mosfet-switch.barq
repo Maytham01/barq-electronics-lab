@@ -1,0 +1,219 @@
+{
+  "format": "barq",
+  "version": 1,
+  "meta": {
+    "title": {
+      "ar": "مفتاح موسفت NMOS للقدرة",
+      "en": "NMOS Low-Side MOSFET Switch"
+    },
+    "description": {
+      "ar": "قيادة حمل مصباح/مقاومة بجهد 12 فولت عبر ترانزستور 2N7000 بتحكّم بوابة 5 فولت.",
+      "en": "Pulse-driven 2N7000 N-channel MOSFET switching a 12 V lamp load."
+    },
+    "author": "BARQ",
+    "created": "2026-11-25T00:00:00Z",
+    "modified": "2026-11-25T00:00:00Z",
+    "tags": [
+      "analog",
+      "mosfet",
+      "switch",
+      "lamp"
+    ]
+  },
+  "parts": [
+    {
+      "id": "VCC1",
+      "type": "VCC",
+      "x": 18,
+      "y": 2,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "V": 12
+      }
+    },
+    {
+      "id": "Vg",
+      "type": "VPULSE",
+      "x": 4,
+      "y": 10,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "V1": 0,
+        "V2": 5,
+        "TD": 0,
+        "TR": 0.000001,
+        "TF": 0.000001,
+        "PW": 0.001,
+        "PER": 0.002
+      }
+    },
+    {
+      "id": "Rg",
+      "type": "R",
+      "x": 10,
+      "y": 10,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "R": 100
+      }
+    },
+    {
+      "id": "LMP1",
+      "type": "LAMP",
+      "x": 18,
+      "y": 6,
+      "rot": 90,
+      "mirror": false,
+      "params": {
+        "Vr": 12,
+        "Pr": 2
+      }
+    },
+    {
+      "id": "M1",
+      "type": "NMOS",
+      "x": 17,
+      "y": 12,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "model": "2N7000"
+      }
+    },
+    {
+      "id": "GND1",
+      "type": "GND",
+      "x": 10,
+      "y": 16,
+      "rot": 0,
+      "mirror": false,
+      "params": {}
+    },
+    {
+      "id": "LBL_1",
+      "type": "LABEL",
+      "x": 15,
+      "y": 12,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "name": "vgate"
+      }
+    },
+    {
+      "id": "LBL_2",
+      "type": "LABEL",
+      "x": 18,
+      "y": 10,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "name": "vdrain"
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "points": [
+        [
+          18,
+          2
+        ],
+        [
+          18,
+          4
+        ]
+      ]
+    },
+    {
+      "id": "w2",
+      "points": [
+        [
+          18,
+          8
+        ],
+        [
+          18,
+          10
+        ]
+      ]
+    },
+    {
+      "id": "w3",
+      "points": [
+        [
+          4,
+          8
+        ],
+        [
+          4,
+          10
+        ],
+        [
+          8,
+          10
+        ]
+      ]
+    },
+    {
+      "id": "w4",
+      "points": [
+        [
+          12,
+          10
+        ],
+        [
+          12,
+          12
+        ],
+        [
+          15,
+          12
+        ]
+      ]
+    },
+    {
+      "id": "w5",
+      "points": [
+        [
+          4,
+          12
+        ],
+        [
+          4,
+          16
+        ],
+        [
+          10,
+          16
+        ]
+      ]
+    },
+    {
+      "id": "w6",
+      "points": [
+        [
+          18,
+          14
+        ],
+        [
+          18,
+          16
+        ],
+        [
+          10,
+          16
+        ]
+      ]
+    }
+  ],
+  "probes": [],
+  "sim": {
+    "mode": "realtime",
+    "speed": 0.001
+  }
+}

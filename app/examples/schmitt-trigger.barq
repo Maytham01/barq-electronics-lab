@@ -1,0 +1,209 @@
+{
+  "format": "barq",
+  "version": 1,
+  "meta": {
+    "title": {
+      "ar": "قادح شميت بهسترة (Schmitt Trigger)",
+      "en": "Inverting Op-Amp Schmitt Trigger"
+    },
+    "description": {
+      "ar": "مقارن بتغذية راجعة موجبة تخلق عتبتي تبديل (±3 V) لمناعة عالية ضد الضوضاء.",
+      "en": "Positive-feedback op-amp comparator exhibiting crisp dual hysteresis thresholds."
+    },
+    "author": "BARQ",
+    "created": "2026-11-25T00:00:00Z",
+    "modified": "2026-11-25T00:00:00Z",
+    "tags": [
+      "analog",
+      "opamp",
+      "schmitt",
+      "hysteresis"
+    ]
+  },
+  "parts": [
+    {
+      "id": "Vin",
+      "type": "VSIN",
+      "x": 4,
+      "y": 9,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "VO": 0,
+        "VA": 6,
+        "f": 500
+      }
+    },
+    {
+      "id": "OA1",
+      "type": "OPAMP",
+      "x": 14,
+      "y": 8,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "model": "TL072",
+        "vpos": 12,
+        "vneg": -12
+      }
+    },
+    {
+      "id": "R1",
+      "type": "R",
+      "x": 9,
+      "y": 13,
+      "rot": 90,
+      "mirror": false,
+      "params": {
+        "R": 10000
+      }
+    },
+    {
+      "id": "R2",
+      "type": "R",
+      "x": 14,
+      "y": 13,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "R": 33000
+      }
+    },
+    {
+      "id": "GND1",
+      "type": "GND",
+      "x": 9,
+      "y": 17,
+      "rot": 0,
+      "mirror": false,
+      "params": {}
+    },
+    {
+      "id": "LBL_1",
+      "type": "LABEL",
+      "x": 4,
+      "y": 7,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "name": "vin"
+      }
+    },
+    {
+      "id": "LBL_2",
+      "type": "LABEL",
+      "x": 17,
+      "y": 8,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "name": "vout"
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "points": [
+        [
+          4,
+          7
+        ],
+        [
+          4,
+          9
+        ],
+        [
+          11,
+          9
+        ]
+      ]
+    },
+    {
+      "id": "w2",
+      "points": [
+        [
+          11,
+          7
+        ],
+        [
+          9,
+          7
+        ],
+        [
+          9,
+          11
+        ]
+      ]
+    },
+    {
+      "id": "w3",
+      "points": [
+        [
+          11,
+          7
+        ],
+        [
+          11,
+          13
+        ],
+        [
+          12,
+          13
+        ]
+      ]
+    },
+    {
+      "id": "w4",
+      "points": [
+        [
+          16,
+          13
+        ],
+        [
+          17,
+          13
+        ],
+        [
+          17,
+          8
+        ]
+      ]
+    },
+    {
+      "id": "w5",
+      "points": [
+        [
+          4,
+          11
+        ],
+        [
+          4,
+          17
+        ],
+        [
+          9,
+          17
+        ]
+      ]
+    },
+    {
+      "id": "w6",
+      "points": [
+        [
+          9,
+          15
+        ],
+        [
+          9,
+          17
+        ]
+      ]
+    }
+  ],
+  "probes": [],
+  "sim": {
+    "mode": "realtime",
+    "speed": 0.001
+  }
+}

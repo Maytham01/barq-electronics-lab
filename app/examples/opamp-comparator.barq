@@ -1,0 +1,204 @@
+{
+  "format": "barq",
+  "version": 1,
+  "meta": {
+    "title": {
+      "ar": "مقارن جهد بمضخّم العمليات",
+      "en": "Op-Amp Voltage Comparator"
+    },
+    "description": {
+      "ar": "مقارنة موجة جيبية بجهد مرجعي 2.5 فولت لإنتاج نبضات مربّعة عند التقاطع.",
+      "en": "Open-loop op-amp comparing a 1 kHz sine wave against a 2.5 V threshold."
+    },
+    "author": "BARQ",
+    "created": "2026-11-25T00:00:00Z",
+    "modified": "2026-11-25T00:00:00Z",
+    "tags": [
+      "analog",
+      "opamp",
+      "comparator"
+    ]
+  },
+  "parts": [
+    {
+      "id": "Vin",
+      "type": "VSIN",
+      "x": 3,
+      "y": 6,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "VO": 2.5,
+        "VA": 2.5,
+        "f": 1000
+      }
+    },
+    {
+      "id": "Vref",
+      "type": "VDC",
+      "x": 7,
+      "y": 12,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "V": 2.5
+      }
+    },
+    {
+      "id": "OA1",
+      "type": "OPAMP",
+      "x": 15,
+      "y": 8,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "model": "LM358",
+        "vpos": 5,
+        "vneg": 0
+      }
+    },
+    {
+      "id": "RL",
+      "type": "R",
+      "x": 22,
+      "y": 10,
+      "rot": 90,
+      "mirror": false,
+      "params": {
+        "R": 10000
+      }
+    },
+    {
+      "id": "GND1",
+      "type": "GND",
+      "x": 7,
+      "y": 16,
+      "rot": 0,
+      "mirror": false,
+      "params": {}
+    },
+    {
+      "id": "LBL_1",
+      "type": "LABEL",
+      "x": 3,
+      "y": 4,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "name": "vin"
+      }
+    },
+    {
+      "id": "LBL_2",
+      "type": "LABEL",
+      "x": 18,
+      "y": 8,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "name": "vout"
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "points": [
+        [
+          3,
+          4
+        ],
+        [
+          3,
+          7
+        ],
+        [
+          12,
+          7
+        ]
+      ]
+    },
+    {
+      "id": "w2",
+      "points": [
+        [
+          7,
+          10
+        ],
+        [
+          7,
+          9
+        ],
+        [
+          12,
+          9
+        ]
+      ]
+    },
+    {
+      "id": "w3",
+      "points": [
+        [
+          18,
+          8
+        ],
+        [
+          22,
+          8
+        ]
+      ]
+    },
+    {
+      "id": "w4",
+      "points": [
+        [
+          3,
+          8
+        ],
+        [
+          3,
+          16
+        ],
+        [
+          7,
+          16
+        ]
+      ]
+    },
+    {
+      "id": "w5",
+      "points": [
+        [
+          7,
+          14
+        ],
+        [
+          7,
+          16
+        ]
+      ]
+    },
+    {
+      "id": "w6",
+      "points": [
+        [
+          22,
+          12
+        ],
+        [
+          22,
+          16
+        ],
+        [
+          7,
+          16
+        ]
+      ]
+    }
+  ],
+  "probes": [],
+  "sim": {
+    "mode": "realtime",
+    "speed": 0.001
+  }
+}

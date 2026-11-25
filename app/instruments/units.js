@@ -1,95 +1,68 @@
 /**
- * Engineering unit formatting & parsing utilities (CONTRACT §2 compliant).
+ * Engineering unit formatting, zero-flooring readouts & scope scales.
+ * Re-exports CONTRACT §2 `parseEng` and `formatEng` from `../model/units.js`
+ * (Addendum A1 §7: single canonical units module).
  * Pure JS (Node 22 + Browser), zero dependencies, Latin digits always.
  */
 
-const SI_PREFIXES = [
-  { exp: 12, sym: 'T', factor: 1e12 },
-  { exp: 9, sym: 'G', factor: 1e9 },
-  { exp: 6, sym: 'M', factor: 1e6 },
-  { exp: 3, sym: 'k', factor: 1e3 },
-  { exp: 0, sym: '', factor: 1 },
-  { exp: -3, sym: 'm', factor: 1e-3 },
-  { exp: -6, sym: 'µ', factor: 1e-6 },
-  { exp: -9, sym: 'n', factor: 1e-9 },
-  { exp: -12, sym: 'p', factor: 1e-12 },
-  { exp: -15, sym: 'f', factor: 1e-15 },
+import { parseEng, formatEng } from '../model/units.js';
+
+export { parseEng, formatEng };
+
+const STEP_PREFIXES = [
+  { factor: 1e12, sym: 'T' },
+  { factor: 1e9, sym: 'G' },
+  { factor: 1e6, sym: 'M' },
+  { factor: 1e3, sym: 'k' },
+  { factor: 1, sym: '' },
+  { factor: 1e-3, sym: 'm' },
+  { factor: 1e-6, sym: 'µ' },
+  { factor: 1e-9, sym: 'n' },
+  { factor: 1e-12, sym: 'p' },
+  { factor: 1e-15, sym: 'f' },
 ];
 
-const PARSE_FACTORS = {
-  f: 1e-15,
-  p: 1e-12,
-  n: 1e-9,
-  u: 1e-6,
-  'µ': 1e-6,
-  'μ': 1e-6, // Greek mu U+03BC as well as micro sign U+00B5
-  m: 1e-3,
-  k: 1e3,
-  K: 1e3,
-  meg: 1e6,
-  M: 1e6,
-  G: 1e9,
-  g: 1e9,
-  T: 1e12,
-};
-
 /**
- * Parse an engineering-notation string like "4.7k", "10uF", "1meg", "2.2 MΩ"
- * into an SI number. Returns NaN if invalid.
+ * Check if a numeric value is below the noise floor (< 1e-6 * fullScale).
  */
-export function parseEng(input) {
-  if (typeof input === 'number') return Number.isFinite(input) ? input : NaN;
-  if (typeof input !== 'string') return NaN;
-  const trimmed = input.trim();
-  if (!trimmed) return NaN;
-
-  // Match number followed by optional prefix + optional unit letters
-  const m = trimmed.match(/^([+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)\s*(meg|[fpnuµμmkKMGT])?(.*)$/);
-  if (!m) return NaN;
-
-  const base = Number(m[1]);
-  if (!Number.isFinite(base)) return NaN;
-
-  const prefix = m[2];
-  if (!prefix) return base;
-
-  const factor = PARSE_FACTORS[prefix];
-  return factor ? base * factor : NaN;
+export function isBelowNoiseFloor(value, fullScale = 0) {
+  if (!Number.isFinite(value)) return false;
+  if (value === 0) return true;
+  if (Number.isFinite(fullScale) && fullScale > 0) {
+    return Math.abs(value) < 1e-6 * fullScale;
+  }
+  return false;
 }
 
 /**
- * Format an SI value with engineering prefix and unit, e.g. formatEng(4700, 'Ω') -> "4.70 kΩ".
- * Always uses Latin digits (0-9) per CONTRACT §2.
+ * Format an instrument readout with full-scale noise-floor suppression:
+ * magnitudes < 1e-6 × fullScale render cleanly as `0.00 <unit>` (no femto/atto noise).
  */
-export function formatEng(value, unit = '', sig = 3) {
-  if (!Number.isFinite(value)) return `—${unit ? ' ' + unit : ''}`;
-  if (value === 0) return `0${unit ? ' ' + unit : ''}`;
+export function formatReadout(value, unit = '', opts = {}) {
+  const {
+    sig = 3,
+    fullScale = 0,
+    signed = false,
+    fixedDecimals = null,
+  } = opts;
+  const u = unit ?? '';
+  if (!Number.isFinite(value)) return u ? `— ${u}` : '—';
 
-  const abs = Math.abs(value);
-  let chosen = SI_PREFIXES[SI_PREFIXES.length - 1];
-  for (const p of SI_PREFIXES) {
-    if (abs >= p.factor * 0.9995) {
-      chosen = p;
-      break;
-    }
+  if (isBelowNoiseFloor(value, fullScale)) {
+    return u ? `0.00 ${u}` : '0.00';
   }
-  if (abs >= 1e15) chosen = SI_PREFIXES[0];
 
-  const scaled = value / chosen.factor;
-  const digits = Math.max(1, sig);
-  let numStr;
-  if (Math.abs(scaled) >= 100) {
-    numStr = scaled.toFixed(Math.max(0, digits - 3));
-  } else if (Math.abs(scaled) >= 10) {
-    numStr = scaled.toFixed(Math.max(0, digits - 2));
-  } else {
-    numStr = scaled.toFixed(Math.max(0, digits - 1));
+  if (fixedDecimals != null && Math.abs(value) >= 1 && Math.abs(value) < 1000) {
+    const sign = signed ? (value > 0 ? '+' : value < 0 ? '−' : '') : (value < 0 ? '-' : '');
+    const str = `${sign}${Math.abs(value).toFixed(fixedDecimals)}`;
+    return u ? `${str} ${u}` : str;
   }
-  // Normalize "-0.00" to "0.00"
-  if (Number(numStr) === 0) numStr = numStr.replace('-', '');
 
-  const suffix = `${chosen.sym}${unit}`;
-  return suffix ? `${numStr} ${suffix}` : numStr;
+  if (signed) {
+    const sign = value > 0 ? '+' : value < 0 ? '−' : '';
+    return `${sign}${formatEng(Math.abs(value), u, sig)}`;
+  }
+  return formatEng(value, u, sig);
 }
 
 /**
@@ -99,8 +72,8 @@ export function formatStepEng(value, unit = '') {
   if (!Number.isFinite(value)) return '—';
   if (value === 0) return `0${unit ? ' ' + unit : ''}`;
   const abs = Math.abs(value);
-  let chosen = SI_PREFIXES[SI_PREFIXES.length - 1];
-  for (const p of SI_PREFIXES) {
+  let chosen = STEP_PREFIXES[STEP_PREFIXES.length - 1];
+  for (const p of STEP_PREFIXES) {
     if (abs >= p.factor * 0.9999) {
       chosen = p;
       break;
@@ -108,18 +81,15 @@ export function formatStepEng(value, unit = '') {
   }
   const scaled = value / chosen.factor;
   const rounded = Math.round(scaled * 1000) / 1000;
-  const str = Number.isInteger(rounded) ? String(rounded) : String(rounded);
   const suffix = `${chosen.sym}${unit}`;
-  return suffix ? `${str} ${suffix}` : str;
+  return suffix ? `${rounded} ${suffix}` : String(rounded);
 }
 
 /**
  * Format a value with signed prefix for DMM / cursor readouts.
  */
-export function formatSignedEng(value, unit = '', sig = 4) {
-  if (!Number.isFinite(value)) return `—${unit ? ' ' + unit : ''}`;
-  const sign = value > 0 ? '+' : value < 0 ? '−' : ' ';
-  return `${sign}${formatEng(Math.abs(value), unit, sig)}`;
+export function formatSignedEng(value, unit = '', sig = 4, fullScale = 0) {
+  return formatReadout(value, unit, { sig, fullScale, signed: true });
 }
 
 /**

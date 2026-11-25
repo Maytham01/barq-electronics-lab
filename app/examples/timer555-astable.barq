@@ -1,0 +1,399 @@
+{
+  "format": "barq",
+  "version": 1,
+  "meta": {
+    "title": {
+      "ar": "مؤقّت 555 كمذبذب غير مستقر (Astable)",
+      "en": "555 Timer Astable Pulse Oscillator"
+    },
+    "description": {
+      "ar": "دارة 555 تولّد نبضات مربّعة مستمرة بتردد ~2.88 kHz ودورة تشغيل 60% مع قيادة LED.",
+      "en": "Free-running 555 timer astable oscillator (~2.88 kHz, 60% duty cycle) driving an LED indicator."
+    },
+    "author": "BARQ",
+    "created": "2026-11-25T00:00:00Z",
+    "modified": "2026-11-25T00:00:00Z",
+    "tags": [
+      "mixed",
+      "555",
+      "oscillator",
+      "led"
+    ]
+  },
+  "parts": [
+    {
+      "id": "V1",
+      "type": "VDC",
+      "x": 4,
+      "y": 9,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "V": 5
+      }
+    },
+    {
+      "id": "RA",
+      "type": "R",
+      "x": 10,
+      "y": 4,
+      "rot": 90,
+      "mirror": false,
+      "params": {
+        "R": 1000
+      }
+    },
+    {
+      "id": "RB",
+      "type": "R",
+      "x": 10,
+      "y": 9,
+      "rot": 90,
+      "mirror": false,
+      "params": {
+        "R": 2000
+      }
+    },
+    {
+      "id": "C1",
+      "type": "C",
+      "x": 10,
+      "y": 15,
+      "rot": 90,
+      "mirror": false,
+      "params": {
+        "C": 1e-7,
+        "ic": 0
+      }
+    },
+    {
+      "id": "U1",
+      "type": "TIMER555",
+      "x": 18,
+      "y": 9,
+      "rot": 0,
+      "mirror": false,
+      "params": {}
+    },
+    {
+      "id": "C2",
+      "type": "C",
+      "x": 24,
+      "y": 13,
+      "rot": 90,
+      "mirror": false,
+      "params": {
+        "C": 1e-8
+      }
+    },
+    {
+      "id": "Rled",
+      "type": "R",
+      "x": 26,
+      "y": 9,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "R": 220
+      }
+    },
+    {
+      "id": "LED1",
+      "type": "LED",
+      "x": 30,
+      "y": 13,
+      "rot": 90,
+      "mirror": false,
+      "params": {
+        "color": "yellow",
+        "model": "LED_YELLOW"
+      }
+    },
+    {
+      "id": "GND1",
+      "type": "GND",
+      "x": 10,
+      "y": 19,
+      "rot": 0,
+      "mirror": false,
+      "params": {}
+    },
+    {
+      "id": "LBL_1",
+      "type": "LABEL",
+      "x": 10,
+      "y": 13,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "name": "vc"
+      }
+    },
+    {
+      "id": "LBL_2",
+      "type": "LABEL",
+      "x": 21,
+      "y": 9,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "name": "vout"
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "points": [
+        [
+          4,
+          7
+        ],
+        [
+          4,
+          1
+        ],
+        [
+          10,
+          1
+        ],
+        [
+          10,
+          2
+        ]
+      ]
+    },
+    {
+      "id": "w2",
+      "points": [
+        [
+          4,
+          7
+        ],
+        [
+          4,
+          1
+        ],
+        [
+          17,
+          1
+        ],
+        [
+          17,
+          5
+        ]
+      ]
+    },
+    {
+      "id": "w3",
+      "points": [
+        [
+          19,
+          5
+        ],
+        [
+          17,
+          5
+        ]
+      ]
+    },
+    {
+      "id": "w4",
+      "points": [
+        [
+          10,
+          6
+        ],
+        [
+          10,
+          7
+        ]
+      ]
+    },
+    {
+      "id": "w5",
+      "points": [
+        [
+          10,
+          7
+        ],
+        [
+          21,
+          7
+        ]
+      ]
+    },
+    {
+      "id": "w6",
+      "points": [
+        [
+          10,
+          11
+        ],
+        [
+          10,
+          13
+        ]
+      ]
+    },
+    {
+      "id": "w7",
+      "points": [
+        [
+          10,
+          13
+        ],
+        [
+          10,
+          9
+        ],
+        [
+          15,
+          9
+        ]
+      ]
+    },
+    {
+      "id": "w8",
+      "points": [
+        [
+          15,
+          9
+        ],
+        [
+          15,
+          7
+        ]
+      ]
+    },
+    {
+      "id": "w9",
+      "points": [
+        [
+          15,
+          11
+        ],
+        [
+          24,
+          11
+        ]
+      ]
+    },
+    {
+      "id": "w10",
+      "points": [
+        [
+          21,
+          9
+        ],
+        [
+          24,
+          9
+        ]
+      ]
+    },
+    {
+      "id": "w11",
+      "points": [
+        [
+          28,
+          9
+        ],
+        [
+          30,
+          9
+        ],
+        [
+          30,
+          11
+        ]
+      ]
+    },
+    {
+      "id": "w12",
+      "points": [
+        [
+          4,
+          11
+        ],
+        [
+          4,
+          19
+        ],
+        [
+          10,
+          19
+        ]
+      ]
+    },
+    {
+      "id": "w13",
+      "points": [
+        [
+          10,
+          17
+        ],
+        [
+          10,
+          19
+        ]
+      ]
+    },
+    {
+      "id": "w14",
+      "points": [
+        [
+          18,
+          13
+        ],
+        [
+          18,
+          19
+        ],
+        [
+          10,
+          19
+        ]
+      ]
+    },
+    {
+      "id": "w15",
+      "points": [
+        [
+          24,
+          15
+        ],
+        [
+          24,
+          19
+        ],
+        [
+          10,
+          19
+        ]
+      ]
+    },
+    {
+      "id": "w16",
+      "points": [
+        [
+          30,
+          15
+        ],
+        [
+          30,
+          19
+        ],
+        [
+          10,
+          19
+        ]
+      ]
+    }
+  ],
+  "probes": [],
+  "sim": {
+    "mode": "realtime",
+    "speed": 0.001
+  }
+}

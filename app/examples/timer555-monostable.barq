@@ -1,0 +1,388 @@
+{
+  "format": "barq",
+  "version": 1,
+  "meta": {
+    "title": {
+      "ar": "مؤقّت 555 أحادي الاستقرار (Monostable)",
+      "en": "555 Timer Monostable One-Shot"
+    },
+    "description": {
+      "ar": "مولّد نبضة واحدة بعرض محدّد T = 1.1 × R × C ≈ 1.1 ms عند قدحه بنبضة هابطة.",
+      "en": "One-shot 555 timer producing a fixed-width output pulse (T ≈ 1.1 ms) on an active-low trigger."
+    },
+    "author": "BARQ",
+    "created": "2026-11-25T00:00:00Z",
+    "modified": "2026-11-25T00:00:00Z",
+    "tags": [
+      "mixed",
+      "555",
+      "monostable",
+      "pulse"
+    ]
+  },
+  "parts": [
+    {
+      "id": "VCC1",
+      "type": "VDC",
+      "x": 3,
+      "y": 7,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "V": 5
+      }
+    },
+    {
+      "id": "Vtrig",
+      "type": "VPULSE",
+      "x": 6,
+      "y": 15,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "V1": 5,
+        "V2": 0,
+        "TD": 0.0005,
+        "TR": 0.000001,
+        "TF": 0.000001,
+        "PW": 0.0001,
+        "PER": 0.005
+      }
+    },
+    {
+      "id": "R1",
+      "type": "R",
+      "x": 11,
+      "y": 4,
+      "rot": 90,
+      "mirror": false,
+      "params": {
+        "R": 10000
+      }
+    },
+    {
+      "id": "C1",
+      "type": "C",
+      "x": 11,
+      "y": 14,
+      "rot": 90,
+      "mirror": false,
+      "params": {
+        "C": 1e-7,
+        "ic": 0
+      }
+    },
+    {
+      "id": "U1",
+      "type": "TIMER555",
+      "x": 18,
+      "y": 9,
+      "rot": 0,
+      "mirror": false,
+      "params": {}
+    },
+    {
+      "id": "C2",
+      "type": "C",
+      "x": 24,
+      "y": 13,
+      "rot": 90,
+      "mirror": false,
+      "params": {
+        "C": 1e-8
+      }
+    },
+    {
+      "id": "RL",
+      "type": "R",
+      "x": 28,
+      "y": 13,
+      "rot": 90,
+      "mirror": false,
+      "params": {
+        "R": 1000
+      }
+    },
+    {
+      "id": "GND1",
+      "type": "GND",
+      "x": 11,
+      "y": 19,
+      "rot": 0,
+      "mirror": false,
+      "params": {}
+    },
+    {
+      "id": "LBL_1",
+      "type": "LABEL",
+      "x": 15,
+      "y": 7,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "name": "trig"
+      }
+    },
+    {
+      "id": "LBL_2",
+      "type": "LABEL",
+      "x": 21,
+      "y": 9,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "name": "vout"
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "points": [
+        [
+          3,
+          5
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          11,
+          1
+        ],
+        [
+          11,
+          2
+        ]
+      ]
+    },
+    {
+      "id": "w2",
+      "points": [
+        [
+          3,
+          5
+        ],
+        [
+          17,
+          5
+        ]
+      ]
+    },
+    {
+      "id": "w3",
+      "points": [
+        [
+          19,
+          5
+        ],
+        [
+          17,
+          5
+        ]
+      ]
+    },
+    {
+      "id": "w4",
+      "points": [
+        [
+          11,
+          6
+        ],
+        [
+          11,
+          7
+        ],
+        [
+          21,
+          7
+        ]
+      ]
+    },
+    {
+      "id": "w5",
+      "points": [
+        [
+          21,
+          7
+        ],
+        [
+          21,
+          9
+        ],
+        [
+          15,
+          9
+        ]
+      ]
+    },
+    {
+      "id": "w6",
+      "points": [
+        [
+          15,
+          9
+        ],
+        [
+          15,
+          12
+        ],
+        [
+          11,
+          12
+        ]
+      ]
+    },
+    {
+      "id": "w7",
+      "points": [
+        [
+          6,
+          13
+        ],
+        [
+          6,
+          7
+        ],
+        [
+          15,
+          7
+        ]
+      ]
+    },
+    {
+      "id": "w8",
+      "points": [
+        [
+          15,
+          11
+        ],
+        [
+          24,
+          11
+        ]
+      ]
+    },
+    {
+      "id": "w9",
+      "points": [
+        [
+          21,
+          9
+        ],
+        [
+          28,
+          9
+        ],
+        [
+          28,
+          11
+        ]
+      ]
+    },
+    {
+      "id": "w10",
+      "points": [
+        [
+          3,
+          9
+        ],
+        [
+          3,
+          19
+        ],
+        [
+          11,
+          19
+        ]
+      ]
+    },
+    {
+      "id": "w11",
+      "points": [
+        [
+          6,
+          17
+        ],
+        [
+          6,
+          19
+        ],
+        [
+          11,
+          19
+        ]
+      ]
+    },
+    {
+      "id": "w12",
+      "points": [
+        [
+          11,
+          16
+        ],
+        [
+          11,
+          19
+        ]
+      ]
+    },
+    {
+      "id": "w13",
+      "points": [
+        [
+          18,
+          13
+        ],
+        [
+          18,
+          19
+        ],
+        [
+          11,
+          19
+        ]
+      ]
+    },
+    {
+      "id": "w14",
+      "points": [
+        [
+          24,
+          15
+        ],
+        [
+          24,
+          19
+        ],
+        [
+          11,
+          19
+        ]
+      ]
+    },
+    {
+      "id": "w15",
+      "points": [
+        [
+          28,
+          15
+        ],
+        [
+          28,
+          19
+        ],
+        [
+          11,
+          19
+        ]
+      ]
+    }
+  ],
+  "probes": [],
+  "sim": {
+    "mode": "realtime",
+    "speed": 0.001
+  }
+}

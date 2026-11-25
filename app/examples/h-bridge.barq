@@ -1,0 +1,421 @@
+{
+  "format": "barq",
+  "version": 1,
+  "meta": {
+    "title": {
+      "ar": "قنطرة H لعكس قطبية الحمل",
+      "en": "MOSFET H-Bridge Polarity Reversal Driver"
+    },
+    "description": {
+      "ar": "قنطرة H كاملة من 4 ترانزستورات MOSFET تعكس اتجاه التيار عبر حمل حثّي ومقاومي.",
+      "en": "Four-MOSFET H-bridge reversing current direction across an inductive load."
+    },
+    "author": "BARQ",
+    "created": "2026-11-25T00:00:00Z",
+    "modified": "2026-11-25T00:00:00Z",
+    "tags": [
+      "analog",
+      "mosfet",
+      "h-bridge",
+      "motor"
+    ]
+  },
+  "parts": [
+    {
+      "id": "VDD1",
+      "type": "VDC",
+      "x": 2,
+      "y": 8,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "V": 5
+      }
+    },
+    {
+      "id": "VA",
+      "type": "VPULSE",
+      "x": 6,
+      "y": 15,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "V1": 0,
+        "V2": 5,
+        "TD": 0,
+        "TR": 0.00001,
+        "TF": 0.00001,
+        "PW": 0.001,
+        "PER": 0.002
+      }
+    },
+    {
+      "id": "VB",
+      "type": "VPULSE",
+      "x": 30,
+      "y": 15,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "V1": 5,
+        "V2": 0,
+        "TD": 0,
+        "TR": 0.00001,
+        "TF": 0.00001,
+        "PW": 0.001,
+        "PER": 0.002
+      }
+    },
+    {
+      "id": "Mp1",
+      "type": "PMOS",
+      "x": 11,
+      "y": 5,
+      "rot": 180,
+      "mirror": true,
+      "params": {
+        "model": "BS250"
+      }
+    },
+    {
+      "id": "Mn1",
+      "type": "NMOS",
+      "x": 11,
+      "y": 13,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "model": "2N7000"
+      }
+    },
+    {
+      "id": "Mp2",
+      "type": "PMOS",
+      "x": 23,
+      "y": 5,
+      "rot": 180,
+      "mirror": false,
+      "params": {
+        "model": "BS250"
+      }
+    },
+    {
+      "id": "Mn2",
+      "type": "NMOS",
+      "x": 23,
+      "y": 13,
+      "rot": 0,
+      "mirror": true,
+      "params": {
+        "model": "2N7000"
+      }
+    },
+    {
+      "id": "Rload",
+      "type": "R",
+      "x": 15,
+      "y": 9,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "R": 100
+      }
+    },
+    {
+      "id": "Lload",
+      "type": "L",
+      "x": 19,
+      "y": 9,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "L": 0.001
+      }
+    },
+    {
+      "id": "GND1",
+      "type": "GND",
+      "x": 17,
+      "y": 19,
+      "rot": 0,
+      "mirror": false,
+      "params": {}
+    },
+    {
+      "id": "LBL_1",
+      "type": "LABEL",
+      "x": 12,
+      "y": 7,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "name": "va"
+      }
+    },
+    {
+      "id": "LBL_2",
+      "type": "LABEL",
+      "x": 22,
+      "y": 7,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "name": "vb"
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "points": [
+        [
+          2,
+          6
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          12,
+          2
+        ],
+        [
+          12,
+          3
+        ]
+      ]
+    },
+    {
+      "id": "w2",
+      "points": [
+        [
+          2,
+          6
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          22,
+          2
+        ],
+        [
+          22,
+          3
+        ]
+      ]
+    },
+    {
+      "id": "w3",
+      "points": [
+        [
+          12,
+          7
+        ],
+        [
+          12,
+          11
+        ]
+      ]
+    },
+    {
+      "id": "w4",
+      "points": [
+        [
+          22,
+          7
+        ],
+        [
+          22,
+          11
+        ]
+      ]
+    },
+    {
+      "id": "w5",
+      "points": [
+        [
+          12,
+          7
+        ],
+        [
+          12,
+          9
+        ],
+        [
+          13,
+          9
+        ]
+      ]
+    },
+    {
+      "id": "w6",
+      "points": [
+        [
+          21,
+          9
+        ],
+        [
+          22,
+          9
+        ],
+        [
+          22,
+          7
+        ]
+      ]
+    },
+    {
+      "id": "w7",
+      "points": [
+        [
+          6,
+          13
+        ],
+        [
+          9,
+          13
+        ],
+        [
+          9,
+          5
+        ]
+      ]
+    },
+    {
+      "id": "w8",
+      "points": [
+        [
+          9,
+          5
+        ],
+        [
+          9,
+          13
+        ]
+      ]
+    },
+    {
+      "id": "w9",
+      "points": [
+        [
+          30,
+          13
+        ],
+        [
+          25,
+          13
+        ],
+        [
+          25,
+          5
+        ]
+      ]
+    },
+    {
+      "id": "w10",
+      "points": [
+        [
+          25,
+          5
+        ],
+        [
+          25,
+          13
+        ]
+      ]
+    },
+    {
+      "id": "w11",
+      "points": [
+        [
+          2,
+          10
+        ],
+        [
+          2,
+          19
+        ],
+        [
+          17,
+          19
+        ]
+      ]
+    },
+    {
+      "id": "w12",
+      "points": [
+        [
+          6,
+          17
+        ],
+        [
+          6,
+          19
+        ],
+        [
+          17,
+          19
+        ]
+      ]
+    },
+    {
+      "id": "w13",
+      "points": [
+        [
+          30,
+          17
+        ],
+        [
+          30,
+          19
+        ],
+        [
+          17,
+          19
+        ]
+      ]
+    },
+    {
+      "id": "w14",
+      "points": [
+        [
+          12,
+          15
+        ],
+        [
+          12,
+          19
+        ],
+        [
+          17,
+          19
+        ]
+      ]
+    },
+    {
+      "id": "w15",
+      "points": [
+        [
+          22,
+          15
+        ],
+        [
+          22,
+          19
+        ],
+        [
+          17,
+          19
+        ]
+      ]
+    }
+  ],
+  "probes": [],
+  "sim": {
+    "mode": "realtime",
+    "speed": 0.001
+  }
+}

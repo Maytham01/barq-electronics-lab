@@ -3,7 +3,7 @@
  * Node 22 + Browser compatible, zero DOM dependencies.
  */
 
-import { VOLTS_DIV_STEPS, TIME_DIV_STEPS, formatEng } from './units.js';
+import { VOLTS_DIV_STEPS, TIME_DIV_STEPS, formatEng, formatReadout } from './units.js';
 export { decodeUART, decodeI2C, decodeSPI, generateVCD, sampleLogicAt, estimateBaudRate } from './decoders.js';
 
 /**
@@ -287,13 +287,14 @@ export function measureWaveform(t, y, opts = {}) {
   const fall = fallTimes.length ? fallTimes.reduce((a, b) => a + b, 0) / fallTimes.length : NaN;
 
   const { avg, rms, acRms } = integrateWindow(t, y, intStart, intEnd);
+  const cleanAvg = Math.abs(avg) < 1e-11 * vpp ? 0 : avg;
 
   return {
     ok: true,
     vmin,
     vmax,
     vpp,
-    vavg: avg,
+    vavg: cleanAvg,
     vrms: rms,
     vacRms: acRms,
     freq,
@@ -776,18 +777,22 @@ export class DmmTracker {
     }
   }
 
-  update(value, unit = 'V') {
+  update(value, unit = 'V', manualRangeLimit = 0) {
     if (!Number.isFinite(value)) {
       const displayVal = this.hold && Number.isFinite(this.heldReading) ? this.heldReading : NaN;
       const displayUnit = this.hold && this.heldUnit ? this.heldUnit : unit;
+      const fallbackScale = manualRangeLimit > 0 ? manualRangeLimit : 6;
       return {
         value: displayVal,
         unit: displayUnit,
         min: this.count ? this.min : NaN,
         max: this.count ? this.max : NaN,
         avg: this.count ? this.sum / this.count : NaN,
-        rangeLabel: 'Auto',
-        formatted: Number.isFinite(displayVal) ? formatEng(displayVal, displayUnit, 4) : 'OL',
+        rangeLimit: fallbackScale,
+        rangeLabel: manualRangeLimit > 0 ? formatEng(manualRangeLimit, displayUnit, 2) : 'Auto',
+        formatted: Number.isFinite(displayVal)
+          ? formatReadout(displayVal, displayUnit, { sig: 4, fullScale: fallbackScale, fixedDecimals: 3 })
+          : 'OL',
       };
     }
 
@@ -805,12 +810,14 @@ export class DmmTracker {
     const active = this.hold && Number.isFinite(this.heldReading) ? this.heldReading : value;
     const activeUnit = this.hold && this.heldUnit ? this.heldUnit : unit;
     const abs = Math.abs(active);
-    let rangeLimit = 1000;
-    if (abs < 0.06) rangeLimit = 0.06;
-    else if (abs < 0.6) rangeLimit = 0.6;
-    else if (abs < 6) rangeLimit = 6;
-    else if (abs < 60) rangeLimit = 60;
-    else if (abs < 600) rangeLimit = 600;
+    let rangeLimit = manualRangeLimit > 0 ? manualRangeLimit : 1000;
+    if (!(manualRangeLimit > 0)) {
+      if (abs < 0.06) rangeLimit = 0.06;
+      else if (abs < 0.6) rangeLimit = 0.6;
+      else if (abs < 6) rangeLimit = 6;
+      else if (abs < 60) rangeLimit = 60;
+      else if (abs < 600) rangeLimit = 600;
+    }
 
     return {
       value: active,
@@ -820,7 +827,7 @@ export class DmmTracker {
       avg: this.count ? this.sum / this.count : active,
       rangeLimit,
       rangeLabel: formatEng(rangeLimit, activeUnit, 2),
-      formatted: formatEng(active, activeUnit, 4),
+      formatted: formatReadout(active, activeUnit, { sig: 4, fullScale: rangeLimit, fixedDecimals: 3 }),
     };
   }
 }

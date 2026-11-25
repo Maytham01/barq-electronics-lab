@@ -806,9 +806,10 @@ body {
    -------------------------------------------------------------------------- */
 
 .bq-module-notice {
-  position: fixed;
-  inset-block-end: calc(var(--river-h) + var(--space-3));
-  inset-inline-start: var(--space-3);
+  position: absolute;
+  inset-block-end: 10px;
+  left: 50%;
+  transform: translateX(-50%);
   z-index: var(--z-toast);
   display: inline-flex;
   align-items: center;
@@ -819,7 +820,8 @@ body {
   background-color: var(--sky-1);
   color: var(--ink-2);
   font-size: 11px;
-  max-inline-size: calc(100vw - 24px);
+  max-inline-size: calc(100% - 24px);
+  white-space: nowrap;
 }
 
 #barq-toasts.bq-toasts {
@@ -892,8 +894,7 @@ body {
     display: none;
   }
 
-  #barq-toasts.bq-toasts,
-  .bq-module-notice {
+  #barq-toasts.bq-toasts {
     inset-block-end: 56px;
   }
 

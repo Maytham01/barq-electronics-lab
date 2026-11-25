@@ -9,7 +9,7 @@ import {
   nextScaleStep,
   formatStepEng,
   formatEng,
-  formatSignedEng,
+  formatReadout,
 } from './units.js';
 import {
   findTrigger,
@@ -130,10 +130,22 @@ function attachNeedleRebind(reticleEl, inst, app, lensesEl, onRetarget) {
       if (app?.editor?.hitTest) {
         const hit = app.editor.hitTest(sx, sy);
         if (hit && hit.kind !== 'empty') {
-          if (hit.net) inst.target.net = hit.net;
-          if (hit.id && hit.kind === 'part') inst.target.part = hit.id;
-          if (hit.pin) inst.target.pin = hit.pin;
-          if (hit.world) inst.target.world = [...hit.world];
+          const prevNetB = inst.target?.netB;
+          const next = {};
+          if (prevNetB) next.netB = prevNetB;
+          if (hit.kind === 'wire') {
+            if (hit.net) next.net = hit.net;
+          } else if (hit.kind === 'pin') {
+            if (hit.net) next.net = hit.net;
+            if (hit.id) next.part = hit.id;
+            if (hit.pin) next.pin = hit.pin;
+          } else if (hit.kind === 'part') {
+            if (hit.net) next.net = hit.net;
+            if (hit.id) next.part = hit.id;
+          }
+          const pt = hit.pinPos || hit.world;
+          if (Array.isArray(pt) && pt.length >= 2) next.world = [pt[0], pt[1]];
+          inst.target = next;
           onRetarget?.(inst.target);
           return;
         }
@@ -355,10 +367,20 @@ export function createScopeLens(inst, ctxObj) {
     window.addEventListener('pointerup', onUp);
   });
 
-  // Double-click lens to pin & fly to Observatory Deck
+  // Double-click or keyboard Enter/P to pin & fly to Observatory Deck; Delete/Esc to close
   disc.addEventListener('dblclick', (e) => {
     if (e.target.closest('button')) return;
     onPin?.(disc);
+  });
+  disc.addEventListener('keydown', (e) => {
+    if (e.target !== disc) return;
+    if (e.key === 'Enter' || e.key === 'p' || e.key === 'P') {
+      e.preventDefault();
+      onPin?.(disc);
+    } else if (e.key === 'Delete' || e.key === 'Backspace' || e.key === 'Escape') {
+      e.preventDefault();
+      onClose?.();
+    }
   });
   disc.querySelector('.bi-pin-btn').addEventListener('click', (e) => {
     e.stopPropagation();
@@ -453,8 +475,12 @@ export function createScopeLens(inst, ctxObj) {
 
       if ((measTick++ % 6) === 0) {
         const m = measureWaveform(t, y);
-        const fStr = Number.isFinite(m.freq) ? formatEng(m.freq, 'Hz', 3) : formatEng(m.vavg, 'V', 3);
-        measEl.textContent = `${formatEng(m.vpp, 'V', 2)} · ${fStr}`;
+        const lensFs = 6 * chState.voltsPerDiv;
+        const vppStr = formatReadout(m.vpp, 'V', { sig: 2, fullScale: lensFs });
+        const fStr = Number.isFinite(m.freq)
+          ? formatEng(m.freq, 'Hz', 3)
+          : formatReadout(m.vavg, 'V', { sig: 3, fullScale: lensFs });
+        measEl.textContent = `${vppStr} · ${fStr}`;
       }
     }
     ctx.restore();
@@ -581,6 +607,22 @@ export function createDmmLens(inst, ctxObj) {
     if (e.target.closest('button')) return;
     onPin?.(card);
   });
+  card.addEventListener('keydown', (e) => {
+    if (e.target !== card) return;
+    if (e.key === 'Enter' || e.key === 'p' || e.key === 'P') {
+      e.preventDefault();
+      onPin?.(card);
+    } else if (e.key === 'Delete' || e.key === 'Backspace' || e.key === 'Escape') {
+      e.preventDefault();
+      onClose?.();
+    } else if (e.key === 'm' || e.key === 'M') {
+      e.preventDefault();
+      modeBtn.click();
+    } else if (e.key === 'h' || e.key === 'H') {
+      e.preventDefault();
+      holdBtn.click();
+    }
+  });
   card.querySelector('.bi-pin-btn').addEventListener('click', (e) => { e.stopPropagation(); onPin?.(card); });
   card.querySelector('.bi-close-btn').addEventListener('click', (e) => { e.stopPropagation(); onClose?.(); });
 
@@ -637,11 +679,18 @@ export function createDmmLens(inst, ctxObj) {
   function renderFrame() {
     const r = inst.lastReading;
     if (!r) return;
-    valEl.textContent = r.unit === 'V' || r.unit === 'A'
-      ? (inst.state.mode.startsWith('v') || inst.state.mode === 'idc'
-        ? (Number.isFinite(r.value) ? formatSignedEng(r.value, r.unit, 4) : i18n.t('dmm.openCircuit'))
-        : r.formatted)
-      : (Number.isFinite(r.value) ? formatEng(r.value, r.unit, 4) : i18n.t('dmm.openCircuit'));
+    const fs = r.rangeLimit || 6;
+    const signed = inst.state.mode === 'vdc' || inst.state.mode === 'idc';
+    if (!Number.isFinite(r.value)) {
+      valEl.textContent = i18n.t('dmm.openCircuit');
+    } else {
+      valEl.textContent = formatReadout(r.value, r.unit, {
+        sig: 4,
+        fullScale: fs,
+        signed,
+        fixedDecimals: 3,
+      });
+    }
 
     // Needle sweep angle in [-65°, +65°]
     const lim = r.rangeLimit || 10;

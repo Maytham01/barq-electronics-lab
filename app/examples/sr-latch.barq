@@ -1,0 +1,33 @@
+{
+  "format": "barq",
+  "version": 1,
+  "meta": {
+    "title": { "ar": "ماسِك SR ببوّابتَي NOR", "en": "SR Latch (Cross-Coupled NOR)" },
+    "description": {
+      "ar": "عنصر ذاكرة ثنائي الاستقرار من بوّابتَي NOR متصالبتَي التغذية الراجعة.",
+      "en": "Bistable 1-bit memory built from two cross-coupled NOR gates."
+    },
+    "author": "BARQ",
+    "created": "2026-11-25T00:00:00Z",
+    "modified": "2026-11-25T00:00:00Z",
+    "tags": ["digital", "sequential", "latch"]
+  },
+  "parts": [
+    { "id": "IN_R", "type": "LOGICIN", "x": 2, "y": 5, "rot": 0, "mirror": false, "params": { "value": 0, "family": "cmos5" } },
+    { "id": "IN_S", "type": "LOGICIN", "x": 2, "y": 13, "rot": 0, "mirror": false, "params": { "value": 1, "family": "cmos5" } },
+    { "id": "U1", "type": "NOR", "x": 12, "y": 6, "rot": 0, "mirror": false, "params": { "tpd": 1e-8, "family": "cmos5" } },
+    { "id": "U2", "type": "NOR", "x": 12, "y": 12, "rot": 0, "mirror": false, "params": { "tpd": 1e-8, "family": "cmos5" } },
+    { "id": "OUT_Q", "type": "LOGICOUT", "x": 22, "y": 6, "rot": 0, "mirror": false, "params": { "family": "cmos5" } },
+    { "id": "OUT_QN", "type": "LOGICOUT", "x": 22, "y": 12, "rot": 0, "mirror": false, "params": { "family": "cmos5" } }
+  ],
+  "wires": [
+    { "id": "w1", "points": [[4, 5], [9, 5]] },
+    { "id": "w2", "points": [[4, 13], [9, 13]] },
+    { "id": "w3", "points": [[15, 6], [20, 6]] },
+    { "id": "w4", "points": [[17, 6], [17, 9], [8, 9], [8, 11], [9, 11]] },
+    { "id": "w5", "points": [[15, 12], [20, 12]] },
+    { "id": "w6", "points": [[18, 12], [18, 10], [7, 10], [7, 7], [9, 7]] }
+  ],
+  "probes": [],
+  "sim": { "mode": "realtime", "speed": 1e-6 }
+}

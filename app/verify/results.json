@@ -1,15 +1,15 @@
 {
   "schema": "barq-verify-results-v1",
-  "generatedAt": "2026-11-24T23:24:33.098Z",
+  "generatedAt": "2026-11-25T00:35:32.794Z",
   "nodeVersion": "v22.20.0",
   "platform": "linux",
-  "durationMs": 472.82,
+  "durationMs": 486.29,
   "modules": {
     "A05_catalog": {
       "ready": true,
       "path": "app/catalog/catalog.js",
-      "mtime": "2026-11-24T22:46:30.768Z",
-      "sizeBytes": 41261,
+      "mtime": "2026-11-24T23:32:02.597Z",
+      "sizeBytes": 54410,
       "reason": null
     },
     "A05_connectivity": {
@@ -22,8 +22,8 @@
     "A05_compile": {
       "ready": true,
       "path": "app/model/compile.js",
-      "mtime": "2026-11-24T23:01:13.664Z",
-      "sizeBytes": 18046,
+      "mtime": "2026-11-24T23:33:07.911Z",
+      "sizeBytes": 18460,
       "reason": null
     },
     "A02_analog": {
@@ -36,39 +36,44 @@
     "A03_devices": {
       "ready": true,
       "path": "app/engine/devices/index.js",
-      "mtime": "2026-11-24T23:06:29.300Z",
-      "sizeBytes": 787,
+      "mtime": "2026-11-24T23:42:55.020Z",
+      "sizeBytes": 960,
       "reason": null
     },
     "A04_digital": {
       "ready": true,
       "path": "app/engine/digital/index.js",
-      "mtime": "2026-11-24T22:50:27.657Z",
-      "sizeBytes": 454,
+      "mtime": "2026-11-24T23:29:49.656Z",
+      "sizeBytes": 461,
       "reason": null
     },
     "A12_runtime": {
       "ready": true,
       "path": "app/runtime/scheduler.js",
-      "mtime": "2026-11-24T23:08:24.946Z",
-      "sizeBytes": 37983,
+      "mtime": "2026-11-24T23:32:00.102Z",
+      "sizeBytes": 38137,
       "reason": null
     }
   },
   "summary": {
     "total": 24,
-    "passed": 19,
+    "exactTotal": 22,
+    "approxTotal": 2,
+    "passed": 24,
     "failed": 0,
-    "skipped": 5,
-    "executed": 19,
+    "skipped": 0,
+    "executed": 24,
     "passRateOfExecutedPct": 100,
-    "maxRelErrorPct": 11.416583,
-    "medianRelErrorPct": 0
+    "maxRelErrorPct": 1.164746,
+    "medianRelErrorPct": 0.000071,
+    "allCasesMaxRelErrorPct": 11.416583,
+    "allCasesMedianRelErrorPct": 0.00062
   },
   "cases": [
     {
       "id": "dc-wheatstone-balanced",
       "category": "dc",
+      "reference": "exact",
       "title": {
         "ar": "جسر ويتستون المتزن",
         "en": "Balanced Wheatstone Bridge"
@@ -94,7 +99,7 @@
       "got": -1.7763568394002505e-15,
       "absError": 1.7763568394002505e-15,
       "relErrorPct": null,
-      "timingMs": 4.113,
+      "timingMs": 3.927,
       "points": [
         {
           "label": "VA",
@@ -137,6 +142,7 @@
     {
       "id": "dc-wheatstone-unbalanced",
       "category": "dc",
+      "reference": "exact",
       "title": {
         "ar": "جسر ويتستون غير المتزن",
         "en": "Unbalanced Wheatstone Bridge"
@@ -163,7 +169,7 @@
       "got": 0.000294478527607362,
       "absError": 5.963111948670274e-19,
       "relErrorPct": 2.0249734325692844e-13,
-      "timingMs": 2.237,
+      "timingMs": 0.856,
       "points": [
         {
           "label": "VA",
@@ -206,6 +212,7 @@
     {
       "id": "dc-r2r-ladder",
       "category": "dc",
+      "reference": "exact",
       "title": {
         "ar": "سُلّم المقاومات R-2R رباعي البتّات",
         "en": "4-Bit R-2R Ladder Network"
@@ -232,7 +239,7 @@
       "got": 3.437499999999999,
       "absError": 8.881784197001252e-16,
       "relErrorPct": 2.5837917664003642e-14,
-      "timingMs": 2.034,
+      "timingMs": 2.208,
       "points": [
         {
           "label": "code_0001",
@@ -275,6 +282,7 @@
     {
       "id": "dc-superposition",
       "category": "dc",
+      "reference": "exact",
       "title": {
         "ar": "مبدأ التراكب في الشبكات الخطية",
         "en": "Linear Network Superposition"
@@ -301,7 +309,7 @@
       "got": 9.290322580645164,
       "absError": 3.552713678800501e-15,
       "relErrorPct": 3.824101529264429e-14,
-      "timingMs": 1.717,
+      "timingMs": 1.664,
       "points": [
         {
           "label": "VA_analytic",
@@ -344,6 +352,7 @@
     {
       "id": "dc-dependent-sources",
       "category": "dc",
+      "reference": "exact",
       "title": {
         "ar": "المصادر المعتمدة VCVS و VCCS",
         "en": "Dependent Sources (VCVS & VCCS)"
@@ -370,7 +379,7 @@
       "got": 4,
       "absError": 0,
       "relErrorPct": 0,
-      "timingMs": 0.584,
+      "timingMs": 0.606,
       "points": [
         {
           "label": "VE_VCVS",
@@ -395,6 +404,7 @@
     {
       "id": "tran-rc-step",
       "category": "transient",
+      "reference": "exact",
       "title": {
         "ar": "استجابة الخطوة لدائرة RC",
         "en": "RC Step Response (τ & Energy)"
@@ -421,7 +431,7 @@
       "got": 1.9673214093395268,
       "absError": 0.00002529209730606219,
       "relErrorPct": 0.0012855943127660391,
-      "timingMs": 7.842,
+      "timingMs": 7.194,
       "points": [
         {
           "label": "vC(0.5tau)",
@@ -649,6 +659,7 @@
     {
       "id": "tran-rl-step",
       "category": "transient",
+      "reference": "exact",
       "title": {
         "ar": "استجابة الخطوة لدائرة RL",
         "en": "RL Step Response (τ & Energy)"
@@ -675,7 +686,7 @@
       "got": 0.03934644180733516,
       "absError": 4.922214014990711e-7,
       "relErrorPct": 0.0012509777792078587,
-      "timingMs": 4.993,
+      "timingMs": 5.43,
       "points": [
         {
           "label": "iL(0.5tau)",
@@ -903,6 +914,7 @@
     {
       "id": "tran-rlc-underdamped",
       "category": "transient",
+      "reference": "exact",
       "title": {
         "ar": "استجابة RLC ناقصة التخميد",
         "en": "Underdamped Series RLC Transient"
@@ -929,7 +941,7 @@
       "got": 13.369174481574696,
       "absError": 0.0006576756705634068,
       "relErrorPct": 0.004919585920503521,
-      "timingMs": 12.501,
+      "timingMs": 11.987,
       "points": [
         {
           "label": "V_peak",
@@ -1316,6 +1328,7 @@
     {
       "id": "ac-rc-lowpass",
       "category": "ac",
+      "reference": "exact",
       "title": {
         "ar": "مرشح الترددات المنخفضة RC (المقدار والطور)",
         "en": "1st-Order RC Low-Pass Filter (Mag & Phase)"
@@ -1342,7 +1355,7 @@
       "got": 0.9980153878477263,
       "absError": 2.220446049250313e-16,
       "relErrorPct": 2.2248615364927626e-14,
-      "timingMs": 2.101,
+      "timingMs": 2.442,
       "points": [
         {
           "label": "mag@10.0Hz",
@@ -1784,6 +1797,7 @@
     {
       "id": "ac-sallen-key-butterworth",
       "category": "ac",
+      "reference": "exact",
       "title": {
         "ar": "مرشح سالن-كي باتروورث من الدرجة الثانية",
         "en": "2nd-Order Sallen–Key Butterworth LPF"
@@ -1804,17 +1818,356 @@
         "A02",
         "A03"
       ],
-      "status": "skipped",
-      "reason": "Waiting for A03 devices [OPAMP] not implemented yet",
-      "expected": null,
-      "got": null,
-      "absError": null,
-      "relErrorPct": null,
-      "timingMs": 0
+      "status": "pass",
+      "reason": null,
+      "expected": -172.45648812901572,
+      "got": -172.46275902105637,
+      "absError": 0.0062708920406464586,
+      "relErrorPct": 0.0036362169429979157,
+      "timingMs": 2.069,
+      "points": [
+        {
+          "label": "mag@50.0Hz",
+          "unit": "V/V",
+          "expected": 0.9999968750146482,
+          "got": 0.9999959052851753,
+          "absError": 9.697294728328032e-7,
+          "relErrorPct": 0.00009697325032326709,
+          "pass": true
+        },
+        {
+          "label": "phase@50.0Hz",
+          "unit": "deg",
+          "expected": -4.054794535587554,
+          "got": -4.0548273679547036,
+          "absError": 0.00003283236714946014,
+          "relErrorPct": 0.0008097171598043159,
+          "pass": true
+        },
+        {
+          "label": "mag@107.7Hz",
+          "unit": "V/V",
+          "expected": 0.999932680714376,
+          "got": 0.9999318197462723,
+          "absError": 8.60968103699733e-7,
+          "relErrorPct": 0.00008610260673594913,
+          "pass": true
+        },
+        {
+          "label": "phase@107.7Hz",
+          "unit": "deg",
+          "expected": -8.762052034139662,
+          "got": -8.762123812369422,
+          "absError": 0.00007177822975990011,
+          "relErrorPct": 0.0008191942878247008,
+          "pass": true
+        },
+        {
+          "label": "mag@232.1Hz",
+          "unit": "V/V",
+          "expected": 0.9985526517896078,
+          "got": 0.9985522635349784,
+          "absError": 3.882546294464717e-7,
+          "relErrorPct": 0.00003888173835907812,
+          "pass": true
+        },
+        {
+          "label": "phase@232.1Hz",
+          "unit": "deg",
+          "expected": -19.13134824560526,
+          "got": -19.131513240503672,
+          "absError": 0.00016499489841237391,
+          "relErrorPct": 0.0008624321521630111,
+          "pass": true
+        },
+        {
+          "label": "mag@500.0Hz",
+          "unit": "V/V",
+          "expected": 0.9701425001453319,
+          "got": 0.9701434945927003,
+          "absError": 9.944473684520005e-7,
+          "relErrorPct": 0.00010250528848112805,
+          "pass": true
+        },
+        {
+          "label": "phase@500.0Hz",
+          "unit": "deg",
+          "expected": -43.31385665828306,
+          "got": -43.31430654954468,
+          "absError": 0.00044989126162420234,
+          "relErrorPct": 0.0010386774495135336,
+          "pass": true
+        },
+        {
+          "label": "mag@1077.2Hz",
+          "unit": "V/V",
+          "expected": 0.6528113766474481,
+          "got": 0.6528093457520976,
+          "absError": 0.000002030895350557671,
+          "relErrorPct": 0.0003110998709899107,
+          "pass": true
+        },
+        {
+          "label": "phase@1077.2Hz",
+          "unit": "deg",
+          "expected": -96.01040812308392,
+          "got": -96.0116297861905,
+          "absError": 0.001221663106576898,
+          "relErrorPct": 0.0012724277820074922,
+          "pass": true
+        },
+        {
+          "label": "mag@2320.8Hz",
+          "unit": "V/V",
+          "expected": 0.18254397666742464,
+          "got": 0.18254169633015482,
+          "absError": 0.000002280337269816579,
+          "relErrorPct": 0.0012491988568711346,
+          "pass": true
+        },
+        {
+          "label": "phase@2320.8Hz",
+          "unit": "deg",
+          "expected": -143.19257274925846,
+          "got": -143.19435226766052,
+          "absError": 0.0017795184020599208,
+          "relErrorPct": 0.0012427449049162618,
+          "pass": true
+        },
+        {
+          "label": "mag@5000.0Hz",
+          "unit": "V/V",
+          "expected": 0.039968038348871575,
+          "got": 0.039967453380639735,
+          "absError": 5.849682318398441e-7,
+          "relErrorPct": 0.0014635900484627105,
+          "pass": true
+        },
+        {
+          "label": "phase@5000.0Hz",
+          "unit": "deg",
+          "expected": -163.58355962641454,
+          "got": -163.58663766243353,
+          "absError": 0.003078036018990815,
+          "relErrorPct": 0.001881629196736095,
+          "pass": true
+        },
+        {
+          "label": "mag@10772.2Hz",
+          "unit": "V/V",
+          "expected": 0.008617418777950128,
+          "got": 0.00861728915134767,
+          "absError": 1.2962660245717517e-7,
+          "relErrorPct": 0.0015042393296338112,
+          "pass": true
+        },
+        {
+          "label": "phase@10772.2Hz",
+          "unit": "deg",
+          "expected": -172.45648812901572,
+          "got": -172.46275902105637,
+          "absError": 0.0062708920406464586,
+          "relErrorPct": 0.0036362169429979157,
+          "pass": true
+        }
+      ],
+      "curve": {
+        "title": {
+          "ar": "مرشح سالن-كي باتروورث",
+          "en": "Sallen–Key Butterworth 2nd-Order Bode"
+        },
+        "xLabel": {
+          "ar": "التردد (Hz)",
+          "en": "Frequency (Hz)"
+        },
+        "yLabel": {
+          "ar": "الكسب (dB)",
+          "en": "Magnitude (dB)"
+        },
+        "y2Label": {
+          "ar": "الطور (°)",
+          "en": "Phase (°)"
+        },
+        "xUnit": "Hz",
+        "yUnit": "dB",
+        "y2Unit": "°",
+        "xScale": "log",
+        "x": [
+          50,
+          60.57638293142942,
+          73.38996338110348,
+          88.91397050194614,
+          107.72173450159418,
+          130.50786078412685,
+          158.11388300841898,
+          191.5593424778644,
+          232.07944168063892,
+          281.1706625951746,
+          340.64603452898064,
+          412.70209263400915,
+          500,
+          605.7638293142942,
+          733.8996338110348,
+          889.1397050194614,
+          1077.2173450159419,
+          1305.0786078412686,
+          1581.1388300841895,
+          1915.5934247786433,
+          2320.7944168063896,
+          2811.7066259517455,
+          3406.4603452898054,
+          4127.020926340093,
+          5000,
+          6057.638293142944,
+          7338.996338110345,
+          8891.397050194613,
+          10772.173450159422,
+          13050.786078412679,
+          15811.388300841896,
+          20000
+        ],
+        "expected": [
+          -0.000027143320297749624,
+          -0.00005847829988296277,
+          -0.00012598669868283156,
+          -0.00027142556922954035,
+          -0.0005847475680583777,
+          -0.0012597025504819221,
+          -0.0027134926337510686,
+          -0.005843935748677736,
+          -0.012580613285143365,
+          -0.027058933759247995,
+          -0.058088478434981515,
+          -0.12419565835934161,
+          -0.2632893872234916,
+          -0.5486274733095649,
+          -1.10623140295067,
+          -2.1085336531489314,
+          -3.704245713387923,
+          -5.911751733468002,
+          -8.603380065709937,
+          -11.603249474795582,
+          -14.772649854477635,
+          -18.02773725291976,
+          -21.324267394766352,
+          -24.6404116423601,
+          -27.965743332104296,
+          -31.2953576159914,
+          -34.62696363669819,
+          -37.95949498902803,
+          -41.292456025425075,
+          -44.62561654298283,
+          -47.958869660001966,
+          -52.041226969879546
+        ],
+        "got": [
+          -0.00003556631388329913,
+          -0.00006677884269073408,
+          -0.00013410812287916835,
+          -0.00027928541320570456,
+          -0.0005922263486746723,
+          -0.001266628277540846,
+          -0.0027196202777767025,
+          -0.005848921999631246,
+          -0.012583990510683155,
+          -0.027060096696347912,
+          -0.05808672091039271,
+          -0.12419035069313161,
+          -0.2632804837318243,
+          -0.5486166292934461,
+          -1.1062236804200682,
+          -2.108538276119743,
+          -3.704272735221414,
+          -5.9118057224413345,
+          -8.603458280926402,
+          -11.603345754678466,
+          -14.772758359189424,
+          -18.02785371560534,
+          -21.324388996510294,
+          -24.640536580919274,
+          -27.965870458850972,
+          -31.29548619289619,
+          -34.62709318462717,
+          -37.95962519449173,
+          -41.292586682975845,
+          -44.62574751931922,
+          -47.95900087158301,
+          -52.04135840796124
+        ],
+        "expected2": [
+          -4.054794535587554,
+          -4.91440208269079,
+          -5.957318136114572,
+          -7.223457981652297,
+          -8.762052034139662,
+          -10.634269188722971,
+          -12.91686066688972,
+          -15.707330618221176,
+          -19.13134824560526,
+          -23.35322653049457,
+          -28.58977886863597,
+          -35.12505316334913,
+          -43.31385665828306,
+          -53.5371523572647,
+          -66.03260080237865,
+          -80.54395798662532,
+          -96.01040812308392,
+          -110.85775586189928,
+          -123.8545148126205,
+          -134.5785891496143,
+          -143.19257274925846,
+          -150.06632022485687,
+          -155.56735275989712,
+          -159.99618687552893,
+          -163.58355962641454,
+          -166.50426880702014,
+          -168.89163133176626,
+          -170.84873862787478,
+          -172.45648812901572,
+          -173.77918808536268,
+          -174.8684932126966,
+          -175.94520546441248
+        ],
+        "got2": [
+          -4.0548273679547036,
+          -4.914441935415419,
+          -5.957366552847703,
+          -7.223516878156794,
+          -8.762123812369422,
+          -10.634356902334394,
+          -12.916968269829432,
+          -15.707463349765671,
+          -19.131513240503672,
+          -23.353433794528883,
+          -28.590042813891568,
+          -35.1253948657825,
+          -43.31430654954468,
+          -53.53775131187728,
+          -66.0333936713673,
+          -80.54497239996165,
+          -96.0116297861905,
+          -110.85913750661723,
+          -123.85601899468062,
+          -134.58021489090692,
+          -143.19435226766052,
+          -150.06830754592158,
+          -155.56961682722618,
+          -159.9988097414985,
+          -163.58663766243353,
+          -166.50791556375773,
+          -168.89598148022696,
+          -170.8539528482929,
+          -172.46275902105637,
+          -173.78674727903672,
+          -174.87761993001052,
+          -175.9567181608389
+        ]
+      }
     },
     {
       "id": "ac-rlc-resonance-q",
       "category": "ac",
+      "reference": "exact",
       "title": {
         "ar": "الرنين وعامل الجودة Q في دائرة RLC",
         "en": "Series RLC Resonance & Quality Factor Q"
@@ -1841,7 +2194,7 @@
       "got": 159.20229399570417,
       "absError": 0.04735090380884799,
       "relErrorPct": 0.029751450309342762,
-      "timingMs": 3.292,
+      "timingMs": 3.318,
       "points": [
         {
           "label": "f_0",
@@ -2501,6 +2854,7 @@
     {
       "id": "ac-opamp-gains",
       "category": "ac",
+      "reference": "exact",
       "title": {
         "ar": "كسب مضخّم العمليات العاكس وغير العاكس",
         "en": "Op-Amp Inverting & Non-Inverting Gains"
@@ -2521,17 +2875,38 @@
         "A02",
         "A03"
       ],
-      "status": "skipped",
-      "reason": "Waiting for A03 devices [OPAMP] not implemented yet",
-      "expected": null,
-      "got": null,
-      "absError": null,
-      "relErrorPct": null,
-      "timingMs": 0
+      "status": "pass",
+      "reason": null,
+      "expected": -5,
+      "got": -4.999945000599393,
+      "absError": 0.00005499940060715858,
+      "relErrorPct": 0.0010999880121431715,
+      "timingMs": 0.69,
+      "points": [
+        {
+          "label": "inverting_Vout",
+          "unit": "V",
+          "expected": -5,
+          "got": -4.999945000599393,
+          "absError": 0.00005499940060715858,
+          "relErrorPct": 0.0010999880121431715,
+          "pass": true
+        },
+        {
+          "label": "noninverting_Vout",
+          "unit": "V",
+          "expected": 5,
+          "got": 4.999950000494905,
+          "absError": 0.000049999505095321695,
+          "relErrorPct": 0.000999990101906434,
+          "pass": true
+        }
+      ]
     },
     {
       "id": "ac-opamp-gbw",
       "category": "ac",
+      "reference": "exact",
       "title": {
         "ar": "انحدار الكسب-النطاق لمضخّم العمليات (GBW)",
         "en": "Op-Amp GBW Bandwidth Roll-Off"
@@ -2552,17 +2927,247 @@
         "A02",
         "A03"
       ],
-      "status": "skipped",
-      "reason": "Waiting for A03 devices [OPAMP] not implemented yet",
-      "expected": null,
-      "got": null,
-      "absError": null,
-      "relErrorPct": null,
-      "timingMs": 0
+      "status": "pass",
+      "reason": null,
+      "expected": 0.09999499987503123,
+      "got": 0.09920601857771268,
+      "absError": 0.0007889812973185528,
+      "relErrorPct": 0.7890207493420496,
+      "timingMs": 0.998,
+      "points": [
+        {
+          "label": "gain@1000Hz",
+          "unit": "V/V",
+          "expected": 9.999000137478752,
+          "got": 9.9989881788185,
+          "absError": 0.000011958660252275877,
+          "relErrorPct": 0.00011959856073460613,
+          "pass": true
+        },
+        {
+          "label": "gain@3162Hz",
+          "unit": "V/V",
+          "expected": 9.99450452086522,
+          "got": 9.994420829340264,
+          "absError": 0.00008369152495646404,
+          "relErrorPct": 0.0008373754274836117,
+          "pass": true
+        },
+        {
+          "label": "gain@10000Hz",
+          "unit": "V/V",
+          "expected": 9.949879333694128,
+          "got": 9.949088919204117,
+          "absError": 0.0007904144900106047,
+          "relErrorPct": 0.007943960559742232,
+          "pass": true
+        },
+        {
+          "label": "gain@31623Hz",
+          "unit": "V/V",
+          "expected": 9.534192519083799,
+          "got": 9.52727594724519,
+          "absError": 0.0069165718386088315,
+          "relErrorPct": 0.07254491478711496,
+          "pass": true
+        },
+        {
+          "label": "gain@100000Hz",
+          "unit": "V/V",
+          "expected": 7.070891037379943,
+          "got": 7.042827124481847,
+          "absError": 0.028063912898096177,
+          "relErrorPct": 0.3968935845530299,
+          "pass": true
+        },
+        {
+          "label": "gain@316228Hz",
+          "unit": "V/V",
+          "expected": 3.01509974046734,
+          "got": 2.993447392011085,
+          "absError": 0.021652348456254966,
+          "relErrorPct": 0.7181304208828214,
+          "pass": true
+        },
+        {
+          "label": "gain@1000000Hz",
+          "unit": "V/V",
+          "expected": 0.9950366976053716,
+          "got": 0.987261710845648,
+          "absError": 0.007774986759723657,
+          "relErrorPct": 0.7813768857404686,
+          "pass": true
+        },
+        {
+          "label": "gain@3162278Hz",
+          "unit": "V/V",
+          "expected": 0.3160697548324127,
+          "got": 0.3135781145810888,
+          "absError": 0.002491640251323868,
+          "relErrorPct": 0.7883197342450534,
+          "pass": true
+        },
+        {
+          "label": "gain@10000000Hz",
+          "unit": "V/V",
+          "expected": 0.09999499987503123,
+          "got": 0.09920601857771268,
+          "absError": 0.0007889812973185528,
+          "relErrorPct": 0.7890207493420496,
+          "pass": true
+        }
+      ],
+      "curve": {
+        "title": {
+          "ar": "استجابة التردد لمضخّم LM741 (G=10)",
+          "en": "LM741 Closed-Loop Gain Roll-Off (G=10)"
+        },
+        "xLabel": {
+          "ar": "التردد (Hz)",
+          "en": "Frequency (Hz)"
+        },
+        "yLabel": {
+          "ar": "الكسب (dB)",
+          "en": "Gain (dB)"
+        },
+        "xUnit": "Hz",
+        "yUnit": "dB",
+        "xScale": "log",
+        "x": [
+          1000,
+          1258.9254117941673,
+          1584.8931924611136,
+          1995.2623149688795,
+          2511.8864315095802,
+          3162.2776601683795,
+          3981.0717055349724,
+          5011.872336272722,
+          6309.573444801933,
+          7943.282347242815,
+          10000,
+          12589.254117941675,
+          15848.931924611134,
+          19952.623149688796,
+          25118.864315095794,
+          31622.776601683792,
+          39810.717055349734,
+          50118.72336272722,
+          63095.73444801933,
+          79432.82347242814,
+          100000,
+          125892.54117941676,
+          158489.3192461114,
+          199526.23149688786,
+          251188.64315095797,
+          316227.7660168379,
+          398107.17055349733,
+          501187.2336272725,
+          630957.344480193,
+          794328.2347242814,
+          1000000,
+          1258925.4117941675,
+          1584893.1924611141,
+          1995262.3149688789,
+          2511886.43150958,
+          3162277.660168379,
+          3981071.705534973,
+          5011872.336272725,
+          6309573.44480193,
+          7943282.347242814,
+          10000000
+        ],
+        "expected": [
+          19.99913148702832,
+          19.998877529361334,
+          19.9984750640007,
+          19.997837275779176,
+          19.99682664138811,
+          19.995225375410016,
+          19.992688748601623,
+          19.988671498459084,
+          19.982312188060025,
+          19.97225239585411,
+          19.95635627817369,
+          19.931281208463528,
+          19.891834102147804,
+          19.83003944998197,
+          19.733867734344585,
+          19.585678343327917,
+          19.360704785368675,
+          19.026424962588546,
+          18.544284741927342,
+          17.87530769162535,
+          16.989482896119327,
+          15.875405958561998,
+          14.544471703417209,
+          13.026684872644502,
+          11.361020243010467,
+          9.586033666293648,
+          7.73425046768399,
+          5.830440479203442,
+          3.8922471029501127,
+          1.931701940995545,
+          -0.04321803787716176,
+          -2.0273187664483743,
+          -4.017256972432305,
+          -6.010896394191748,
+          -8.006878342181507,
+          -10.00434120866463,
+          -12.002739622670306,
+          -14.00172878624117,
+          -16.001090870493833,
+          -18.00068832465058,
+          -20.00043431619482
+        ],
+        "got": [
+          19.99912109882311,
+          19.9988630859958,
+          19.99845419461827,
+          19.997806224304966,
+          19.996779458558876,
+          19.9951526416,
+          19.99257555808876,
+          19.988494285852326,
+          19.982033751345917,
+          19.971814139924998,
+          19.955666247118316,
+          19.93019591696628,
+          19.890131675172164,
+          19.82738163956045,
+          19.729750234973206,
+          19.57937488539584,
+          19.351224033001518,
+          19.012520852299293,
+          18.52457835030451,
+          17.84855688869619,
+          16.954940563799948,
+          15.83308587451417,
+          14.495143303552462,
+          12.971600703634515,
+          11.30155831794157,
+          9.523432601830146,
+          7.669492310483353,
+          5.764243093725307,
+          3.825108239181244,
+          1.863955139661099,
+          -0.11135411965862908,
+          -2.095702777967982,
+          -4.085798347583646,
+          -6.079537432243303,
+          -8.075582412461376,
+          -10.073085109059306,
+          -12.071508677726122,
+          -14.07051372194963,
+          -16.069885829451607,
+          -18.06948960849872,
+          -20.069239590021155
+        ]
+      }
     },
     {
       "id": "ac-transformer-ratio",
       "category": "ac",
+      "reference": "exact",
       "title": {
         "ar": "نسبة التحويل في المحوّل الكهربائي",
         "en": "Transformer Voltage & Impedance Ratio"
@@ -2589,7 +3194,7 @@
       "got": 19.990002820184117,
       "absError": 0.002001725557658318,
       "relErrorPct": 0.01001263056477585,
-      "timingMs": 0.478,
+      "timingMs": 0.494,
       "points": [
         {
           "label": "Vs/Vp",
@@ -2614,6 +3219,7 @@
     {
       "id": "semi-diode-shockley",
       "category": "semis",
+      "reference": "exact",
       "title": {
         "ar": "معادلة شوكلي للثنائي (1N4148)",
         "en": "Diode Shockley I–V Points (1N4148)"
@@ -2640,7 +3246,7 @@
       "got": 0.4798870728342069,
       "absError": 2.1743951084118862e-10,
       "relErrorPct": 4.531055805660082e-8,
-      "timingMs": 3.147,
+      "timingMs": 3.253,
       "points": [
         {
           "label": "VD(0.1mA)",
@@ -2781,6 +3387,11 @@
     {
       "id": "semi-zener-regulation",
       "category": "semis",
+      "reference": "approximation",
+      "referenceNote": {
+        "ar": "مقارنة بنموذج قطعة-خطية للانهيار العكسي يتجاهل انحناء ركبة زينر اللينة.",
+        "en": "Compared against a piecewise-linear breakdown approximation that neglects the soft Zener knee curvature."
+      },
       "title": {
         "ar": "منظّم الجهد بزينر (1N4733A)",
         "en": "Zener Shunt Voltage Regulation (1N4733A)"
@@ -2807,7 +3418,7 @@
       "got": 5.063983722800427,
       "absError": 0.0879002845698933,
       "relErrorPct": 1.766455198370832,
-      "timingMs": 0.738,
+      "timingMs": 0.838,
       "points": [
         {
           "label": "Vout(Vin=3V)",
@@ -2921,6 +3532,11 @@
     {
       "id": "semi-halfwave-ripple",
       "category": "semis",
+      "reference": "approximation",
+      "referenceNote": {
+        "ar": "مقارنة بالتقريب الهندسي ΔV ≈ I/(fC) الذي يهمل فترة توصيل الثنائي وزمن إعادة شحن المكثف.",
+        "en": "Compared against the first-order textbook approximation ΔV ≈ I/(fC), which ignores the finite diode conduction interval."
+      },
       "title": {
         "ar": "تموّج مقوّم نصف الموجة (ΔV ≈ I / fC)",
         "en": "Half-Wave Rectifier Ripple (ΔV ≈ I / fC)"
@@ -2947,7 +3563,7 @@
       "got": 1.5093208446110973,
       "absError": 0.19452045932988415,
       "relErrorPct": 11.41658315712612,
-      "timingMs": 23.734,
+      "timingMs": 23.931,
       "points": [
         {
           "label": "ripple_Vpp_vs_I/fC",
@@ -3599,7 +4215,7 @@
           99.69114328999964,
           99.79114328999965,
           99.89114328999965,
-          99.99114328999966,
+          99.94557164499983,
           100
         ],
         "expected": [
@@ -4853,14 +5469,15 @@
           8.039755463568753,
           8.031719727953057,
           8.023692024128852,
-          8.015672344067335,
-          8.014962450841212
+          8.019326049860393,
+          8.014962451294197
         ]
       }
     },
     {
       "id": "semi-bjt-bias",
       "category": "semis",
+      "reference": "exact",
       "title": {
         "ar": "نقطة الانحياز المستمر للترانزستور ثنائي القطبية (2N2222)",
         "en": "BJT Voltage-Divider Bias Point (2N2222)"
@@ -4887,7 +5504,7 @@
       "got": 0.0020224551605060944,
       "absError": 2.847032229760793e-9,
       "relErrorPct": 0.00014077089458218794,
-      "timingMs": 1.749,
+      "timingMs": 1.712,
       "points": [
         {
           "label": "VB",
@@ -4930,6 +5547,7 @@
     {
       "id": "semi-mosfet-squarelaw",
       "category": "semis",
+      "reference": "exact",
       "title": {
         "ar": "القانون التربيعي لترانزستور MOSFET (2N7000)",
         "en": "MOSFET Saturation Square Law (2N7000)"
@@ -4956,7 +5574,7 @@
       "got": 0.25690186064158776,
       "absError": 7.957082215348521e-10,
       "relErrorPct": 3.0973236903893225e-7,
-      "timingMs": 1.608,
+      "timingMs": 1.771,
       "points": [
         {
           "label": "ID(Vgs=2.60V)",
@@ -5106,6 +5724,7 @@
     {
       "id": "ic-555-astable",
       "category": "semis",
+      "reference": "exact",
       "title": {
         "ar": "تردد المذبذب غير المستقر بمؤقت 555",
         "en": "555 Timer Astable Frequency & Duty Cycle"
@@ -5126,17 +5745,38 @@
         "A02",
         "A03"
       ],
-      "status": "skipped",
-      "reason": "Waiting for A03 devices [TIMER555] not implemented yet",
-      "expected": null,
-      "got": null,
-      "absError": null,
-      "relErrorPct": null,
-      "timingMs": 0
+      "status": "pass",
+      "reason": null,
+      "expected": 267.16574831277103,
+      "got": 264.0539466464553,
+      "absError": 3.1118016663157277,
+      "relErrorPct": 1.1647457377929826,
+      "timingMs": 14.206,
+      "points": [
+        {
+          "label": "frequency",
+          "unit": "Hz",
+          "expected": 267.16574831277103,
+          "got": 264.0539466464553,
+          "absError": 3.1118016663157277,
+          "relErrorPct": 1.1647457377929826,
+          "pass": true
+        },
+        {
+          "label": "duty_cycle",
+          "unit": "%",
+          "expected": 59.25925925925925,
+          "got": 59.299685973989504,
+          "absError": 0.040426714730251945,
+          "relErrorPct": 0.06822008110730016,
+          "pass": true
+        }
+      ]
     },
     {
       "id": "dig-truth-tables",
       "category": "digital",
+      "reference": "exact",
       "title": {
         "ar": "جداول الحقيقة للبوابات المنطقية وزمن الانتشار",
         "en": "Logic Gate Truth Tables & t_pd Timing"
@@ -5161,7 +5801,7 @@
       "got": 0,
       "absError": 0,
       "relErrorPct": 0,
-      "timingMs": 3.197,
+      "timingMs": 3.13,
       "points": [
         {
           "label": "AND(0,0)",
@@ -5420,6 +6060,7 @@
     {
       "id": "dig-dff-timing",
       "category": "digital",
+      "reference": "exact",
       "title": {
         "ar": "توقيت القلاب D (الحافة الصاعدة)",
         "en": "D Flip-Flop Rising-Edge & t_pd Timing"
@@ -5444,7 +6085,7 @@
       "got": 0,
       "absError": 0,
       "relErrorPct": 0,
-      "timingMs": 0.496,
+      "timingMs": 0.457,
       "points": [
         {
           "label": "Q_capture_0",
@@ -5505,6 +6146,7 @@
     {
       "id": "dig-counter4",
       "category": "digital",
+      "reference": "exact",
       "title": {
         "ar": "عدّاد ثنائي رباعي البتّات وتوقيته",
         "en": "4-Bit Binary Counter Sequence & Timing"
@@ -5529,7 +6171,7 @@
       "got": 0,
       "absError": 0,
       "relErrorPct": 0,
-      "timingMs": 1.145,
+      "timingMs": 0.684,
       "points": [
         {
           "label": "after_reset",
@@ -5689,6 +6331,7 @@
     {
       "id": "mixed-logic-led",
       "category": "mixed",
+      "reference": "exact",
       "title": {
         "ar": "دائرة هجينة: مخرج منطقي يقود ثنائياً باعثاً للضوء",
         "en": "Mixed-Signal: Logic Output Driving an LED"
@@ -5710,13 +6353,33 @@
         "A03",
         "A04"
       ],
-      "status": "skipped",
-      "reason": "Waiting for A03 devices [DOUT] not implemented yet",
-      "expected": null,
-      "got": null,
-      "absError": null,
+      "status": "pass",
+      "reason": null,
+      "expected": 0,
+      "got": 6.883538069373027e-18,
+      "absError": 6.883538069373027e-18,
       "relErrorPct": null,
-      "timingMs": 0
+      "timingMs": 5.555,
+      "points": [
+        {
+          "label": "I_LED_high",
+          "unit": "A",
+          "expected": 0.011938412327704725,
+          "got": 0.01193841232773164,
+          "absError": 2.6914234729780162e-14,
+          "relErrorPct": 2.2544232843526427e-10,
+          "pass": true
+        },
+        {
+          "label": "I_LED_low",
+          "unit": "A",
+          "expected": 0,
+          "got": 6.883538069373027e-18,
+          "absError": 6.883538069373027e-18,
+          "relErrorPct": null,
+          "pass": true
+        }
+      ]
     }
   ]
 }

@@ -136,6 +136,8 @@ export async function runVerificationSuite({ writeFiles = true } = {}) {
       resultsList.push({
         id: c.id,
         category: c.category,
+        reference: c.reference || 'exact',
+        ...(c.referenceNote ? { referenceNote: c.referenceNote } : {}),
         title: c.title,
         description: c.description,
         formula: c.formula,
@@ -161,6 +163,8 @@ export async function runVerificationSuite({ writeFiles = true } = {}) {
       resultsList.push({
         id: c.id,
         category: c.category,
+        reference: c.reference || 'exact',
+        ...(c.referenceNote ? { referenceNote: c.referenceNote } : {}),
         title: c.title,
         description: c.description,
         formula: c.formula,
@@ -191,6 +195,8 @@ export async function runVerificationSuite({ writeFiles = true } = {}) {
       resultsList.push({
         id: c.id,
         category: c.category,
+        reference: c.reference || 'exact',
+        ...(c.referenceNote ? { referenceNote: c.referenceNote } : {}),
         title: c.title,
         description: c.description,
         formula: c.formula,
@@ -212,19 +218,28 @@ export async function runVerificationSuite({ writeFiles = true } = {}) {
   const passed = resultsList.filter((r) => r.status === 'pass').length;
   const failed = resultsList.filter((r) => r.status === 'fail').length;
   const skipped = resultsList.filter((r) => r.status === 'skipped').length;
-  const executedErrors = resultsList
+  const exactCases = resultsList.filter((r) => r.reference !== 'approximation');
+  const approxCases = resultsList.filter((r) => r.reference === 'approximation');
+  const exactExecutedErrors = exactCases
+    .filter((r) => r.status !== 'skipped' && r.relErrorPct !== null)
+    .map((r) => r.relErrorPct);
+  const allExecutedErrors = resultsList
     .filter((r) => r.status !== 'skipped' && r.relErrorPct !== null)
     .map((r) => r.relErrorPct);
 
   const summary = {
     total: resultsList.length,
+    exactTotal: exactCases.length,
+    approxTotal: approxCases.length,
     passed,
     failed,
     skipped,
     executed: passed + failed,
     passRateOfExecutedPct: passed + failed > 0 ? Number(((passed / (passed + failed)) * 100).toFixed(2)) : null,
-    maxRelErrorPct: executedErrors.length ? Number(Math.max(...executedErrors).toFixed(6)) : null,
-    medianRelErrorPct: executedErrors.length ? Number(median(executedErrors).toFixed(6)) : null,
+    maxRelErrorPct: exactExecutedErrors.length ? Number(Math.max(...exactExecutedErrors).toFixed(6)) : null,
+    medianRelErrorPct: exactExecutedErrors.length ? Number(median(exactExecutedErrors).toFixed(6)) : null,
+    allCasesMaxRelErrorPct: allExecutedErrors.length ? Number(Math.max(...allExecutedErrors).toFixed(6)) : null,
+    allCasesMedianRelErrorPct: allExecutedErrors.length ? Number(median(allExecutedErrors).toFixed(6)) : null,
   };
 
   const payload = {

@@ -1,0 +1,170 @@
+{
+  "format": "barq",
+  "version": 1,
+  "meta": {
+    "title": {
+      "ar": "استجابة دارة RL للخطوة",
+      "en": "RL Step Transient Response"
+    },
+    "description": {
+      "ar": "نمو واضمحلال التيار في ملف حثّي عبر مقاومة بثابت زمني τ = L/R = 100 ميكروثانية.",
+      "en": "Inductor current buildup and decay through a resistor with τ = L/R = 100 µs."
+    },
+    "author": "BARQ",
+    "created": "2026-11-25T00:00:00Z",
+    "modified": "2026-11-25T00:00:00Z",
+    "tags": [
+      "analog",
+      "transient",
+      "rl"
+    ]
+  },
+  "parts": [
+    {
+      "id": "V1",
+      "type": "VPULSE",
+      "x": 4,
+      "y": 8,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "V1": 0,
+        "V2": 5,
+        "TD": 0,
+        "TR": 0.000001,
+        "TF": 0.000001,
+        "PW": 0.0005,
+        "PER": 0.001
+      }
+    },
+    {
+      "id": "R1",
+      "type": "R",
+      "x": 10,
+      "y": 4,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "R": 100
+      }
+    },
+    {
+      "id": "L1",
+      "type": "L",
+      "x": 15,
+      "y": 8,
+      "rot": 90,
+      "mirror": false,
+      "params": {
+        "L": 0.01,
+        "ic": 0
+      }
+    },
+    {
+      "id": "GND1",
+      "type": "GND",
+      "x": 10,
+      "y": 13,
+      "rot": 0,
+      "mirror": false,
+      "params": {}
+    },
+    {
+      "id": "LBL_1",
+      "type": "LABEL",
+      "x": 4,
+      "y": 6,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "name": "vin"
+      }
+    },
+    {
+      "id": "LBL_2",
+      "type": "LABEL",
+      "x": 15,
+      "y": 6,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "name": "vl"
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "points": [
+        [
+          4,
+          6
+        ],
+        [
+          4,
+          4
+        ],
+        [
+          8,
+          4
+        ]
+      ]
+    },
+    {
+      "id": "w2",
+      "points": [
+        [
+          12,
+          4
+        ],
+        [
+          15,
+          4
+        ],
+        [
+          15,
+          6
+        ]
+      ]
+    },
+    {
+      "id": "w3",
+      "points": [
+        [
+          4,
+          10
+        ],
+        [
+          4,
+          13
+        ],
+        [
+          10,
+          13
+        ]
+      ]
+    },
+    {
+      "id": "w4",
+      "points": [
+        [
+          15,
+          10
+        ],
+        [
+          15,
+          13
+        ],
+        [
+          10,
+          13
+        ]
+      ]
+    }
+  ],
+  "probes": [],
+  "sim": {
+    "mode": "realtime",
+    "speed": 0.0001
+  }
+}

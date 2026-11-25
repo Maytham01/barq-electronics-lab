@@ -4,9 +4,8 @@
  * diode check, auto/manual range, hold, min/max/avg, bargraph & sparkline.
  */
 
-import { formatEng, formatSignedEng } from './units.js';
+import { formatEng, formatReadout } from './units.js';
 import { getThemeTokens, syncCanvasSize, strokeTrace } from './render.js';
-import { measureResistanceOnCopy } from './probes.js';
 
 const RANGES = [
   { id: 'auto', label: 'Auto' },
@@ -18,7 +17,7 @@ const RANGES = [
 ];
 
 export function createDmmPanel(inst, ctxObj) {
-  const { app, i18n, getAvailableNets, getAvailableParts, onTargetChange, onStateChange } = ctxObj;
+  const { app, i18n, getAvailableNets, getAvailableParts, onTargetChange, onStateChange, onMeasureResistance } = ctxObj;
   const st = inst.state;
 
   const root = document.createElement('div');
@@ -133,11 +132,7 @@ export function createDmmPanel(inst, ctxObj) {
     if (rPending) return;
     rPending = true;
     try {
-      const res = await measureResistanceOnCopy(app, inst.target);
-      if (res.ok) {
-        const reading = inst.tracker.update(res.r, 'Ω');
-        inst.lastReading = reading;
-      }
+      await onMeasureResistance?.(inst);
     } finally {
       rPending = false;
     }
@@ -202,13 +197,13 @@ export function createDmmPanel(inst, ctxObj) {
 
     const r = inst.lastReading;
     if (r) {
-      const signed = st.mode === 'vdc' || st.mode === 'idc';
-      digitsEl.textContent = Number.isFinite(r.value)
-        ? (signed ? formatSignedEng(r.value, r.unit, 4) : formatEng(r.value, r.unit, 4))
-        : i18n.t('dmm.openCircuit');
-
       const man = RANGES.find((x) => x.id === st.manualRange);
       const lim = man?.limit || r.rangeLimit || 10;
+      const signed = st.mode === 'vdc' || st.mode === 'idc';
+      digitsEl.textContent = Number.isFinite(r.value)
+        ? formatReadout(r.value, r.unit, { sig: 4, fullScale: lim, signed, fixedDecimals: 3 })
+        : i18n.t('dmm.openCircuit');
+
       flagRange.textContent = man?.limit
         ? `${formatEng(man.limit, r.unit, 2)} MAN`
         : `${r.rangeLabel || 'Auto'} AUTO`;
@@ -216,9 +211,9 @@ export function createDmmPanel(inst, ctxObj) {
       const ratio = Number.isFinite(r.value) ? Math.min(1, Math.abs(r.value) / lim) : 1;
       barFill.style.width = `${(ratio * 100).toFixed(1)}%`;
 
-      statMin.textContent = Number.isFinite(r.min) ? formatEng(r.min, r.unit, 4) : '—';
-      statMax.textContent = Number.isFinite(r.max) ? formatEng(r.max, r.unit, 4) : '—';
-      statAvg.textContent = Number.isFinite(r.avg) ? formatEng(r.avg, r.unit, 4) : '—';
+      statMin.textContent = Number.isFinite(r.min) ? formatReadout(r.min, r.unit, { sig: 4, fullScale: lim }) : '—';
+      statMax.textContent = Number.isFinite(r.max) ? formatReadout(r.max, r.unit, { sig: 4, fullScale: lim }) : '—';
+      statAvg.textContent = Number.isFinite(r.avg) ? formatReadout(r.avg, r.unit, { sig: 4, fullScale: lim }) : '—';
     }
 
     // Sparkline

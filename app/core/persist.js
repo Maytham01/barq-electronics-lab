@@ -635,7 +635,8 @@ export function createPersist(opts = {}) {
       if (!items.length) {
         const empty = doc.createElement('div');
         empty.className = 'bq-empty';
-        empty.innerHTML = `<div class="bq-empty-title">${i18n.t('shell:examples.unavailable')}</div>`;
+        empty.innerHTML = `<div class="bq-empty-figure" aria-hidden="true"><svg class="bq-icon bq-icon--lg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M13 6 L8.5 13 H12 L11 18 L15.5 11 H12 Z"/></svg></div>
+          <div class="bq-empty-title">${i18n.t('shell:examples.unavailable')}</div>`;
         grid.appendChild(empty);
         return;
       }

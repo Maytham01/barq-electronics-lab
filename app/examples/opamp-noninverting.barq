@@ -1,0 +1,208 @@
+{
+  "format": "barq",
+  "version": 1,
+  "meta": {
+    "title": {
+      "ar": "مضخّم عمليات غير عاكس",
+      "en": "Op-Amp Non-Inverting Amplifier"
+    },
+    "description": {
+      "ar": "مضخّم عمليات غير عاكس بممانعة دخل عالية جداً وكسب Av = 1 + Rf/R1 = +3.2.",
+      "en": "Non-inverting op-amp follower/amplifier with high input impedance and gain Av = 1 + Rf/R1 = +3.2."
+    },
+    "author": "BARQ",
+    "created": "2026-11-25T00:00:00Z",
+    "modified": "2026-11-25T00:00:00Z",
+    "tags": [
+      "analog",
+      "opamp",
+      "amplifier"
+    ]
+  },
+  "parts": [
+    {
+      "id": "V1",
+      "type": "VSIN",
+      "x": 4,
+      "y": 9,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "VO": 0,
+        "VA": 2,
+        "f": 1000
+      }
+    },
+    {
+      "id": "OA1",
+      "type": "OPAMP",
+      "x": 14,
+      "y": 7,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "model": "TL072",
+        "vpos": 15,
+        "vneg": -15
+      }
+    },
+    {
+      "id": "R1",
+      "type": "R",
+      "x": 9,
+      "y": 12,
+      "rot": 90,
+      "mirror": false,
+      "params": {
+        "R": 10000
+      }
+    },
+    {
+      "id": "Rf",
+      "type": "R",
+      "x": 14,
+      "y": 12,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "R": 22000
+      }
+    },
+    {
+      "id": "GND1",
+      "type": "GND",
+      "x": 9,
+      "y": 16,
+      "rot": 0,
+      "mirror": false,
+      "params": {}
+    },
+    {
+      "id": "LBL_1",
+      "type": "LABEL",
+      "x": 4,
+      "y": 7,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "name": "vin"
+      }
+    },
+    {
+      "id": "LBL_2",
+      "type": "LABEL",
+      "x": 17,
+      "y": 7,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "name": "vout"
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "points": [
+        [
+          4,
+          7
+        ],
+        [
+          4,
+          6
+        ],
+        [
+          11,
+          6
+        ]
+      ]
+    },
+    {
+      "id": "w2",
+      "points": [
+        [
+          11,
+          8
+        ],
+        [
+          9,
+          8
+        ],
+        [
+          9,
+          10
+        ]
+      ]
+    },
+    {
+      "id": "w3",
+      "points": [
+        [
+          11,
+          8
+        ],
+        [
+          11,
+          12
+        ],
+        [
+          12,
+          12
+        ]
+      ]
+    },
+    {
+      "id": "w4",
+      "points": [
+        [
+          16,
+          12
+        ],
+        [
+          17,
+          12
+        ],
+        [
+          17,
+          7
+        ]
+      ]
+    },
+    {
+      "id": "w5",
+      "points": [
+        [
+          4,
+          11
+        ],
+        [
+          4,
+          16
+        ],
+        [
+          9,
+          16
+        ]
+      ]
+    },
+    {
+      "id": "w6",
+      "points": [
+        [
+          9,
+          14
+        ],
+        [
+          9,
+          16
+        ]
+      ]
+    }
+  ],
+  "probes": [],
+  "sim": {
+    "mode": "realtime",
+    "speed": 0.001
+  }
+}

@@ -1,0 +1,270 @@
+{
+  "format": "barq",
+  "version": 1,
+  "meta": {
+    "title": {
+      "ar": "مرآة تيار ثنائية القطب BJT",
+      "en": "BJT Current Mirror"
+    },
+    "description": {
+      "ar": "نسخ تيار مرجعي محدّد بمقاومة Rref إلى فرع الحمل عبر ترانزستورين متطابقين.",
+      "en": "Two-transistor NPN current mirror copying a 1 mA reference current into the output load."
+    },
+    "author": "BARQ",
+    "created": "2026-11-25T00:00:00Z",
+    "modified": "2026-11-25T00:00:00Z",
+    "tags": [
+      "analog",
+      "bjt",
+      "current-mirror"
+    ]
+  },
+  "parts": [
+    {
+      "id": "VCC1",
+      "type": "VDC",
+      "x": 4,
+      "y": 8,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "V": 10
+      }
+    },
+    {
+      "id": "Rref",
+      "type": "R",
+      "x": 10,
+      "y": 5,
+      "rot": 90,
+      "mirror": false,
+      "params": {
+        "R": 9300
+      }
+    },
+    {
+      "id": "RL",
+      "type": "R",
+      "x": 18,
+      "y": 5,
+      "rot": 90,
+      "mirror": false,
+      "params": {
+        "R": 4700
+      }
+    },
+    {
+      "id": "Q1",
+      "type": "NPN",
+      "x": 11,
+      "y": 11,
+      "rot": 0,
+      "mirror": true,
+      "params": {
+        "model": "2N2222"
+      }
+    },
+    {
+      "id": "Q2",
+      "type": "NPN",
+      "x": 17,
+      "y": 11,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "model": "2N2222"
+      }
+    },
+    {
+      "id": "GND1",
+      "type": "GND",
+      "x": 14,
+      "y": 15,
+      "rot": 0,
+      "mirror": false,
+      "params": {}
+    },
+    {
+      "id": "LBL_1",
+      "type": "LABEL",
+      "x": 10,
+      "y": 9,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "name": "vref"
+      }
+    },
+    {
+      "id": "LBL_2",
+      "type": "LABEL",
+      "x": 18,
+      "y": 9,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "name": "vout"
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "points": [
+        [
+          4,
+          6
+        ],
+        [
+          4,
+          2
+        ],
+        [
+          10,
+          2
+        ],
+        [
+          10,
+          3
+        ]
+      ]
+    },
+    {
+      "id": "w2",
+      "points": [
+        [
+          4,
+          6
+        ],
+        [
+          4,
+          2
+        ],
+        [
+          18,
+          2
+        ],
+        [
+          18,
+          3
+        ]
+      ]
+    },
+    {
+      "id": "w3",
+      "points": [
+        [
+          10,
+          7
+        ],
+        [
+          10,
+          9
+        ]
+      ]
+    },
+    {
+      "id": "w4",
+      "points": [
+        [
+          10,
+          9
+        ],
+        [
+          10,
+          8
+        ],
+        [
+          13,
+          8
+        ],
+        [
+          13,
+          11
+        ]
+      ]
+    },
+    {
+      "id": "w5",
+      "points": [
+        [
+          13,
+          11
+        ],
+        [
+          15,
+          11
+        ]
+      ]
+    },
+    {
+      "id": "w6",
+      "points": [
+        [
+          18,
+          7
+        ],
+        [
+          18,
+          9
+        ]
+      ]
+    },
+    {
+      "id": "w7",
+      "points": [
+        [
+          10,
+          13
+        ],
+        [
+          10,
+          15
+        ],
+        [
+          14,
+          15
+        ]
+      ]
+    },
+    {
+      "id": "w8",
+      "points": [
+        [
+          18,
+          13
+        ],
+        [
+          18,
+          15
+        ],
+        [
+          14,
+          15
+        ]
+      ]
+    },
+    {
+      "id": "w9",
+      "points": [
+        [
+          4,
+          10
+        ],
+        [
+          4,
+          15
+        ],
+        [
+          14,
+          15
+        ]
+      ]
+    }
+  ],
+  "probes": [],
+  "sim": {
+    "mode": "realtime",
+    "speed": 1
+  }
+}

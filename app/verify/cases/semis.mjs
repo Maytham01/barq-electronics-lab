@@ -142,6 +142,11 @@ export const semiCases = [
   {
     id: 'semi-zener-regulation',
     category: 'semis',
+    reference: 'approximation',
+    referenceNote: {
+      ar: 'مقارنة بنموذج قطعة-خطية للانهيار العكسي يتجاهل انحناء ركبة زينر اللينة.',
+      en: 'Compared against a piecewise-linear breakdown approximation that neglects the soft Zener knee curvature.',
+    },
     title: { ar: 'منظّم الجهد بزينر (1N4733A)', en: 'Zener Shunt Voltage Regulation (1N4733A)' },
     description: {
       ar: 'التحقق من تثبيت جهد الخرج عند جهد الانهيار العكسي لزينر 5.1 V عبر مسح جهد الدخل.',
@@ -229,6 +234,11 @@ export const semiCases = [
   {
     id: 'semi-halfwave-ripple',
     category: 'semis',
+    reference: 'approximation',
+    referenceNote: {
+      ar: 'مقارنة بالتقريب الهندسي ΔV ≈ I/(fC) الذي يهمل فترة توصيل الثنائي وزمن إعادة شحن المكثف.',
+      en: 'Compared against the first-order textbook approximation ΔV ≈ I/(fC), which ignores the finite diode conduction interval.',
+    },
     title: { ar: 'تموّج مقوّم نصف الموجة (ΔV ≈ I / fC)', en: 'Half-Wave Rectifier Ripple (ΔV ≈ I / fC)' },
     description: {
       ar: 'التحقق من تموج جهد الحمل لمقوّم نصف موجة مع مكثف تنعيم ومقارنته بالتقريب I/(fC).',

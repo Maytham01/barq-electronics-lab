@@ -1,0 +1,429 @@
+{
+  "format": "barq",
+  "version": 1,
+  "meta": {
+    "title": {
+      "ar": "مكبّر الباعث المشترك BJT",
+      "en": "BJT Common-Emitter Amplifier"
+    },
+    "description": {
+      "ar": "مكبّر إشارة صغيرة بتغذية مقسّم جهد وتمرير باعث، يظهر الكسب العالي وانعكاس الطور 180°.",
+      "en": "Voltage-divider-biased common-emitter small-signal amplifier with emitter bypass and 180° phase inversion."
+    },
+    "author": "BARQ",
+    "created": "2026-11-25T00:00:00Z",
+    "modified": "2026-11-25T00:00:00Z",
+    "tags": [
+      "analog",
+      "bjt",
+      "amplifier"
+    ]
+  },
+  "parts": [
+    {
+      "id": "VCC1",
+      "type": "VDC",
+      "x": 26,
+      "y": 7,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "V": 12
+      }
+    },
+    {
+      "id": "Vin",
+      "type": "VSIN",
+      "x": 3,
+      "y": 11,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "VO": 0,
+        "VA": 0.01,
+        "f": 1000,
+        "acmag": 0.01
+      }
+    },
+    {
+      "id": "Cin",
+      "type": "C",
+      "x": 7,
+      "y": 9,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "C": 0.00001
+      }
+    },
+    {
+      "id": "R1",
+      "type": "R",
+      "x": 11,
+      "y": 5,
+      "rot": 90,
+      "mirror": false,
+      "params": {
+        "R": 47000
+      }
+    },
+    {
+      "id": "R2",
+      "type": "R",
+      "x": 11,
+      "y": 13,
+      "rot": 90,
+      "mirror": false,
+      "params": {
+        "R": 10000
+      }
+    },
+    {
+      "id": "Q1",
+      "type": "NPN",
+      "x": 16,
+      "y": 9,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "model": "2N2222"
+      }
+    },
+    {
+      "id": "Rc",
+      "type": "R",
+      "x": 17,
+      "y": 5,
+      "rot": 90,
+      "mirror": false,
+      "params": {
+        "R": 2200
+      }
+    },
+    {
+      "id": "Re",
+      "type": "R",
+      "x": 17,
+      "y": 13,
+      "rot": 90,
+      "mirror": false,
+      "params": {
+        "R": 470
+      }
+    },
+    {
+      "id": "Ce",
+      "type": "C",
+      "x": 21,
+      "y": 13,
+      "rot": 90,
+      "mirror": false,
+      "params": {
+        "C": 0.0001
+      }
+    },
+    {
+      "id": "Cout",
+      "type": "C",
+      "x": 21,
+      "y": 7,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "C": 0.00001
+      }
+    },
+    {
+      "id": "RL",
+      "type": "R",
+      "x": 30,
+      "y": 11,
+      "rot": 90,
+      "mirror": false,
+      "params": {
+        "R": 10000
+      }
+    },
+    {
+      "id": "GND1",
+      "type": "GND",
+      "x": 17,
+      "y": 17,
+      "rot": 0,
+      "mirror": false,
+      "params": {}
+    },
+    {
+      "id": "LBL_1",
+      "type": "LABEL",
+      "x": 3,
+      "y": 9,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "name": "vin"
+      }
+    },
+    {
+      "id": "LBL_2",
+      "type": "LABEL",
+      "x": 30,
+      "y": 9,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "name": "vout"
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "points": [
+        [
+          26,
+          5
+        ],
+        [
+          26,
+          1
+        ],
+        [
+          11,
+          1
+        ],
+        [
+          11,
+          3
+        ]
+      ]
+    },
+    {
+      "id": "w2",
+      "points": [
+        [
+          26,
+          5
+        ],
+        [
+          26,
+          1
+        ],
+        [
+          17,
+          1
+        ],
+        [
+          17,
+          3
+        ]
+      ]
+    },
+    {
+      "id": "w3",
+      "points": [
+        [
+          3,
+          9
+        ],
+        [
+          5,
+          9
+        ]
+      ]
+    },
+    {
+      "id": "w4",
+      "points": [
+        [
+          9,
+          9
+        ],
+        [
+          14,
+          9
+        ]
+      ]
+    },
+    {
+      "id": "w5",
+      "points": [
+        [
+          11,
+          7
+        ],
+        [
+          11,
+          9
+        ],
+        [
+          14,
+          9
+        ]
+      ]
+    },
+    {
+      "id": "w6",
+      "points": [
+        [
+          11,
+          11
+        ],
+        [
+          11,
+          9
+        ],
+        [
+          14,
+          9
+        ]
+      ]
+    },
+    {
+      "id": "w7",
+      "points": [
+        [
+          17,
+          7
+        ],
+        [
+          19,
+          7
+        ]
+      ]
+    },
+    {
+      "id": "w8",
+      "points": [
+        [
+          23,
+          7
+        ],
+        [
+          30,
+          7
+        ],
+        [
+          30,
+          9
+        ]
+      ]
+    },
+    {
+      "id": "w9",
+      "points": [
+        [
+          17,
+          11
+        ],
+        [
+          21,
+          11
+        ]
+      ]
+    },
+    {
+      "id": "w10",
+      "points": [
+        [
+          3,
+          13
+        ],
+        [
+          3,
+          17
+        ],
+        [
+          17,
+          17
+        ]
+      ]
+    },
+    {
+      "id": "w11",
+      "points": [
+        [
+          11,
+          15
+        ],
+        [
+          11,
+          17
+        ],
+        [
+          17,
+          17
+        ]
+      ]
+    },
+    {
+      "id": "w12",
+      "points": [
+        [
+          17,
+          15
+        ],
+        [
+          17,
+          17
+        ]
+      ]
+    },
+    {
+      "id": "w13",
+      "points": [
+        [
+          21,
+          15
+        ],
+        [
+          21,
+          17
+        ],
+        [
+          17,
+          17
+        ]
+      ]
+    },
+    {
+      "id": "w14",
+      "points": [
+        [
+          30,
+          13
+        ],
+        [
+          30,
+          17
+        ],
+        [
+          17,
+          17
+        ]
+      ]
+    },
+    {
+      "id": "w15",
+      "points": [
+        [
+          26,
+          9
+        ],
+        [
+          26,
+          17
+        ],
+        [
+          17,
+          17
+        ]
+      ]
+    }
+  ],
+  "probes": [],
+  "sim": {
+    "mode": "realtime",
+    "speed": 0.001
+  }
+}

@@ -71,26 +71,31 @@ function diagnoseSingularity(ctx, failInfo) {
   const mat = ctx.mat;
   const adj = Array.from({ length: numNodes }, () => []);
   const groundedOrBranched = new Uint8Array(numNodes);
+  const colHasEntry = new Uint8Array(numNodes);
 
   if (mat.isDense) {
     const A = mat.denseA;
     for (let r = 0; r < numNodes; r++) {
       let rowAbsSum = 0;
       let rowSignedSum = 0;
-      let touchesBranch = false;
+      let branchConstrains = false;
       const base = r * size;
       for (let c = 0; c < numNodes; c++) {
         const v = A[base + c];
         if (v !== 0) {
+          colHasEntry[c] = 1;
           rowAbsSum += Math.abs(v);
           rowSignedSum += v;
           if (c !== r) adj[r].push(c);
         }
       }
-      for (let c = numNodes; c < size; c++) {
-        if (A[base + c] !== 0) touchesBranch = true;
+      for (let br = numNodes; br < size; br++) {
+        if (A[br * size + r] !== 0) {
+          colHasEntry[r] = 1;
+          branchConstrains = true;
+        }
       }
-      if (touchesBranch || Math.abs(rowSignedSum) > 1e-13 * rowAbsSum) {
+      if (branchConstrains || Math.abs(rowSignedSum) > 1e-13 * rowAbsSum) {
         groundedOrBranched[r] = 1;
       }
     }
@@ -98,59 +103,77 @@ function diagnoseSingularity(ctx, failInfo) {
     const rowPtr = mat.aRowPtr;
     const colIdx = mat.aColIdx;
     const aVal = mat.aVal;
+    const branchConstrains = new Uint8Array(numNodes);
+    for (let br = numNodes; br < size; br++) {
+      for (let p = rowPtr[br]; p < rowPtr[br + 1]; p++) {
+        const c = colIdx[p];
+        if (c < numNodes && aVal[p] !== 0) {
+          colHasEntry[c] = 1;
+          branchConstrains[c] = 1;
+        }
+      }
+    }
     for (let r = 0; r < numNodes; r++) {
       let rowAbsSum = 0;
       let rowSignedSum = 0;
-      let touchesBranch = false;
       for (let p = rowPtr[r]; p < rowPtr[r + 1]; p++) {
         const c = colIdx[p];
         const v = aVal[p];
         if (v === 0) continue;
         if (c < numNodes) {
+          colHasEntry[c] = 1;
           rowAbsSum += Math.abs(v);
           rowSignedSum += v;
           if (c !== r) adj[r].push(c);
-        } else {
-          touchesBranch = true;
         }
       }
-      if (touchesBranch || Math.abs(rowSignedSum) > 1e-13 * rowAbsSum) {
+      if (branchConstrains[r] || Math.abs(rowSignedSum) > 1e-13 * rowAbsSum) {
         groundedOrBranched[r] = 1;
       }
     }
   } else {
+    const branchConstrains = new Uint8Array(numNodes);
+    for (let br = numNodes; br < size; br++) {
+      const cols = mat._dynCols[br];
+      const vals = mat._dynVals[br];
+      for (let k = 0; k < cols.length; k++) {
+        const c = cols[k];
+        if (c < numNodes && vals[k] !== 0) {
+          colHasEntry[c] = 1;
+          branchConstrains[c] = 1;
+        }
+      }
+    }
     for (let r = 0; r < numNodes; r++) {
       const cols = mat._dynCols[r];
       const vals = mat._dynVals[r];
       let rowAbsSum = 0;
       let rowSignedSum = 0;
-      let touchesBranch = false;
       for (let k = 0; k < cols.length; k++) {
         const c = cols[k];
         const v = vals[k];
         if (v === 0) continue;
         if (c < numNodes) {
+          colHasEntry[c] = 1;
           rowAbsSum += Math.abs(v);
           rowSignedSum += v;
           if (c !== r) adj[r].push(c);
-        } else {
-          touchesBranch = true;
         }
       }
-      if (touchesBranch || Math.abs(rowSignedSum) > 1e-13 * rowAbsSum) {
+      if (branchConstrains[r] || Math.abs(rowSignedSum) > 1e-13 * rowAbsSum) {
         groundedOrBranched[r] = 1;
       }
     }
   }
 
-  // Symmetrize adjacency and BFS from all grounded/branched nodes
+  // Symmetrize adjacency and BFS from all grounded/branch-constrained nodes
   for (let r = 0; r < numNodes; r++) {
     for (const c of adj[r]) adj[c].push(r);
   }
   const visited = new Uint8Array(numNodes);
   const queue = [];
   for (let r = 0; r < numNodes; r++) {
-    if (groundedOrBranched[r]) {
+    if (groundedOrBranched[r] && colHasEntry[r]) {
       visited[r] = 1;
       queue.push(r);
     }
@@ -165,7 +188,7 @@ function diagnoseSingularity(ctx, failInfo) {
     }
   }
   for (let r = 0; r < numNodes; r++) {
-    if (!visited[r]) {
+    if (!visited[r] || !colHasEntry[r]) {
       floatingRows.push(r);
       floatingNodes.push(nonGroundNodes[r]);
     }
@@ -261,7 +284,12 @@ export function solveNewton(ctx, { maxIters = ctx.opts.itl, diagGmin = 0, warnin
 
   const { reltol, abstol, vntol, autoGmin } = opts;
   const isDcMode = ctx.s.mode === 'dcop' || ctx.s.mode === 'dcsweep';
-  let floatingRows = isDcMode ? ctx._dcFloatingRows || null : ctx._tranFloatingRows || null;
+  const isUicZero = ctx.s.uic && ctx.s.mode === 'tran' && ctx.s.t === 0;
+  let floatingRows = isDcMode
+    ? ctx._dcFloatingRows || null
+    : isUicZero
+      ? ctx._uicFloatingRows || null
+      : ctx._tranFloatingRows || null;
 
   const factorWithFloatingRecovery = () => {
     let f = mat.factor();
@@ -285,6 +313,7 @@ export function solveNewton(ctx, { maxIters = ctx.opts.itl, diagGmin = 0, warnin
       if (added) {
         floatingRows = [...merged];
         if (isDcMode) ctx._dcFloatingRows = floatingRows;
+        else if (isUicZero) ctx._uicFloatingRows = floatingRows;
         else ctx._tranFloatingRows = floatingRows;
 
         if (warnings) {

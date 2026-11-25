@@ -1,0 +1,160 @@
+{
+  "format": "barq",
+  "version": 1,
+  "meta": {
+    "title": {
+      "ar": "مقسّم الجهد المقاومي",
+      "en": "Resistive Voltage Divider"
+    },
+    "description": {
+      "ar": "دارة أساسية بمقاومتين على التوالي لتجزئة مصدر 10 فولت إلى 5 فولت.",
+      "en": "Classic two-resistor series divider scaling a 10 V supply down to 5 V."
+    },
+    "author": "BARQ",
+    "created": "2026-11-25T00:00:00Z",
+    "modified": "2026-11-25T00:00:00Z",
+    "tags": [
+      "analog",
+      "dc",
+      "divider",
+      "ohm"
+    ]
+  },
+  "parts": [
+    {
+      "id": "V1",
+      "type": "VDC",
+      "x": 4,
+      "y": 8,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "V": 10
+      }
+    },
+    {
+      "id": "R1",
+      "type": "R",
+      "x": 10,
+      "y": 5,
+      "rot": 90,
+      "mirror": false,
+      "params": {
+        "R": 10000
+      }
+    },
+    {
+      "id": "R2",
+      "type": "R",
+      "x": 10,
+      "y": 11,
+      "rot": 90,
+      "mirror": false,
+      "params": {
+        "R": 10000
+      }
+    },
+    {
+      "id": "GND1",
+      "type": "GND",
+      "x": 10,
+      "y": 15,
+      "rot": 0,
+      "mirror": false,
+      "params": {}
+    },
+    {
+      "id": "LBL_1",
+      "type": "LABEL",
+      "x": 4,
+      "y": 6,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "name": "vin"
+      }
+    },
+    {
+      "id": "LBL_2",
+      "type": "LABEL",
+      "x": 10,
+      "y": 7,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "name": "vout"
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "points": [
+        [
+          4,
+          6
+        ],
+        [
+          4,
+          2
+        ],
+        [
+          10,
+          2
+        ],
+        [
+          10,
+          3
+        ]
+      ]
+    },
+    {
+      "id": "w2",
+      "points": [
+        [
+          10,
+          7
+        ],
+        [
+          10,
+          9
+        ]
+      ]
+    },
+    {
+      "id": "w3",
+      "points": [
+        [
+          4,
+          10
+        ],
+        [
+          4,
+          15
+        ],
+        [
+          10,
+          15
+        ]
+      ]
+    },
+    {
+      "id": "w4",
+      "points": [
+        [
+          10,
+          13
+        ],
+        [
+          10,
+          15
+        ]
+      ]
+    }
+  ],
+  "probes": [],
+  "sim": {
+    "mode": "realtime",
+    "speed": 1
+  }
+}

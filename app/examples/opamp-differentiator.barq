@@ -1,0 +1,238 @@
+{
+  "format": "barq",
+  "version": 1,
+  "meta": {
+    "title": {
+      "ar": "مفاضل بمضخّم العمليات (Differentiator)",
+      "en": "Op-Amp Active Differentiator"
+    },
+    "description": {
+      "ar": "مفاضل عملي مع مقاومة تخميد متسلسلة يحوّل موجة مثلثية إلى موجة مربّعة.",
+      "en": "Practical compensated op-amp differentiator converting a triangle wave into a square wave."
+    },
+    "author": "BARQ",
+    "created": "2026-11-25T00:00:00Z",
+    "modified": "2026-11-25T00:00:00Z",
+    "tags": [
+      "analog",
+      "opamp",
+      "differentiator"
+    ]
+  },
+  "parts": [
+    {
+      "id": "V1",
+      "type": "FGEN",
+      "x": 4,
+      "y": 9,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "wave": "triangle",
+        "amp": 2,
+        "offset": 0,
+        "f": 500
+      }
+    },
+    {
+      "id": "Rs",
+      "type": "R",
+      "x": 9,
+      "y": 9,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "R": 470
+      }
+    },
+    {
+      "id": "Cin",
+      "type": "C",
+      "x": 14,
+      "y": 9,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "C": 4.7e-8
+      }
+    },
+    {
+      "id": "Rf",
+      "type": "R",
+      "x": 21,
+      "y": 3,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "R": 22000
+      }
+    },
+    {
+      "id": "OA1",
+      "type": "OPAMP",
+      "x": 21,
+      "y": 8,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "model": "TL072",
+        "vpos": 15,
+        "vneg": -15
+      }
+    },
+    {
+      "id": "GND1",
+      "type": "GND",
+      "x": 4,
+      "y": 14,
+      "rot": 0,
+      "mirror": false,
+      "params": {}
+    },
+    {
+      "id": "GND2",
+      "type": "GND",
+      "x": 16,
+      "y": 12,
+      "rot": 0,
+      "mirror": false,
+      "params": {}
+    },
+    {
+      "id": "LBL_1",
+      "type": "LABEL",
+      "x": 4,
+      "y": 7,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "name": "vin"
+      }
+    },
+    {
+      "id": "LBL_2",
+      "type": "LABEL",
+      "x": 24,
+      "y": 8,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "name": "vout"
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "points": [
+        [
+          4,
+          7
+        ],
+        [
+          4,
+          9
+        ],
+        [
+          7,
+          9
+        ]
+      ]
+    },
+    {
+      "id": "w2",
+      "points": [
+        [
+          11,
+          9
+        ],
+        [
+          12,
+          9
+        ]
+      ]
+    },
+    {
+      "id": "w3",
+      "points": [
+        [
+          16,
+          9
+        ],
+        [
+          18,
+          9
+        ]
+      ]
+    },
+    {
+      "id": "w4",
+      "points": [
+        [
+          18,
+          9
+        ],
+        [
+          18,
+          3
+        ],
+        [
+          19,
+          3
+        ]
+      ]
+    },
+    {
+      "id": "w5",
+      "points": [
+        [
+          23,
+          3
+        ],
+        [
+          24,
+          3
+        ],
+        [
+          24,
+          8
+        ]
+      ]
+    },
+    {
+      "id": "w6",
+      "points": [
+        [
+          18,
+          7
+        ],
+        [
+          16,
+          7
+        ],
+        [
+          16,
+          12
+        ]
+      ]
+    },
+    {
+      "id": "w7",
+      "points": [
+        [
+          4,
+          11
+        ],
+        [
+          4,
+          14
+        ]
+      ]
+    }
+  ],
+  "probes": [],
+  "sim": {
+    "mode": "realtime",
+    "speed": 0.001
+  }
+}

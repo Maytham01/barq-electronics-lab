@@ -1,0 +1,248 @@
+{
+  "format": "barq",
+  "version": 1,
+  "meta": {
+    "title": {
+      "ar": "عاكس منطقي بتقنية CMOS",
+      "en": "CMOS Logic Inverter (PMOS + NMOS)"
+    },
+    "description": {
+      "ar": "بوابة NOT متكاملة من ترانزستورَي PMOS و NMOS على مستوى الترانزستور مع مكثّف حمل.",
+      "en": "Transistor-level complementary MOS inverter showing rail-to-rail switching and load capacitance."
+    },
+    "author": "BARQ",
+    "created": "2026-11-25T00:00:00Z",
+    "modified": "2026-11-25T00:00:00Z",
+    "tags": [
+      "analog",
+      "mosfet",
+      "cmos",
+      "inverter"
+    ]
+  },
+  "parts": [
+    {
+      "id": "VDD1",
+      "type": "VCC",
+      "x": 15,
+      "y": 2,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "V": 5
+      }
+    },
+    {
+      "id": "Vin",
+      "type": "VPULSE",
+      "x": 4,
+      "y": 9,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "V1": 0,
+        "V2": 5,
+        "TD": 0,
+        "TR": 0.00001,
+        "TF": 0.00001,
+        "PW": 0.0005,
+        "PER": 0.001
+      }
+    },
+    {
+      "id": "Mp",
+      "type": "PMOS",
+      "x": 14,
+      "y": 6,
+      "rot": 180,
+      "mirror": true,
+      "params": {
+        "model": "BS250"
+      }
+    },
+    {
+      "id": "Mn",
+      "type": "NMOS",
+      "x": 14,
+      "y": 12,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "model": "2N7000"
+      }
+    },
+    {
+      "id": "Cload",
+      "type": "C",
+      "x": 20,
+      "y": 12,
+      "rot": 90,
+      "mirror": false,
+      "params": {
+        "C": 1e-8
+      }
+    },
+    {
+      "id": "GND1",
+      "type": "GND",
+      "x": 15,
+      "y": 16,
+      "rot": 0,
+      "mirror": false,
+      "params": {}
+    },
+    {
+      "id": "LBL_1",
+      "type": "LABEL",
+      "x": 4,
+      "y": 7,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "name": "vin"
+      }
+    },
+    {
+      "id": "LBL_2",
+      "type": "LABEL",
+      "x": 20,
+      "y": 10,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "name": "vout"
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "points": [
+        [
+          15,
+          2
+        ],
+        [
+          15,
+          4
+        ]
+      ]
+    },
+    {
+      "id": "w2",
+      "points": [
+        [
+          15,
+          8
+        ],
+        [
+          15,
+          10
+        ]
+      ]
+    },
+    {
+      "id": "w3",
+      "points": [
+        [
+          15,
+          8
+        ],
+        [
+          15,
+          9
+        ],
+        [
+          20,
+          9
+        ],
+        [
+          20,
+          10
+        ]
+      ]
+    },
+    {
+      "id": "w4",
+      "points": [
+        [
+          4,
+          7
+        ],
+        [
+          12,
+          7
+        ],
+        [
+          12,
+          6
+        ]
+      ]
+    },
+    {
+      "id": "w5",
+      "points": [
+        [
+          12,
+          6
+        ],
+        [
+          12,
+          12
+        ]
+      ]
+    },
+    {
+      "id": "w6",
+      "points": [
+        [
+          4,
+          11
+        ],
+        [
+          4,
+          16
+        ],
+        [
+          15,
+          16
+        ]
+      ]
+    },
+    {
+      "id": "w7",
+      "points": [
+        [
+          15,
+          14
+        ],
+        [
+          15,
+          16
+        ]
+      ]
+    },
+    {
+      "id": "w8",
+      "points": [
+        [
+          20,
+          14
+        ],
+        [
+          20,
+          16
+        ],
+        [
+          15,
+          16
+        ]
+      ]
+    }
+  ],
+  "probes": [],
+  "sim": {
+    "mode": "realtime",
+    "speed": 0.0005
+  }
+}

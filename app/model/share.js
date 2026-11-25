@@ -365,8 +365,9 @@ export function decodeShare(input) {
   const hashIdx = str.indexOf('#');
   if (hashIdx !== -1) str = str.slice(hashIdx + 1);
   if (str.startsWith('c=')) str = str.slice(2);
+  else if (str.startsWith('share=')) str = str.slice(6);
   else {
-    const m = /(?:^|&)c=([^&]+)/.exec(str);
+    const m = /(?:^|&)(?:c|share)=([^&]+)/.exec(str);
     if (m) str = m[1];
   }
 

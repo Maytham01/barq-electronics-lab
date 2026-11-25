@@ -5,7 +5,7 @@
  * Auto-Set, Live Measurements, Phosphor persistence (Night) / Crisp Ink (Day).
  */
 
-import { VOLTS_DIV_STEPS, TIME_DIV_STEPS, formatEng, formatStepEng, formatSignedEng } from './units.js';
+import { VOLTS_DIV_STEPS, TIME_DIV_STEPS, formatEng, formatReadout } from './units.js';
 import {
   findTrigger,
   measureWaveform,
@@ -77,24 +77,21 @@ export function createScopePanel(inst, ctxObj) {
       </div>
 
       <div class="bi-ch-config">
-        <div class="bi-row">
+        <div class="bi-row bi-row--tight">
           <label class="bi-field-label" data-k="scope.net">${i18n.t('scope.net')}</label>
           <select class="bi-select bi-ch-net"></select>
-          <button type="button" class="bi-btn bi-ch-en"></button>
-        </div>
-        <div class="bi-row">
           <select class="bi-select bi-ch-coup" aria-label="${i18n.t('scope.coupling')}">
             <option value="DC">DC</option>
             <option value="AC">AC</option>
             <option value="GND">GND</option>
           </select>
-          <div class="bi-knobs-pair bi-ch-knobs"></div>
+          <button type="button" class="bi-btn bi-ch-en"></button>
         </div>
       </div>
 
       <div class="bi-trig-box">
-        <div class="bi-section-hdr" data-k="scope.trigger">${i18n.t('scope.trigger')}</div>
-        <div class="bi-row">
+        <div class="bi-row bi-row--tight">
+          <span class="bi-section-hdr" data-k="scope.trigger">${i18n.t('scope.trigger')}</span>
           <select class="bi-select bi-trig-src" aria-label="${i18n.t('scope.trigSrc')}">
             <option value="0">CH1</option>
             <option value="1">CH2</option>
@@ -112,6 +109,11 @@ export function createScopePanel(inst, ctxObj) {
           </select>
           <button type="button" class="bi-btn bi-rearm-btn" data-act="rearm">${i18n.t('scope.rearm')}</button>
         </div>
+      </div>
+
+      <div class="bi-scope-knobs-strip">
+        <div class="bi-knobs-pair bi-ch-knobs"></div>
+        <div class="bi-knobs-divider" aria-hidden="true"></div>
         <div class="bi-knobs-row bi-time-trig-knobs"></div>
       </div>
     </aside>
@@ -141,7 +143,7 @@ export function createScopePanel(inst, ctxObj) {
     value: st.channels[0].voltsPerDiv,
     steps: VOLTS_DIV_STEPS,
     unit: 'V',
-    size: 42,
+    size: 34,
     onChange(v) {
       st.channels[activeCh].voltsPerDiv = v;
       onStateChange?.();
@@ -155,7 +157,7 @@ export function createScopePanel(inst, ctxObj) {
     max: 20,
     step: 0.1,
     unit: 'V',
-    size: 42,
+    size: 34,
     onChange(v) {
       st.channels[activeCh].offset = v;
       onStateChange?.();
@@ -168,7 +170,7 @@ export function createScopePanel(inst, ctxObj) {
     value: st.timePerDiv,
     steps: TIME_DIV_STEPS,
     unit: 's',
-    size: 42,
+    size: 34,
     onChange(v) {
       st.timePerDiv = v;
       onStateChange?.();
@@ -182,7 +184,7 @@ export function createScopePanel(inst, ctxObj) {
     max: 15,
     step: 0.05,
     unit: 'V',
-    size: 42,
+    size: 34,
     onChange(v) {
       st.trigger.level = v;
       onStateChange?.();
@@ -194,7 +196,7 @@ export function createScopePanel(inst, ctxObj) {
     value: st.trigger.holdoff,
     steps: [0, 1e-6, 5e-6, 20e-6, 100e-6, 500e-6, 1e-3, 5e-3, 20e-3],
     unit: 's',
-    size: 42,
+    size: 34,
     onChange(v) {
       st.trigger.holdoff = v;
       onStateChange?.();
@@ -572,9 +574,14 @@ export function createScopePanel(inst, ctxObj) {
         const y2 = st.cursors.y2 * h;
         ctx.beginPath(); ctx.moveTo(0, y1); ctx.lineTo(w, y1); ctx.moveTo(0, y2); ctx.lineTo(w, y2); ctx.stroke();
         const chRef = st.channels[activeCh];
+        const chFullScale = 8 * Math.max(1e-6, chRef.voltsPerDiv);
         const v1 = (0.5 - st.cursors.y1) * 8 * chRef.voltsPerDiv - chRef.offset;
         const v2 = (0.5 - st.cursors.y2) * 8 * chRef.voltsPerDiv - chRef.offset;
-        hudParts.push(`V1 ${formatSignedEng(v1, 'V', 3)}`, `V2 ${formatSignedEng(v2, 'V', 3)}`, `ΔV ${formatEng(Math.abs(v2 - v1), 'V', 3)}`);
+        hudParts.push(
+          `V1 ${formatReadout(v1, 'V', { sig: 3, fullScale: chFullScale, signed: true })}`,
+          `V2 ${formatReadout(v2, 'V', { sig: 3, fullScale: chFullScale, signed: true })}`,
+          `ΔV ${formatReadout(Math.abs(v2 - v1), 'V', { sig: 3, fullScale: chFullScale })}`,
+        );
       }
       if (cm === 't' || cm === 'both') {
         const x1 = st.cursors.x1 * w;
@@ -589,14 +596,17 @@ export function createScopePanel(inst, ctxObj) {
 
     // Measurements strip (throttled ~10 Hz)
     if ((measTick++ % 6) === 0) {
-      const activeSig = chData[activeCh] || chData.find(Boolean);
+      const measIdx = chData[activeCh] ? activeCh : chData.findIndex(Boolean);
+      const activeSig = measIdx >= 0 ? chData[measIdx] : null;
       if (activeSig) {
         const m = measureWaveform(activeSig.t, activeSig.y);
         inst.lastMeas = m;
+        const chCfg = st.channels[measIdx];
+        const chFs = 8 * Math.max(1e-6, chCfg.voltsPerDiv);
         measStrip.innerHTML = `
-          <span>${i18n.t('scope.vpp')}: <b>${formatEng(m.vpp, 'V', 3)}</b></span>
-          <span>${i18n.t('scope.vrms')}: <b>${formatEng(m.vrms, 'V', 3)}</b></span>
-          <span>${i18n.t('scope.vavg')}: <b>${formatSignedEng(m.vavg, 'V', 3)}</b></span>
+          <span>${i18n.t('scope.vpp')}: <b>${formatReadout(m.vpp, 'V', { sig: 3, fullScale: chFs })}</b></span>
+          <span>${i18n.t('scope.vrms')}: <b>${formatReadout(m.vrms, 'V', { sig: 3, fullScale: chFs })}</b></span>
+          <span>${i18n.t('scope.vavg')}: <b>${formatReadout(m.vavg, 'V', { sig: 3, fullScale: chFs, signed: true })}</b></span>
           <span>${i18n.t('scope.freq')}: <b>${Number.isFinite(m.freq) ? formatEng(m.freq, 'Hz', 4) : '—'}</b></span>
           <span>${i18n.t('scope.period')}: <b>${Number.isFinite(m.period) ? formatEng(m.period, 's', 3) : '—'}</b></span>
           <span>${i18n.t('scope.duty')}: <b>${Number.isFinite(m.dutyPct) ? m.dutyPct.toFixed(1) + ' %' : '—'}</b></span>

@@ -1,0 +1,267 @@
+{
+  "format": "barq",
+  "version": 1,
+  "meta": {
+    "title": {
+      "ar": "مقوّم موجة كاملة ثنائي الصمامات",
+      "en": "Full-Wave Center-Tap Rectifier"
+    },
+    "description": {
+      "ar": "مقوّم موجة كاملة بمصدرين متعاكسَي الطور (180°) وثنائيَي 1N4007 مع مكثّف تنعيم.",
+      "en": "Two-diode full-wave rectifier fed by anti-phase AC sources with capacitive smoothing."
+    },
+    "author": "BARQ",
+    "created": "2026-11-25T00:00:00Z",
+    "modified": "2026-11-25T00:00:00Z",
+    "tags": [
+      "analog",
+      "diode",
+      "rectifier",
+      "power"
+    ]
+  },
+  "parts": [
+    {
+      "id": "V1",
+      "type": "VSIN",
+      "x": 4,
+      "y": 5,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "VO": 0,
+        "VA": 10,
+        "f": 50,
+        "phase": 0
+      }
+    },
+    {
+      "id": "V2",
+      "type": "VSIN",
+      "x": 4,
+      "y": 13,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "VO": 0,
+        "VA": 10,
+        "f": 50,
+        "phase": 180
+      }
+    },
+    {
+      "id": "D1",
+      "type": "D",
+      "x": 11,
+      "y": 3,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "model": "1N4007"
+      }
+    },
+    {
+      "id": "D2",
+      "type": "D",
+      "x": 11,
+      "y": 15,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "model": "1N4007"
+      }
+    },
+    {
+      "id": "C1",
+      "type": "CPOL",
+      "x": 18,
+      "y": 9,
+      "rot": 90,
+      "mirror": false,
+      "params": {
+        "C": 0.0001,
+        "vmax": 25
+      }
+    },
+    {
+      "id": "R1",
+      "type": "R",
+      "x": 23,
+      "y": 9,
+      "rot": 90,
+      "mirror": false,
+      "params": {
+        "R": 1000
+      }
+    },
+    {
+      "id": "GND1",
+      "type": "GND",
+      "x": 4,
+      "y": 9,
+      "rot": 0,
+      "mirror": false,
+      "params": {}
+    },
+    {
+      "id": "GND2",
+      "type": "GND",
+      "x": 20,
+      "y": 18,
+      "rot": 0,
+      "mirror": false,
+      "params": {}
+    },
+    {
+      "id": "LBL_1",
+      "type": "LABEL",
+      "x": 23,
+      "y": 7,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "name": "vdc"
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "points": [
+        [
+          4,
+          3
+        ],
+        [
+          9,
+          3
+        ]
+      ]
+    },
+    {
+      "id": "w2",
+      "points": [
+        [
+          4,
+          7
+        ],
+        [
+          4,
+          9
+        ]
+      ]
+    },
+    {
+      "id": "w3",
+      "points": [
+        [
+          4,
+          11
+        ],
+        [
+          4,
+          9
+        ]
+      ]
+    },
+    {
+      "id": "w4",
+      "points": [
+        [
+          4,
+          15
+        ],
+        [
+          9,
+          15
+        ]
+      ]
+    },
+    {
+      "id": "w5",
+      "points": [
+        [
+          13,
+          3
+        ],
+        [
+          18,
+          3
+        ],
+        [
+          18,
+          7
+        ]
+      ]
+    },
+    {
+      "id": "w6",
+      "points": [
+        [
+          13,
+          15
+        ],
+        [
+          18,
+          15
+        ],
+        [
+          18,
+          7
+        ]
+      ]
+    },
+    {
+      "id": "w7",
+      "points": [
+        [
+          18,
+          7
+        ],
+        [
+          23,
+          7
+        ]
+      ]
+    },
+    {
+      "id": "w8",
+      "points": [
+        [
+          18,
+          11
+        ],
+        [
+          18,
+          18
+        ],
+        [
+          20,
+          18
+        ]
+      ]
+    },
+    {
+      "id": "w9",
+      "points": [
+        [
+          23,
+          11
+        ],
+        [
+          23,
+          18
+        ],
+        [
+          20,
+          18
+        ]
+      ]
+    }
+  ],
+  "probes": [],
+  "sim": {
+    "mode": "realtime",
+    "speed": 0.01
+  }
+}

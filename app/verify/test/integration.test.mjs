@@ -187,19 +187,24 @@ test('CONTRACT §8.2: A03 device interface & analog/mixed catalog coverage', (t)
 });
 
 test('CONTRACT §3 ↔ A06: every catalog part has a schematic symbol', async (t) => {
-  const symMod = await importOptional('editor/symbols.js') || await importOptional('editor/index.js');
+  const symMod = await importOptional('editor/symbols/index.js') || await importOptional('editor/symbols.js') || await importOptional('editor/index.js');
   if (!symMod) {
-    t.skip('Awaiting A06 editor/symbols.js or editor/index.js');
+    t.skip('Awaiting A06 editor/symbols/index.js or editor/index.js');
     return;
   }
-  const hasSymbol = symMod.hasSymbol || symMod.getSymbol || symMod.symbols;
+  const hasSymbol = symMod.hasSymbolDrawer || symMod.hasSymbol || symMod.getSymbol || symMod.symbols;
   if (!hasSymbol) {
     t.skip('A06 symbol registry export not present yet');
     return;
   }
   for (const entry of catalogMod.list()) {
-    const sym = typeof hasSymbol === 'function' ? hasSymbol(entry.type) : hasSymbol[entry.type];
-    assert.ok(sym, `Catalog part "${entry.type}" missing symbol in A06`);
+    if (symMod.hasSymbolDrawer) {
+      assert.ok(symMod.hasSymbolDrawer(entry.type, 'iec'), `Catalog part "${entry.type}" missing IEC symbol in A06`);
+      assert.ok(symMod.hasSymbolDrawer(entry.type, 'ansi'), `Catalog part "${entry.type}" missing ANSI symbol in A06`);
+    } else {
+      const sym = typeof hasSymbol === 'function' ? hasSymbol(entry.type) : hasSymbol[entry.type];
+      assert.ok(sym, `Catalog part "${entry.type}" missing symbol in A06`);
+    }
   }
 });
 

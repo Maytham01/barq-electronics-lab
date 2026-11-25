@@ -127,7 +127,7 @@ export function createCanvas2DRenderer(canvas) {
           const hover = netStateData[ni * 4 + 2] || 0;
           if (energy <= 0.005) continue;
 
-          const col = cachedColor(vNorm, theme);
+          const col = cachedColor(vNorm, theme).hex;
           const vMag = Math.abs(vNorm);
 
           ctx.beginPath();
@@ -178,9 +178,9 @@ export function createCanvas2DRenderer(canvas) {
             ctx.fillRect(-rx, -ry, rx * 2, ry * 2);
           } else if (type === EFFECT_TYPE.CAP_PLATES) {
             ctx.globalAlpha = Math.min(0.8, inten * 0.7);
-            ctx.fillStyle = cachedColor(aux0, theme);
+            ctx.fillStyle = cachedColor(aux0, theme).hex;
             ctx.fillRect(-rx * 0.28, -ry * 0.6, rx * 0.12, ry * 1.2);
-            ctx.fillStyle = cachedColor(aux1, theme);
+            ctx.fillStyle = cachedColor(aux1, theme).hex;
             ctx.fillRect(rx * 0.16, -ry * 0.6, rx * 0.12, ry * 1.2);
           } else if (type === EFFECT_TYPE.INDUCTOR_RINGS) {
             ctx.strokeStyle = isNight ? '#47C9D6' : '#1C7894';
@@ -204,14 +204,14 @@ export function createCanvas2DRenderer(canvas) {
             ctx.fill();
           } else if (type === EFFECT_TYPE.JUNCTION_PULSE) {
             const pulse = reducedMotion ? 1 : 0.84 + 0.16 * Math.sin(time * 4.5 + aux1);
-            ctx.globalAlpha = Math.min(0.85, inten * 0.72);
-            ctx.fillStyle = cachedColor(aux0, theme);
+            ctx.globalAlpha = Math.min(0.60, inten * 0.50);
+            ctx.fillStyle = cachedColor(aux0, theme).hex;
             ctx.beginPath();
-            ctx.arc(0, 0, rx * 0.38 * pulse, 0, Math.PI * 2);
+            ctx.arc(0, 0, rx * 0.34 * pulse, 0, Math.PI * 2);
             ctx.fill();
           } else if (type === EFFECT_TYPE.FAULT_HALO) {
             const flick = reducedMotion ? 0.85 : 0.6 + 0.4 * Math.sin(time * 13 + aux0);
-            ctx.strokeStyle = isNight ? '#FF5D73' : '#D92B48';
+            ctx.strokeStyle = isNight ? '#FF5D73' : '#C72D44';
             ctx.lineWidth = 2.2;
             ctx.globalAlpha = flick * 0.88;
             ctx.beginPath();
@@ -251,28 +251,41 @@ export function createCanvas2DRenderer(canvas) {
           const tailPx = Math.max(6, cometData[b + 6] * pxPerWorld);
           const alpha = cometData[b + 7];
           if (alpha <= 0.01) continue;
+          if (sx < -tailPx - 8 || sy < -tailPx - 8 || sx > cssWidth + tailPx + 8 || sy > cssHeight + tailPx + 8) continue;
 
+          const headR = 1.85 * zoomScale * size;
           const tx = sx - dx * tailPx;
           const ty = sy - dy * tailPx;
-          const col = cachedColor(vNorm, theme);
+          const px = -dy;
+          const py = dx;
+          const c = cachedColor(vNorm, theme);
 
+          // Tapered teardrop wake (avoids RGBA(0,0,0,0) mud on Day paper)
           const grad = ctx.createLinearGradient(sx, sy, tx, ty);
-          grad.addColorStop(0, isNight ? `rgba(255, 246, 224, ${alpha})` : `rgba(27, 26, 23, ${alpha})`);
-          grad.addColorStop(0.3, col);
-          grad.addColorStop(1, 'rgba(0,0,0,0)');
+          if (isNight) {
+            grad.addColorStop(0, `rgba(255, 246, 224, ${alpha * 0.95})`);
+            grad.addColorStop(0.28, `rgba(${c.r}, ${c.g}, ${c.b}, ${alpha * 0.82})`);
+            grad.addColorStop(1, `rgba(${c.r}, ${c.g}, ${c.b}, 0)`);
+          } else {
+            grad.addColorStop(0, `rgba(107, 75, 22, ${alpha * 0.92})`);
+            grad.addColorStop(0.35, `rgba(${c.r}, ${c.g}, ${c.b}, ${alpha * 0.72})`);
+            grad.addColorStop(1, `rgba(${c.r}, ${c.g}, ${c.b}, 0)`);
+          }
 
-          ctx.strokeStyle = grad;
-          ctx.lineWidth = 2.4 * zoomScale * size;
-          ctx.lineCap = 'round';
-          ctx.globalAlpha = alpha;
+          ctx.fillStyle = grad;
+          ctx.globalAlpha = 1;
           ctx.beginPath();
-          ctx.moveTo(sx, sy);
+          ctx.moveTo(sx + px * headR * 0.9, sy + py * headR * 0.9);
+          ctx.arc(sx, sy, headR * 0.9, Math.atan2(py, px), Math.atan2(-py, -px), true);
           ctx.lineTo(tx, ty);
-          ctx.stroke();
+          ctx.closePath();
+          ctx.fill();
 
-          ctx.fillStyle = isNight ? '#FFF6E0' : '#1B1A17';
+          // Bright pinpoint head core
+          ctx.fillStyle = isNight ? '#FFF6E0' : '#FFFDF6';
+          ctx.globalAlpha = isNight ? alpha * 0.96 : alpha * 0.85;
           ctx.beginPath();
-          ctx.arc(sx, sy, 2.0 * zoomScale * size, 0, Math.PI * 2);
+          ctx.arc(sx, sy, headR * (isNight ? 0.85 : 0.45), 0, Math.PI * 2);
           ctx.fill();
         }
       }

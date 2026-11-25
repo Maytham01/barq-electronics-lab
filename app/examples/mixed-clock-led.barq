@@ -1,0 +1,167 @@
+{
+  "format": "barq",
+  "version": 1,
+  "meta": {
+    "title": {
+      "ar": "جسر مختلط: ساعة رقمية تقود LED",
+      "en": "Mixed-Signal Bridge: Clock Driving LED"
+    },
+    "description": {
+      "ar": "مثال محاكاة هجينة يربط منبع ساعة رقمي وعازل منطقي عبر جسر D2A بمقاومة وصمام LED تماثلي.",
+      "en": "Co-simulation example bridging a digital clock and buffer into an analog resistor-LED load."
+    },
+    "author": "BARQ",
+    "created": "2026-11-25T00:00:00Z",
+    "modified": "2026-11-25T00:00:00Z",
+    "tags": [
+      "mixed",
+      "bridge",
+      "digital",
+      "led"
+    ]
+  },
+  "parts": [
+    {
+      "id": "CLK1",
+      "type": "CLOCK",
+      "x": 4,
+      "y": 6,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "f": 2,
+        "duty": 0.5,
+        "family": "cmos5"
+      }
+    },
+    {
+      "id": "U1",
+      "type": "BUF",
+      "x": 11,
+      "y": 6,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "tpd": 1e-8,
+        "family": "cmos5"
+      }
+    },
+    {
+      "id": "R1",
+      "type": "R",
+      "x": 18,
+      "y": 6,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "R": 220
+      }
+    },
+    {
+      "id": "LED1",
+      "type": "LED",
+      "x": 23,
+      "y": 10,
+      "rot": 90,
+      "mirror": false,
+      "params": {
+        "color": "blue",
+        "model": "LED_BLUE"
+      }
+    },
+    {
+      "id": "GND1",
+      "type": "GND",
+      "x": 23,
+      "y": 14,
+      "rot": 0,
+      "mirror": false,
+      "params": {}
+    },
+    {
+      "id": "LBL_1",
+      "type": "LABEL",
+      "x": 6,
+      "y": 6,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "name": "clk"
+      }
+    },
+    {
+      "id": "LBL_2",
+      "type": "LABEL",
+      "x": 23,
+      "y": 8,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "name": "vled"
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "points": [
+        [
+          6,
+          6
+        ],
+        [
+          8,
+          6
+        ]
+      ]
+    },
+    {
+      "id": "w2",
+      "points": [
+        [
+          14,
+          6
+        ],
+        [
+          16,
+          6
+        ]
+      ]
+    },
+    {
+      "id": "w3",
+      "points": [
+        [
+          20,
+          6
+        ],
+        [
+          23,
+          6
+        ],
+        [
+          23,
+          8
+        ]
+      ]
+    },
+    {
+      "id": "w4",
+      "points": [
+        [
+          23,
+          12
+        ],
+        [
+          23,
+          14
+        ]
+      ]
+    }
+  ],
+  "probes": [],
+  "sim": {
+    "mode": "realtime",
+    "speed": 1
+  }
+}

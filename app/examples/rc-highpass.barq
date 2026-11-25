@@ -1,0 +1,167 @@
+{
+  "format": "barq",
+  "version": 1,
+  "meta": {
+    "title": {
+      "ar": "مرشّح تمرير الترددات العالية RC",
+      "en": "RC High-Pass Filter"
+    },
+    "description": {
+      "ar": "مرشّح خامل يعيق التيار المستمر والترددات المنخفضة بتردد قطع fc ≈ 1.59 kHz.",
+      "en": "First-order passive RC high-pass filter blocking DC and attenuating below fc ≈ 1.59 kHz."
+    },
+    "author": "BARQ",
+    "created": "2026-11-25T00:00:00Z",
+    "modified": "2026-11-25T00:00:00Z",
+    "tags": [
+      "analog",
+      "filter",
+      "ac",
+      "bode"
+    ]
+  },
+  "parts": [
+    {
+      "id": "V1",
+      "type": "VSIN",
+      "x": 4,
+      "y": 8,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "VO": 0,
+        "VA": 5,
+        "f": 1590,
+        "acmag": 1
+      }
+    },
+    {
+      "id": "C1",
+      "type": "C",
+      "x": 10,
+      "y": 4,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "C": 1e-7
+      }
+    },
+    {
+      "id": "R1",
+      "type": "R",
+      "x": 15,
+      "y": 8,
+      "rot": 90,
+      "mirror": false,
+      "params": {
+        "R": 1000
+      }
+    },
+    {
+      "id": "GND1",
+      "type": "GND",
+      "x": 10,
+      "y": 13,
+      "rot": 0,
+      "mirror": false,
+      "params": {}
+    },
+    {
+      "id": "LBL_1",
+      "type": "LABEL",
+      "x": 4,
+      "y": 6,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "name": "vin"
+      }
+    },
+    {
+      "id": "LBL_2",
+      "type": "LABEL",
+      "x": 15,
+      "y": 6,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "name": "vout"
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "points": [
+        [
+          4,
+          6
+        ],
+        [
+          4,
+          4
+        ],
+        [
+          8,
+          4
+        ]
+      ]
+    },
+    {
+      "id": "w2",
+      "points": [
+        [
+          12,
+          4
+        ],
+        [
+          15,
+          4
+        ],
+        [
+          15,
+          6
+        ]
+      ]
+    },
+    {
+      "id": "w3",
+      "points": [
+        [
+          4,
+          10
+        ],
+        [
+          4,
+          13
+        ],
+        [
+          10,
+          13
+        ]
+      ]
+    },
+    {
+      "id": "w4",
+      "points": [
+        [
+          15,
+          10
+        ],
+        [
+          15,
+          13
+        ],
+        [
+          10,
+          13
+        ]
+      ]
+    }
+  ],
+  "probes": [],
+  "sim": {
+    "mode": "realtime",
+    "speed": 0.001
+  }
+}

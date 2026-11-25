@@ -41,9 +41,11 @@ describe('share.js — encodeShare & decodeShare', () => {
     const decoded = decodeShare(encoded);
     assert.deepEqual(decoded, doc);
 
-    // Also accepts #c=... and full URLs
+    // Also accepts #c=..., #share=..., and full URLs
     assert.deepEqual(decodeShare(`#c=${encoded}`), doc);
+    assert.deepEqual(decodeShare(`#share=${encoded}`), doc);
     assert.deepEqual(decodeShare(`https://barq.example/app/#c=${encoded}`), doc);
+    assert.deepEqual(decodeShare(`https://barq.example/app/#share=${encoded}`), doc);
   });
 
   it('rejects corrupted or wrong-version payloads', () => {

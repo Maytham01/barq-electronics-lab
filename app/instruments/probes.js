@@ -35,17 +35,22 @@ export function normalizeTarget(raw) {
 
 /**
  * Resolve the world [x, y] anchor coordinate for an instrument target on the schematic.
+ * Follows live part transforms when attached to a part or pin.
  */
 export function resolveTargetWorld(target, app) {
   if (!target) return null;
-  if (Array.isArray(target.world) && target.world.length >= 2 && Number.isFinite(target.world[0])) {
-    return target.world;
-  }
 
   const doc = app?.history?.doc;
-  if (target.part && target.pin && app?.editor?.pinWorld) {
-    const pt = app.editor.pinWorld(target.part, target.pin);
-    if (pt) return pt;
+  if (target.part && target.pin) {
+    if (app?.editor?.pinWorld) {
+      const pt = app.editor.pinWorld(target.part, target.pin);
+      if (pt) return pt;
+    }
+    const part = doc?.parts?.find((p) => p.id === target.part);
+    if (part && app?.model?.pinWorld) {
+      const pt = app.model.pinWorld(part, target.pin);
+      if (pt) return pt;
+    }
   }
 
   if (target.part && doc?.parts) {
@@ -53,6 +58,10 @@ export function resolveTargetWorld(target, app) {
     if (part && Number.isFinite(part.x) && Number.isFinite(part.y)) {
       return [part.x, part.y];
     }
+  }
+
+  if (Array.isArray(target.world) && target.world.length >= 2 && Number.isFinite(target.world[0])) {
+    return target.world;
   }
 
   if (target.net && app?.editor?.wireGeometry) {
@@ -70,12 +79,17 @@ export function resolveTargetWorld(target, app) {
     try {
       const conn = app.model.connectivity(doc);
       const netObj = conn.nets.find((n) => n.id === target.net);
-      if (netObj?.pins?.length && app?.editor?.pinWorld) {
-        const pt = app.editor.pinWorld(netObj.pins[0].part, netObj.pins[0].pin);
-        if (pt) return pt;
-      }
-      if (netObj?.pins?.length && doc.parts) {
-        const part = doc.parts.find((p) => p.id === netObj.pins[0].part);
+      if (netObj?.pins?.length) {
+        const firstPin = netObj.pins[0];
+        if (app?.editor?.pinWorld) {
+          const pt = app.editor.pinWorld(firstPin.part, firstPin.pin);
+          if (pt) return pt;
+        }
+        const part = doc.parts?.find((p) => p.id === firstPin.part);
+        if (part && app?.model?.pinWorld) {
+          const pt = app.model.pinWorld(part, firstPin.pin);
+          if (pt) return pt;
+        }
         if (part) return [part.x, part.y];
       }
     } catch {
@@ -83,6 +97,40 @@ export function resolveTargetWorld(target, app) {
     }
   }
 
+  return null;
+}
+
+/**
+ * Resolve the two primary pin net IDs for a part (e.g. for across-part voltage/resistance).
+ */
+export function resolvePartPinNets(partId, app) {
+  const doc = app?.history?.doc;
+  if (!partId || !doc || !app?.model?.connectivity) return null;
+  try {
+    const conn = app.model.connectivity(doc);
+    const partObj = doc.parts?.find((p) => p.id === partId);
+    const catPart = app?.catalog?.part?.(partObj?.type)
+      || app?.catalog?.catalog?.[partObj?.type]
+      || app?.model?.catalog?.[partObj?.type];
+    if (partObj && catPart?.pins?.length >= 2) {
+      const netA = conn.pinNet[`${partId}.${catPart.pins[0].id}`];
+      const netB = conn.pinNet[`${partId}.${catPart.pins[1].id}`];
+      if (netA || netB) return { netA: netA || '0', netB: netB || '0', pinA: catPart.pins[0].id };
+    }
+    const pinKeys = Object.keys(conn.pinNet).filter((k) => k.startsWith(`${partId}.`));
+    if (pinKeys.length >= 2) {
+      return {
+        netA: conn.pinNet[pinKeys[0]],
+        netB: conn.pinNet[pinKeys[1]],
+        pinA: pinKeys[0].slice(partId.length + 1),
+      };
+    }
+    if (pinKeys.length === 1) {
+      return { netA: conn.pinNet[pinKeys[0]], netB: '0', pinA: pinKeys[0].slice(partId.length + 1) };
+    }
+  } catch {
+    // ignore incomplete docs
+  }
   return null;
 }
 
@@ -145,7 +193,8 @@ function cloneDocSafe(doc) {
   return JSON.parse(JSON.stringify(doc));
 }
 
-function findNetPoint(doc, netId, model) {
+function findNetPoint(doc, netId, app) {
+  const model = app?.model;
   if (!doc || !model?.connectivity) return null;
   const conn = model.connectivity(doc);
   const net = conn.nets.find((n) => n.id === netId);
@@ -154,11 +203,20 @@ function findNetPoint(doc, netId, model) {
     const w = doc.wires.find((wi) => wi.id === net.wires[0]);
     if (w?.points?.length) return w.points[0];
   }
-  if (net.pins?.length && doc.parts && model.catalog) {
-    const p = doc.parts.find((pt) => pt.id === net.pins[0].part);
-    const def = model.catalog?.[p?.type];
-    const pin = def?.pins?.find((pn) => pn.id === net.pins[0].pin);
-    if (p && pin) return [p.x + pin.x, p.y + pin.y];
+  if (net.pins?.length && doc.parts) {
+    const pinRef = net.pins[0];
+    const p = doc.parts.find((pt) => pt.id === pinRef.part);
+    if (p && model.pinWorld) {
+      const pt = model.pinWorld(p, pinRef.pin);
+      if (pt) return pt;
+    }
+    const def = app?.catalog?.part?.(p?.type)
+      || app?.catalog?.catalog?.[p?.type]
+      || model.catalog?.[p?.type];
+    const pin = def?.pins?.find((pn) => pn.id === pinRef.pin);
+    if (p && pin) {
+      return model.transformPoint ? model.transformPoint(p, [pin.x, pin.y]) : [p.x + pin.x, p.y + pin.y];
+    }
   }
   return null;
 }
@@ -194,28 +252,19 @@ export async function measureResistanceOnCopy(app, target = {}) {
 
   let netA = target.net || 'VOUT';
   let netB = target.netB || '0';
-  if (target.part && app?.model?.connectivity) {
-    try {
-      const conn = app.model.connectivity(baseDoc);
-      const partObj = baseDoc.parts?.find((p) => p.id === target.part);
-      const pinKeys = Object.keys(conn.pinNet).filter((k) => k.startsWith(`${target.part}.`));
-      if (pinKeys.length >= 2) {
-        netA = conn.pinNet[pinKeys[0]];
-        netB = conn.pinNet[pinKeys[1]];
-      } else if (partObj) {
-        netA = conn.pinNet[`${partObj.id}.a`] || netA;
-        netB = conn.pinNet[`${partObj.id}.b`] || netB;
-      }
-    } catch {
-      // fall through
+  if (target.part) {
+    const partNets = resolvePartPinNets(target.part, app);
+    if (partNets) {
+      netA = partNets.netA;
+      netB = partNets.netB;
     }
   }
 
   if (netA === netB) return { ok: true, r: 0 };
 
   const iTest = 1e-3; // 1 mA test injection
-  const ptA = findNetPoint(baseDoc, netA, app?.model);
-  const ptB = netB === '0' ? null : findNetPoint(baseDoc, netB, app?.model);
+  const ptA = findNetPoint(baseDoc, netA, app);
+  const ptB = netB === '0' ? null : findNetPoint(baseDoc, netB, app);
   const labelA = `__DMM_NA`;
   const labelB = `__DMM_NB`;
 
@@ -235,19 +284,31 @@ export async function measureResistanceOnCopy(app, target = {}) {
   } else if (ptB) {
     copy.parts.push({ id: '__DMM_LB', type: 'LABEL', x: ptB[0], y: ptB[1], rot: 0, params: { name: labelB } });
     copy.parts.push({ id: '__DMM_LB2', type: 'LABEL', x: 910, y: 898, rot: 0, params: { name: labelB } });
-    // High-value bleed resistor to ground ensures floating subcircuits converge
-    copy.parts.push({ id: '__DMM_BLEED', type: 'R', x: 920, y: 900, rot: 90, params: { R: 1e10 } });
-    copy.parts.push({ id: '__DMM_LB3', type: 'LABEL', x: 922, y: 900, rot: 0, params: { name: labelB } });
+    // High-value bleed resistor to ground ensures floating subcircuits converge (rot:0 -> a=(918,900), b=(922,900))
+    copy.parts.push({ id: '__DMM_BLEED', type: 'R', x: 920, y: 900, rot: 0, params: { R: 1e10 } });
     copy.parts.push({ id: '__DMM_G3', type: 'GND', x: 918, y: 900, rot: 0, params: {} });
+    copy.parts.push({ id: '__DMM_LB3', type: 'LABEL', x: 922, y: 900, rot: 0, params: { name: labelB } });
   } else {
     copy.parts.push({ id: '__DMM_LB2', type: 'LABEL', x: 910, y: 898, rot: 0, params: { name: netB } });
+  }
+
+  let actualNetA = ptA ? labelA : netA;
+  let actualNetB = netB === '0' ? '0' : (ptB ? labelB : netB);
+  if (app?.model?.connectivity) {
+    try {
+      const copyConn = app.model.connectivity(copy);
+      actualNetA = copyConn.pinNet['__DMM_LA2.n'] || actualNetA;
+      if (netB !== '0') actualNetB = copyConn.pinNet['__DMM_LB2.n'] || actualNetB;
+    } catch {
+      // fall through
+    }
   }
 
   const res = await session.analyze('op', { doc: copy });
   if (!res?.ok || !res.v) return { ok: false, r: NaN };
 
-  const vA = res.v[ptA ? labelA : netA] ?? res.v[netA];
-  const vB = netB === '0' ? 0 : (res.v[ptB ? labelB : netB] ?? res.v[netB] ?? 0);
+  const vA = res.v[actualNetA] ?? res.v[labelA] ?? res.v[netA];
+  const vB = actualNetB === '0' ? 0 : (res.v[actualNetB] ?? res.v[labelB] ?? res.v[netB] ?? 0);
   if (!Number.isFinite(vA) || !Number.isFinite(vB)) return { ok: false, r: NaN };
 
   const r = Math.abs(vA - vB) / iTest;

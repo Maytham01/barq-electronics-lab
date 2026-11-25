@@ -1,0 +1,373 @@
+{
+  "format": "barq",
+  "version": 1,
+  "meta": {
+    "title": {
+      "ar": "تابع الباعث (المجمّع المشترك)",
+      "en": "BJT Emitter Follower Buffer"
+    },
+    "description": {
+      "ar": "مكبّر عازل بكسب جهد قريب من الوحدة وممانعة دخل عالية وممانعة خرج منخفضة.",
+      "en": "Unity-gain voltage buffer providing high input impedance and low output impedance."
+    },
+    "author": "BARQ",
+    "created": "2026-11-25T00:00:00Z",
+    "modified": "2026-11-25T00:00:00Z",
+    "tags": [
+      "analog",
+      "bjt",
+      "buffer",
+      "follower"
+    ]
+  },
+  "parts": [
+    {
+      "id": "VCC1",
+      "type": "VDC",
+      "x": 22,
+      "y": 6,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "V": 12
+      }
+    },
+    {
+      "id": "Vin",
+      "type": "VSIN",
+      "x": 3,
+      "y": 10,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "VO": 0,
+        "VA": 1,
+        "f": 1000
+      }
+    },
+    {
+      "id": "Cin",
+      "type": "C",
+      "x": 7,
+      "y": 8,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "C": 0.00001
+      }
+    },
+    {
+      "id": "R1",
+      "type": "R",
+      "x": 11,
+      "y": 4,
+      "rot": 90,
+      "mirror": false,
+      "params": {
+        "R": 22000
+      }
+    },
+    {
+      "id": "R2",
+      "type": "R",
+      "x": 11,
+      "y": 12,
+      "rot": 90,
+      "mirror": false,
+      "params": {
+        "R": 22000
+      }
+    },
+    {
+      "id": "Q1",
+      "type": "NPN",
+      "x": 16,
+      "y": 8,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "model": "2N2222"
+      }
+    },
+    {
+      "id": "Re",
+      "type": "R",
+      "x": 17,
+      "y": 12,
+      "rot": 90,
+      "mirror": false,
+      "params": {
+        "R": 1000
+      }
+    },
+    {
+      "id": "Cout",
+      "type": "C",
+      "x": 20,
+      "y": 10,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "C": 0.00001
+      }
+    },
+    {
+      "id": "RL",
+      "type": "R",
+      "x": 26,
+      "y": 12,
+      "rot": 90,
+      "mirror": false,
+      "params": {
+        "R": 1000
+      }
+    },
+    {
+      "id": "GND1",
+      "type": "GND",
+      "x": 17,
+      "y": 16,
+      "rot": 0,
+      "mirror": false,
+      "params": {}
+    },
+    {
+      "id": "LBL_1",
+      "type": "LABEL",
+      "x": 3,
+      "y": 8,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "name": "vin"
+      }
+    },
+    {
+      "id": "LBL_2",
+      "type": "LABEL",
+      "x": 26,
+      "y": 10,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "name": "vout"
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "points": [
+        [
+          22,
+          4
+        ],
+        [
+          22,
+          1
+        ],
+        [
+          11,
+          1
+        ],
+        [
+          11,
+          2
+        ]
+      ]
+    },
+    {
+      "id": "w2",
+      "points": [
+        [
+          22,
+          4
+        ],
+        [
+          22,
+          1
+        ],
+        [
+          17,
+          1
+        ],
+        [
+          17,
+          6
+        ]
+      ]
+    },
+    {
+      "id": "w3",
+      "points": [
+        [
+          3,
+          8
+        ],
+        [
+          5,
+          8
+        ]
+      ]
+    },
+    {
+      "id": "w4",
+      "points": [
+        [
+          9,
+          8
+        ],
+        [
+          14,
+          8
+        ]
+      ]
+    },
+    {
+      "id": "w5",
+      "points": [
+        [
+          11,
+          6
+        ],
+        [
+          11,
+          8
+        ],
+        [
+          14,
+          8
+        ]
+      ]
+    },
+    {
+      "id": "w6",
+      "points": [
+        [
+          11,
+          10
+        ],
+        [
+          11,
+          8
+        ],
+        [
+          14,
+          8
+        ]
+      ]
+    },
+    {
+      "id": "w7",
+      "points": [
+        [
+          17,
+          10
+        ],
+        [
+          18,
+          10
+        ]
+      ]
+    },
+    {
+      "id": "w8",
+      "points": [
+        [
+          22,
+          10
+        ],
+        [
+          26,
+          10
+        ]
+      ]
+    },
+    {
+      "id": "w9",
+      "points": [
+        [
+          3,
+          12
+        ],
+        [
+          3,
+          16
+        ],
+        [
+          17,
+          16
+        ]
+      ]
+    },
+    {
+      "id": "w10",
+      "points": [
+        [
+          11,
+          14
+        ],
+        [
+          11,
+          16
+        ],
+        [
+          17,
+          16
+        ]
+      ]
+    },
+    {
+      "id": "w11",
+      "points": [
+        [
+          17,
+          14
+        ],
+        [
+          17,
+          16
+        ]
+      ]
+    },
+    {
+      "id": "w12",
+      "points": [
+        [
+          26,
+          14
+        ],
+        [
+          26,
+          16
+        ],
+        [
+          17,
+          16
+        ]
+      ]
+    },
+    {
+      "id": "w13",
+      "points": [
+        [
+          22,
+          8
+        ],
+        [
+          22,
+          16
+        ],
+        [
+          17,
+          16
+        ]
+      ]
+    }
+  ],
+  "probes": [],
+  "sim": {
+    "mode": "realtime",
+    "speed": 0.001
+  }
+}

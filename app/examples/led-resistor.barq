@@ -1,0 +1,153 @@
+{
+  "format": "barq",
+  "version": 1,
+  "meta": {
+    "title": {
+      "ar": "إضاءة LED مع مقاومة تحديد التيار",
+      "en": "LED with Current-Limiting Resistor"
+    },
+    "description": {
+      "ar": "دارة أساسية لتشغيل صمام ثنائي باعث للضوء بأمان عبر مقاومة 220 أوم على جهد 5 فولت.",
+      "en": "Basic 5 V LED indicator circuit with a 220 Ω current-limiting resistor (~14 mA)."
+    },
+    "author": "BARQ",
+    "created": "2026-11-25T00:00:00Z",
+    "modified": "2026-11-25T00:00:00Z",
+    "tags": [
+      "analog",
+      "led",
+      "beginner"
+    ]
+  },
+  "parts": [
+    {
+      "id": "V1",
+      "type": "VDC",
+      "x": 4,
+      "y": 8,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "V": 5
+      }
+    },
+    {
+      "id": "R1",
+      "type": "R",
+      "x": 10,
+      "y": 4,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "R": 220
+      }
+    },
+    {
+      "id": "LED1",
+      "type": "LED",
+      "x": 16,
+      "y": 8,
+      "rot": 90,
+      "mirror": false,
+      "params": {
+        "color": "red",
+        "model": "LED_RED"
+      }
+    },
+    {
+      "id": "GND1",
+      "type": "GND",
+      "x": 10,
+      "y": 13,
+      "rot": 0,
+      "mirror": false,
+      "params": {}
+    },
+    {
+      "id": "LBL_1",
+      "type": "LABEL",
+      "x": 16,
+      "y": 6,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "name": "va"
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "points": [
+        [
+          4,
+          6
+        ],
+        [
+          4,
+          4
+        ],
+        [
+          8,
+          4
+        ]
+      ]
+    },
+    {
+      "id": "w2",
+      "points": [
+        [
+          12,
+          4
+        ],
+        [
+          16,
+          4
+        ],
+        [
+          16,
+          6
+        ]
+      ]
+    },
+    {
+      "id": "w3",
+      "points": [
+        [
+          4,
+          10
+        ],
+        [
+          4,
+          13
+        ],
+        [
+          10,
+          13
+        ]
+      ]
+    },
+    {
+      "id": "w4",
+      "points": [
+        [
+          16,
+          10
+        ],
+        [
+          16,
+          13
+        ],
+        [
+          10,
+          13
+        ]
+      ]
+    }
+  ],
+  "probes": [],
+  "sim": {
+    "mode": "realtime",
+    "speed": 1
+  }
+}

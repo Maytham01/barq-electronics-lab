@@ -1,0 +1,744 @@
+[
+  {
+    "slug": "half-adder",
+    "category": "digital",
+    "level": 1,
+    "parts": 6,
+    "title": {
+      "ar": "جامع نصفي (Half Adder)",
+      "en": "Half Adder"
+    },
+    "description": {
+      "ar": "دارة جمع ثنائية من بتّين باستخدام بوّابة XOR للمجموع وبوّابة AND للحمل.",
+      "en": "Single-bit binary half adder using an XOR gate for Sum and an AND gate for Carry."
+    },
+    "tags": [
+      "digital",
+      "combinational",
+      "arithmetic"
+    ]
+  },
+  {
+    "slug": "sr-latch",
+    "category": "digital",
+    "level": 1,
+    "parts": 6,
+    "title": {
+      "ar": "ماسِك SR ببوّابتَي NOR",
+      "en": "SR Latch (Cross-Coupled NOR)"
+    },
+    "description": {
+      "ar": "عنصر ذاكرة ثنائي الاستقرار من بوّابتَي NOR متصالبتَي التغذية الراجعة.",
+      "en": "Bistable 1-bit memory built from two cross-coupled NOR gates."
+    },
+    "tags": [
+      "digital",
+      "sequential",
+      "latch"
+    ]
+  },
+  {
+    "slug": "decoder-2to4",
+    "category": "digital",
+    "level": 2,
+    "parts": 8,
+    "title": {
+      "ar": "مفكّك شيفرة 2 إلى 4 خطوط",
+      "en": "2-to-4 Line Decoder"
+    },
+    "description": {
+      "ar": "مفكّك شيفرة ثنائي بمدخلَي عنوان (A0، A1) ومدخل تمكين (EN) لتفعيل أحد المخارج الأربعة.",
+      "en": "Binary 2-to-4 decoder with two address inputs (A0, A1) and an active-high enable (EN)."
+    },
+    "tags": [
+      "digital",
+      "combinational",
+      "decoder"
+    ]
+  },
+  {
+    "slug": "clock-divider",
+    "category": "digital",
+    "level": 2,
+    "parts": 8,
+    "title": {
+      "ar": "مقسّم تردّد الساعة (÷2، ÷4، ÷8)",
+      "en": "Clock Divider (/2, /4, /8)"
+    },
+    "description": {
+      "ar": "سلسلة من ثلاثة قلّابات D بتوصيل تبديل (Q̅ إلى D) لتقسيم تردّد الساعة على 2 و4 و8.",
+      "en": "Three cascaded D flip-flops wired in toggle configuration (Q̅ to D) dividing clock frequency by 2, 4, and 8."
+    },
+    "tags": [
+      "digital",
+      "sequential",
+      "divider"
+    ]
+  },
+  {
+    "slug": "counter-7seg",
+    "category": "digital",
+    "level": 2,
+    "parts": 5,
+    "title": {
+      "ar": "عدّاد 4 بت مع شاشة سبع قطع",
+      "en": "4-Bit Counter + 7-Segment Display"
+    },
+    "description": {
+      "ar": "عدّاد ثنائي متزامن 4 بت يقود مفكّك BCD إلى 7 قطع لعرض الأرقام 0–F.",
+      "en": "Synchronous 4-bit binary counter driving a BCD-to-7-segment decoder and 7-segment display."
+    },
+    "tags": [
+      "digital",
+      "counter",
+      "display"
+    ]
+  },
+  {
+    "slug": "traffic-lights",
+    "category": "digital",
+    "level": 3,
+    "parts": 9,
+    "title": {
+      "ar": "آلة حالة لإشارات المرور",
+      "en": "Traffic Light State Machine"
+    },
+    "description": {
+      "ar": "آلة حالة محدودة بقلّابَي D تتنقل دوريّاً بين الأخضر (00) والأصفر (01) والأحمر (10).",
+      "en": "2-bit finite-state machine cycling periodically through Green (00), Yellow (01), and Red (10)."
+    },
+    "tags": [
+      "digital",
+      "fsm",
+      "sequential"
+    ]
+  },
+  {
+    "slug": "voltage-divider",
+    "category": "analog",
+    "level": 1,
+    "parts": 6,
+    "title": {
+      "ar": "مقسّم الجهد المقاومي",
+      "en": "Resistive Voltage Divider"
+    },
+    "description": {
+      "ar": "دارة أساسية بمقاومتين على التوالي لتجزئة مصدر 10 فولت إلى 5 فولت.",
+      "en": "Classic two-resistor series divider scaling a 10 V supply down to 5 V."
+    },
+    "tags": [
+      "analog",
+      "dc",
+      "divider",
+      "ohm"
+    ]
+  },
+  {
+    "slug": "rc-transient",
+    "category": "analog",
+    "level": 1,
+    "parts": 6,
+    "title": {
+      "ar": "استجابة دارة RC للخطوة",
+      "en": "RC Step Transient Response"
+    },
+    "description": {
+      "ar": "شحن وتفريغ مكثّف عبر مقاومة بثابت زمني τ = RC = 1 مللي ثانية.",
+      "en": "Capacitor charging and discharging through a resistor with time constant τ = RC = 1 ms."
+    },
+    "tags": [
+      "analog",
+      "transient",
+      "rc"
+    ]
+  },
+  {
+    "slug": "rl-transient",
+    "category": "analog",
+    "level": 1,
+    "parts": 6,
+    "title": {
+      "ar": "استجابة دارة RL للخطوة",
+      "en": "RL Step Transient Response"
+    },
+    "description": {
+      "ar": "نمو واضمحلال التيار في ملف حثّي عبر مقاومة بثابت زمني τ = L/R = 100 ميكروثانية.",
+      "en": "Inductor current buildup and decay through a resistor with τ = L/R = 100 µs."
+    },
+    "tags": [
+      "analog",
+      "transient",
+      "rl"
+    ]
+  },
+  {
+    "slug": "rlc-transient",
+    "category": "analog",
+    "level": 2,
+    "parts": 7,
+    "title": {
+      "ar": "استجابة دارة RLC المتتالية (تخميد ناقص)",
+      "en": "Underdamped RLC Series Transient"
+    },
+    "description": {
+      "ar": "اهتزاز جهد المكثّف المضمحل في دارة RLC متتالية عند تعرّضها لجهد خطوة.",
+      "en": "Underdamped ringing oscillation of capacitor voltage in a series RLC circuit under step excitation."
+    },
+    "tags": [
+      "analog",
+      "transient",
+      "rlc",
+      "resonance"
+    ]
+  },
+  {
+    "slug": "rc-lowpass",
+    "category": "analog",
+    "level": 2,
+    "parts": 6,
+    "title": {
+      "ar": "مرشّح تمرير الترددات المنخفضة RC",
+      "en": "RC Low-Pass Filter"
+    },
+    "description": {
+      "ar": "مرشّح خامل من الدرجة الأولى بتردد قطع fc ≈ 1.59 kHz مع ميل −20 dB/عقد.",
+      "en": "First-order passive RC low-pass filter with cutoff frequency fc ≈ 1.59 kHz (-20 dB/decade roll-off)."
+    },
+    "tags": [
+      "analog",
+      "filter",
+      "ac",
+      "bode"
+    ]
+  },
+  {
+    "slug": "rc-highpass",
+    "category": "analog",
+    "level": 2,
+    "parts": 6,
+    "title": {
+      "ar": "مرشّح تمرير الترددات العالية RC",
+      "en": "RC High-Pass Filter"
+    },
+    "description": {
+      "ar": "مرشّح خامل يعيق التيار المستمر والترددات المنخفضة بتردد قطع fc ≈ 1.59 kHz.",
+      "en": "First-order passive RC high-pass filter blocking DC and attenuating below fc ≈ 1.59 kHz."
+    },
+    "tags": [
+      "analog",
+      "filter",
+      "ac",
+      "bode"
+    ]
+  },
+  {
+    "slug": "rlc-bandpass",
+    "category": "analog",
+    "level": 2,
+    "parts": 7,
+    "title": {
+      "ar": "مرشّح تمرير الحزمة RLC",
+      "en": "RLC Band-Pass Filter"
+    },
+    "description": {
+      "ar": "مرشّح رنين متسلسل RLC يُمرّر التردد المركزي f0 ≈ 1.59 kHz بأقصى سعة عبر المقاومة.",
+      "en": "Series RLC resonant band-pass filter passing signals centered around f0 ≈ 1.59 kHz across the output resistor."
+    },
+    "tags": [
+      "analog",
+      "filter",
+      "rlc",
+      "resonance",
+      "ac"
+    ]
+  },
+  {
+    "slug": "half-wave-rectifier",
+    "category": "analog",
+    "level": 2,
+    "parts": 7,
+    "title": {
+      "ar": "مقوّم نصف موجة مع مكثّف تنعيم",
+      "en": "Half-Wave Rectifier with Smoothing"
+    },
+    "description": {
+      "ar": "تحويل الجهد المتناوب إلى جهد مستمر نبضي باستخدام ثنائي 1N4007 وتنعيمه بمكثّف.",
+      "en": "AC-to-DC half-wave rectification with a 1N4007 diode and capacitor ripple filtering."
+    },
+    "tags": [
+      "analog",
+      "diode",
+      "rectifier",
+      "power"
+    ]
+  },
+  {
+    "slug": "full-wave-rectifier",
+    "category": "analog",
+    "level": 2,
+    "parts": 9,
+    "title": {
+      "ar": "مقوّم موجة كاملة ثنائي الصمامات",
+      "en": "Full-Wave Center-Tap Rectifier"
+    },
+    "description": {
+      "ar": "مقوّم موجة كاملة بمصدرين متعاكسَي الطور (180°) وثنائيَي 1N4007 مع مكثّف تنعيم.",
+      "en": "Two-diode full-wave rectifier fed by anti-phase AC sources with capacitive smoothing."
+    },
+    "tags": [
+      "analog",
+      "diode",
+      "rectifier",
+      "power"
+    ]
+  },
+  {
+    "slug": "bridge-rectifier",
+    "category": "analog",
+    "level": 2,
+    "parts": 9,
+    "title": {
+      "ar": "مقوّم قنطري (4 ثنائيات) مع تنعيم",
+      "en": "Full-Wave Bridge Rectifier"
+    },
+    "description": {
+      "ar": "قنطرة غرايتز من أربعة ثنائيات 1N4007 لتحويل الموجة المتناوبة كاملةً مع مكثّف ترشيح.",
+      "en": "Four-diode Graetz bridge rectifier converting full AC cycles into smoothed DC."
+    },
+    "tags": [
+      "analog",
+      "diode",
+      "rectifier",
+      "bridge"
+    ]
+  },
+  {
+    "slug": "zener-regulator",
+    "category": "analog",
+    "level": 2,
+    "parts": 7,
+    "title": {
+      "ar": "منظّم جهد بثنائي زينر 5.1V",
+      "en": "5.1 V Zener Voltage Regulator"
+    },
+    "description": {
+      "ar": "تثبيت الجهد عند 5.1 فولت باستخدام ثنائي زينر 1N4733A في منطقة الانهيار العكسي.",
+      "en": "Shunt voltage regulation near 5.1 V using a reverse-biased 1N4733A Zener diode."
+    },
+    "tags": [
+      "analog",
+      "zener",
+      "regulator"
+    ]
+  },
+  {
+    "slug": "led-resistor",
+    "category": "analog",
+    "level": 1,
+    "parts": 5,
+    "title": {
+      "ar": "إضاءة LED مع مقاومة تحديد التيار",
+      "en": "LED with Current-Limiting Resistor"
+    },
+    "description": {
+      "ar": "دارة أساسية لتشغيل صمام ثنائي باعث للضوء بأمان عبر مقاومة 220 أوم على جهد 5 فولت.",
+      "en": "Basic 5 V LED indicator circuit with a 220 Ω current-limiting resistor (~14 mA)."
+    },
+    "tags": [
+      "analog",
+      "led",
+      "beginner"
+    ]
+  },
+  {
+    "slug": "bjt-switch",
+    "category": "analog",
+    "level": 2,
+    "parts": 9,
+    "title": {
+      "ar": "مفتاح ترانزستور BJT لقيادة LED",
+      "en": "NPN BJT Low-Side LED Switch"
+    },
+    "description": {
+      "ar": "تشغيل وإطفاء صمام ضوئي بتحكّم إشارة نبضية عبر ترانزستور 2N2222 في حالة التشبّع والقطع.",
+      "en": "Pulsed low-side switching of an LED load using a 2N2222 NPN transistor in cutoff and saturation."
+    },
+    "tags": [
+      "analog",
+      "bjt",
+      "switch",
+      "led"
+    ]
+  },
+  {
+    "slug": "ce-amplifier",
+    "category": "analog",
+    "level": 3,
+    "parts": 14,
+    "title": {
+      "ar": "مكبّر الباعث المشترك BJT",
+      "en": "BJT Common-Emitter Amplifier"
+    },
+    "description": {
+      "ar": "مكبّر إشارة صغيرة بتغذية مقسّم جهد وتمرير باعث، يظهر الكسب العالي وانعكاس الطور 180°.",
+      "en": "Voltage-divider-biased common-emitter small-signal amplifier with emitter bypass and 180° phase inversion."
+    },
+    "tags": [
+      "analog",
+      "bjt",
+      "amplifier"
+    ]
+  },
+  {
+    "slug": "emitter-follower",
+    "category": "analog",
+    "level": 3,
+    "parts": 12,
+    "title": {
+      "ar": "تابع الباعث (المجمّع المشترك)",
+      "en": "BJT Emitter Follower Buffer"
+    },
+    "description": {
+      "ar": "مكبّر عازل بكسب جهد قريب من الوحدة وممانعة دخل عالية وممانعة خرج منخفضة.",
+      "en": "Unity-gain voltage buffer providing high input impedance and low output impedance."
+    },
+    "tags": [
+      "analog",
+      "bjt",
+      "buffer",
+      "follower"
+    ]
+  },
+  {
+    "slug": "differential-pair",
+    "category": "analog",
+    "level": 4,
+    "parts": 11,
+    "title": {
+      "ar": "زوج تفاضلي بترانزستورات BJT",
+      "en": "BJT Differential Pair Amplifier"
+    },
+    "description": {
+      "ar": "مكبّر تفاضلي طويل الذيل يكبّر الفرق بين دخلَين ويرفض الإشارة المشتركة.",
+      "en": "Long-tailed NPN differential pair amplifying the difference between two input signals."
+    },
+    "tags": [
+      "analog",
+      "bjt",
+      "differential",
+      "amplifier"
+    ]
+  },
+  {
+    "slug": "current-mirror",
+    "category": "analog",
+    "level": 3,
+    "parts": 8,
+    "title": {
+      "ar": "مرآة تيار ثنائية القطب BJT",
+      "en": "BJT Current Mirror"
+    },
+    "description": {
+      "ar": "نسخ تيار مرجعي محدّد بمقاومة Rref إلى فرع الحمل عبر ترانزستورين متطابقين.",
+      "en": "Two-transistor NPN current mirror copying a 1 mA reference current into the output load."
+    },
+    "tags": [
+      "analog",
+      "bjt",
+      "current-mirror"
+    ]
+  },
+  {
+    "slug": "mosfet-switch",
+    "category": "analog",
+    "level": 2,
+    "parts": 8,
+    "title": {
+      "ar": "مفتاح موسفت NMOS للقدرة",
+      "en": "NMOS Low-Side MOSFET Switch"
+    },
+    "description": {
+      "ar": "قيادة حمل مصباح/مقاومة بجهد 12 فولت عبر ترانزستور 2N7000 بتحكّم بوابة 5 فولت.",
+      "en": "Pulse-driven 2N7000 N-channel MOSFET switching a 12 V lamp load."
+    },
+    "tags": [
+      "analog",
+      "mosfet",
+      "switch",
+      "lamp"
+    ]
+  },
+  {
+    "slug": "cmos-inverter",
+    "category": "analog",
+    "level": 3,
+    "parts": 8,
+    "title": {
+      "ar": "عاكس منطقي بتقنية CMOS",
+      "en": "CMOS Logic Inverter (PMOS + NMOS)"
+    },
+    "description": {
+      "ar": "بوابة NOT متكاملة من ترانزستورَي PMOS و NMOS على مستوى الترانزستور مع مكثّف حمل.",
+      "en": "Transistor-level complementary MOS inverter showing rail-to-rail switching and load capacitance."
+    },
+    "tags": [
+      "analog",
+      "mosfet",
+      "cmos",
+      "inverter"
+    ]
+  },
+  {
+    "slug": "opamp-inverting",
+    "category": "analog",
+    "level": 2,
+    "parts": 8,
+    "title": {
+      "ar": "مضخّم عمليات عاكس",
+      "en": "Op-Amp Inverting Amplifier"
+    },
+    "description": {
+      "ar": "مضخّم عمليات بتغذية راجعة سالبة وكسب جهد Av = −Rf/Rin = −2.2.",
+      "en": "Inverting op-amp stage with negative feedback achieving closed-loop gain Av = -Rf/Rin = -2.2."
+    },
+    "tags": [
+      "analog",
+      "opamp",
+      "amplifier"
+    ]
+  },
+  {
+    "slug": "opamp-noninverting",
+    "category": "analog",
+    "level": 2,
+    "parts": 7,
+    "title": {
+      "ar": "مضخّم عمليات غير عاكس",
+      "en": "Op-Amp Non-Inverting Amplifier"
+    },
+    "description": {
+      "ar": "مضخّم عمليات غير عاكس بممانعة دخل عالية جداً وكسب Av = 1 + Rf/R1 = +3.2.",
+      "en": "Non-inverting op-amp follower/amplifier with high input impedance and gain Av = 1 + Rf/R1 = +3.2."
+    },
+    "tags": [
+      "analog",
+      "opamp",
+      "amplifier"
+    ]
+  },
+  {
+    "slug": "opamp-summing",
+    "category": "analog",
+    "level": 3,
+    "parts": 9,
+    "title": {
+      "ar": "مضخّم عمليات جامع (Summing)",
+      "en": "Op-Amp Inverting Summing Amplifier"
+    },
+    "description": {
+      "ar": "جمع إشارتين بجمع التيارات عند عقدة الأرضي الافتراضي: Vout = −(V1 + V2).",
+      "en": "Two-input inverting summing amplifier combining currents at the virtual ground node: Vout = -(V1 + V2)."
+    },
+    "tags": [
+      "analog",
+      "opamp",
+      "summing"
+    ]
+  },
+  {
+    "slug": "opamp-integrator",
+    "category": "analog",
+    "level": 3,
+    "parts": 9,
+    "title": {
+      "ar": "مكامل بمضخّم العمليات (Integrator)",
+      "en": "Op-Amp Miller Integrator"
+    },
+    "description": {
+      "ar": "تحويل موجة مربّعة إلى موجة مثلثية عبر مكثّف تغذية راجعة مع مقاومة موازنة DC.",
+      "en": "Active Miller integrator converting a square wave into a linear triangular waveform."
+    },
+    "tags": [
+      "analog",
+      "opamp",
+      "integrator"
+    ]
+  },
+  {
+    "slug": "opamp-differentiator",
+    "category": "analog",
+    "level": 3,
+    "parts": 9,
+    "title": {
+      "ar": "مفاضل بمضخّم العمليات (Differentiator)",
+      "en": "Op-Amp Active Differentiator"
+    },
+    "description": {
+      "ar": "مفاضل عملي مع مقاومة تخميد متسلسلة يحوّل موجة مثلثية إلى موجة مربّعة.",
+      "en": "Practical compensated op-amp differentiator converting a triangle wave into a square wave."
+    },
+    "tags": [
+      "analog",
+      "opamp",
+      "differentiator"
+    ]
+  },
+  {
+    "slug": "opamp-comparator",
+    "category": "analog",
+    "level": 2,
+    "parts": 7,
+    "title": {
+      "ar": "مقارن جهد بمضخّم العمليات",
+      "en": "Op-Amp Voltage Comparator"
+    },
+    "description": {
+      "ar": "مقارنة موجة جيبية بجهد مرجعي 2.5 فولت لإنتاج نبضات مربّعة عند التقاطع.",
+      "en": "Open-loop op-amp comparing a 1 kHz sine wave against a 2.5 V threshold."
+    },
+    "tags": [
+      "analog",
+      "opamp",
+      "comparator"
+    ]
+  },
+  {
+    "slug": "schmitt-trigger",
+    "category": "analog",
+    "level": 3,
+    "parts": 7,
+    "title": {
+      "ar": "قادح شميت بهسترة (Schmitt Trigger)",
+      "en": "Inverting Op-Amp Schmitt Trigger"
+    },
+    "description": {
+      "ar": "مقارن بتغذية راجعة موجبة تخلق عتبتي تبديل (±3 V) لمناعة عالية ضد الضوضاء.",
+      "en": "Positive-feedback op-amp comparator exhibiting crisp dual hysteresis thresholds."
+    },
+    "tags": [
+      "analog",
+      "opamp",
+      "schmitt",
+      "hysteresis"
+    ]
+  },
+  {
+    "slug": "wien-bridge-oscillator",
+    "category": "analog",
+    "level": 4,
+    "parts": 11,
+    "title": {
+      "ar": "مذبذب قنطرة فين الجيبي",
+      "en": "Wien-Bridge Sine Oscillator"
+    },
+    "description": {
+      "ar": "مذبذب جيبي يولّد موجة ذاتية عند التردد f0 ≈ 1.59 kHz بتحديد سعة بثنائيين متعاكسين.",
+      "en": "Self-starting Wien-bridge RC sine oscillator near 1.59 kHz with antiparallel diode amplitude stabilization."
+    },
+    "tags": [
+      "analog",
+      "opamp",
+      "oscillator",
+      "wien"
+    ]
+  },
+  {
+    "slug": "timer555-astable",
+    "category": "mixed",
+    "level": 3,
+    "parts": 11,
+    "title": {
+      "ar": "مؤقّت 555 كمذبذب غير مستقر (Astable)",
+      "en": "555 Timer Astable Pulse Oscillator"
+    },
+    "description": {
+      "ar": "دارة 555 تولّد نبضات مربّعة مستمرة بتردد ~2.88 kHz ودورة تشغيل 60% مع قيادة LED.",
+      "en": "Free-running 555 timer astable oscillator (~2.88 kHz, 60% duty cycle) driving an LED indicator."
+    },
+    "tags": [
+      "mixed",
+      "555",
+      "oscillator",
+      "led"
+    ]
+  },
+  {
+    "slug": "timer555-monostable",
+    "category": "mixed",
+    "level": 3,
+    "parts": 10,
+    "title": {
+      "ar": "مؤقّت 555 أحادي الاستقرار (Monostable)",
+      "en": "555 Timer Monostable One-Shot"
+    },
+    "description": {
+      "ar": "مولّد نبضة واحدة بعرض محدّد T = 1.1 × R × C ≈ 1.1 ms عند قدحه بنبضة هابطة.",
+      "en": "One-shot 555 timer producing a fixed-width output pulse (T ≈ 1.1 ms) on an active-low trigger."
+    },
+    "tags": [
+      "mixed",
+      "555",
+      "monostable",
+      "pulse"
+    ]
+  },
+  {
+    "slug": "h-bridge",
+    "category": "analog",
+    "level": 3,
+    "parts": 12,
+    "title": {
+      "ar": "قنطرة H لعكس قطبية الحمل",
+      "en": "MOSFET H-Bridge Polarity Reversal Driver"
+    },
+    "description": {
+      "ar": "قنطرة H كاملة من 4 ترانزستورات MOSFET تعكس اتجاه التيار عبر حمل حثّي ومقاومي.",
+      "en": "Four-MOSFET H-bridge reversing current direction across an inductive load."
+    },
+    "tags": [
+      "analog",
+      "mosfet",
+      "h-bridge",
+      "motor"
+    ]
+  },
+  {
+    "slug": "transformer-stepdown",
+    "category": "analog",
+    "level": 2,
+    "parts": 7,
+    "title": {
+      "ar": "محوّل خافض للجهد (5:1)",
+      "en": "Step-Down AC Transformer (5:1)"
+    },
+    "description": {
+      "ar": "محوّل حثّي مقترن يخفض موجة جيبية 25 فولت إلى 5 فولت عبر نسبة اللفّات n = 0.2.",
+      "en": "Magnetically coupled transformer stepping down a 25 V AC primary waveform to 5 V across a secondary load."
+    },
+    "tags": [
+      "analog",
+      "transformer",
+      "ac"
+    ]
+  },
+  {
+    "slug": "mixed-clock-led",
+    "category": "mixed",
+    "level": 1,
+    "parts": 7,
+    "title": {
+      "ar": "جسر مختلط: ساعة رقمية تقود LED",
+      "en": "Mixed-Signal Bridge: Clock Driving LED"
+    },
+    "description": {
+      "ar": "مثال محاكاة هجينة يربط منبع ساعة رقمي وعازل منطقي عبر جسر D2A بمقاومة وصمام LED تماثلي.",
+      "en": "Co-simulation example bridging a digital clock and buffer into an analog resistor-LED load."
+    },
+    "tags": [
+      "mixed",
+      "bridge",
+      "digital",
+      "led"
+    ]
+  }
+]

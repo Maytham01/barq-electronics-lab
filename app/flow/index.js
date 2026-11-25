@@ -72,18 +72,30 @@ export function mount(el, app = {}) {
     paused: false,
   };
 
-  const createBackendRenderer = (force2D) => {
-    if (!force2D) {
-      const gl2 = createWebGL2Renderer(canvas);
-      if (gl2) return gl2;
-    }
-    if (!isCanvasEl) {
-      // Fresh canvas ensures getContext('2d') never returns null after a failed/previous WebGL2 probe
+  let hasCanvasContext = false;
+  const ensureFreshCanvas = () => {
+    if (!isCanvasEl && hasCanvasContext) {
       const nextCanvas = makeManagedCanvas();
       if (canvas.parentElement === el) el.removeChild(canvas);
       canvas = nextCanvas;
+      hasCanvasContext = false;
     }
-    return createCanvas2DRenderer(canvas);
+  };
+
+  const createBackendRenderer = (force2D) => {
+    if (!force2D) {
+      ensureFreshCanvas();
+      const gl2 = createWebGL2Renderer(canvas);
+      if (gl2) {
+        hasCanvasContext = true;
+        return gl2;
+      }
+      hasCanvasContext = true; // failed webgl2 probe taints canvas in some browsers
+    }
+    ensureFreshCanvas();
+    const c2d = createCanvas2DRenderer(canvas);
+    if (c2d) hasCanvasContext = true;
+    return c2d;
   };
 
   let renderer = createBackendRenderer(false);
@@ -125,6 +137,7 @@ export function mount(el, app = {}) {
   // Cached compiled geometry & preallocated GPU staging buffers
   let geomDirty = true;
   let frameDirty = true;
+  let starsDirty = true;
   let renderDirty = true;
   let compiledNetGraphs = null;
   let partBridges = [];
@@ -142,6 +155,8 @@ export function mount(el, app = {}) {
   let activeJunctions = [];
   let sparks = [];
   let prevSwitchStates = new Map();
+  const prevSwitchCurrents = new Map();
+  const lastSparkAt = new Map();
 
   // Cached frame maps
   const netVoltages = new Map();
@@ -172,21 +187,66 @@ export function mount(el, app = {}) {
     const dpr = typeof window !== 'undefined' ? (window.devicePixelRatio || 1) : 1;
     const effQuality = typeof userOpts.quality === 'number' ? userOpts.quality : currentQuality;
     renderer?.resize(cssWidth, cssHeight, dpr, effQuality);
+    starsDirty = true;
     renderDirty = true;
   };
 
-  const detectSwitchChanges = (doc) => {
+  const getViewportBounds = (marginGrid = 3.0) => {
+    const pxPerWorld = Math.max(1e-3, (view.zoom || 1) * 20);
+    const vx = view.x || 0;
+    const vy = view.y || 0;
+    return {
+      minX: vx - marginGrid,
+      maxX: vx + cssWidth / pxPerWorld + marginGrid,
+      minY: vy - marginGrid,
+      maxY: vy + cssHeight / pxPerWorld + marginGrid,
+    };
+  };
+
+  const emitSwitchSpark = (part, nowMs) => {
+    if (isReducedMotion()) return;
+    const last = lastSparkAt.get(part.id) ?? -1e9;
+    if (nowMs - last < 160) return;
+    lastSparkAt.set(part.id, nowMs);
+    sparks.push({ x: part.x || 0, y: part.y || 0, life: 1.0, seed: (sparks.length + 1) * 1.37 + (nowMs % 7) * 0.21 });
+  };
+
+  const readSwitchStateKey = (part) => {
+    const eff = typeof app.editor?.getEffectivePart === 'function' ? app.editor.getEffectivePart(part) : part;
+    return eff.type === 'SPDT'
+      ? String(eff.params?.pos ?? 'a')
+      : String(Boolean(eff.params?.closed ?? eff.params?.pressed));
+  };
+
+  const detectSwitchChanges = (doc, checkLiveCurrents = false, nowMs = performance.now()) => {
     if (!doc?.parts) return;
     const next = new Map();
     for (const part of doc.parts) {
       if (!SWITCH_TYPES.has(part.type)) continue;
-      const stateKey = part.type === 'SPDT'
-        ? String(part.params?.pos ?? 'a')
-        : String(Boolean(part.params?.closed ?? part.params?.pressed));
+      const stateKey = readSwitchStateKey(part);
       next.set(part.id, stateKey);
       const prev = prevSwitchStates.get(part.id);
-      if (prev !== undefined && prev !== stateKey && !isReducedMotion()) {
-        sparks.push({ x: part.x || 0, y: part.y || 0, life: 1.0, seed: (sparks.length + 1) * 1.37 });
+      let sparked = false;
+      if (prev !== undefined && prev !== stateKey) {
+        emitSwitchSpark(part, nowMs);
+        sparked = true;
+      }
+      if (checkLiveCurrents) {
+        const pinA = part.type === 'SPDT' ? `${part.id}.a` : `${part.id}.a`;
+        const pinB = part.type === 'SPDT' ? `${part.id}.b` : `${part.id}.b`;
+        const ia = pinCurrents.get(pinA) ?? 0;
+        const ib = pinCurrents.get(pinB) ?? 0;
+        const mag = Math.max(Math.abs(ia), Math.abs(ib));
+        const prevMag = prevSwitchCurrents.get(part.id);
+        prevSwitchCurrents.set(part.id, mag);
+        if (!sparked && prevMag !== undefined) {
+          const openedOrClosed =
+            (prevMag < 1e-7 && mag > 5e-5) ||
+            (prevMag > 5e-5 && mag < 1e-7);
+          if (openedOrClosed) {
+            emitSwitchSpark(part, nowMs);
+          }
+        }
       }
     }
     prevSwitchStates = next;
@@ -194,6 +254,9 @@ export function mount(el, app = {}) {
 
   const rebuildGeometry = () => {
     geomDirty = false;
+    if (!currentDoc && app.history?.doc) {
+      currentDoc = app.history.doc;
+    }
     if (!currentDoc) {
       compiledNetGraphs = null;
       partBridges = [];
@@ -374,32 +437,44 @@ export function mount(el, app = {}) {
       for (let i = 0; i < flowEdges.length; i++) flowEdges[i].current = 0;
     }
 
-    // Update grid star instance array
-    if (simActive && userOpts.showStars) {
-      let sIdx = 0;
-      for (let i = 0; i < starEntries.length; i++) {
-        const st = starEntries[i];
-        const v0 = netStateData[st.n0 * 4];
-        const e0 = Math.min(1, Math.abs(v0) * 1.15) * st.w0;
-        let e1 = 0;
-        let v1 = 0;
-        if (st.n1 >= 0) {
-          v1 = netStateData[st.n1 * 4];
-          e1 = Math.min(1, Math.abs(v1) * 1.15) * st.w1;
+    const packStars = (simActive) => {
+      starsDirty = false;
+      if (simActive && userOpts.showStars) {
+        const b = getViewportBounds(2.0);
+        let sIdx = 0;
+        for (let i = 0; i < starEntries.length; i++) {
+          const st = starEntries[i];
+          if (st.x < b.minX || st.x > b.maxX || st.y < b.minY || st.y > b.maxY) continue;
+          const v0 = netStateData[st.n0 * 4];
+          const e0 = Math.min(1, Math.abs(v0) * 1.15) * st.w0;
+          let e1 = 0;
+          let v1 = 0;
+          if (st.n1 >= 0) {
+            v1 = netStateData[st.n1 * 4];
+            e1 = Math.min(1, Math.abs(v1) * 1.15) * st.w1;
+          }
+          const totalInten = Math.min(1, (e0 + e1) * globalAlpha);
+          if (totalInten <= 0.015) continue;
+          const vBlend = e0 + e1 > 1e-5 ? (v0 * e0 + v1 * e1) / (e0 + e1) : v0;
+          const base = sIdx * FLOATS_PER_STAR;
+          starData[base] = st.x;
+          starData[base + 1] = st.y;
+          starData[base + 2] = vBlend;
+          starData[base + 3] = totalInten;
+          sIdx++;
         }
-        const totalInten = Math.min(1, (e0 + e1) * globalAlpha);
-        if (totalInten <= 0.015) continue;
-        const vBlend = e0 + e1 > 1e-5 ? (v0 * e0 + v1 * e1) / (e0 + e1) : v0;
-        const base = sIdx * FLOATS_PER_STAR;
-        starData[base] = st.x;
-        starData[base + 1] = st.y;
-        starData[base + 2] = vBlend;
-        starData[base + 3] = totalInten;
-        sIdx++;
+        starCount = sIdx;
+      } else {
+        starCount = 0;
       }
-      starCount = sIdx;
-    } else {
-      starCount = 0;
+    };
+
+    // Update grid star instance array (viewport-culled)
+    packStars(simActive);
+
+    // Detect live switch toggles (editor liveOverrides or pin-current step transitions)
+    if (simActive && currentDoc) {
+      detectSwitchChanges(currentDoc, true);
     }
 
     // Evaluate part effects, junctions, faults, sparks
@@ -523,6 +598,37 @@ export function mount(el, app = {}) {
     if (frameDirty || (!reduced && !ranger.settled && globalAlpha > 0.01)) {
       evaluateFrameData(dt, false);
       renderDirty = true;
+    } else if (starsDirty && globalAlpha > 0.005 && latestFrame != null && userOpts.showStars) {
+      starsDirty = false;
+      const b = getViewportBounds(2.0);
+      let sIdx = 0;
+      for (let i = 0; i < starEntries.length; i++) {
+        const st = starEntries[i];
+        if (st.x < b.minX || st.x > b.maxX || st.y < b.minY || st.y > b.maxY) continue;
+        const v0 = netStateData[st.n0 * 4];
+        const e0 = Math.min(1, Math.abs(v0) * 1.15) * st.w0;
+        let e1 = 0;
+        let v1 = 0;
+        if (st.n1 >= 0) {
+          v1 = netStateData[st.n1 * 4];
+          e1 = Math.min(1, Math.abs(v1) * 1.15) * st.w1;
+        }
+        const totalInten = Math.min(1, (e0 + e1) * globalAlpha);
+        if (totalInten <= 0.015) continue;
+        const vBlend = e0 + e1 > 1e-5 ? (v0 * e0 + v1 * e1) / (e0 + e1) : v0;
+        const base = sIdx * FLOATS_PER_STAR;
+        starData[base] = st.x;
+        starData[base + 1] = st.y;
+        starData[base + 2] = vBlend;
+        starData[base + 3] = totalInten;
+        sIdx++;
+      }
+      starCount = sIdx;
+      renderDirty = true;
+    }
+
+    if (explicitIdle && globalAlpha <= 0.005 && !ranger.settled) {
+      ranger.reset();
     }
 
     if (!reduced && simStatus === 'running') {
@@ -537,6 +643,7 @@ export function mount(el, app = {}) {
       simActive: simRunningOrPaused && userOpts.showComets,
       globalAlpha,
       speedScale: 1.0,
+      bounds: getViewportBounds(2.5),
     });
 
     if (renderDirty || (!reduced && simStatus === 'running') || (!reduced && currentFaults.length > 0)) {
@@ -589,6 +696,7 @@ export function mount(el, app = {}) {
     unsubs.push(store.sub('view', (v) => {
       if (v) {
         view = { ...view, ...v };
+        starsDirty = true;
         wake();
       }
     }));
@@ -603,7 +711,7 @@ export function mount(el, app = {}) {
       simState = s;
       simStatus = s.status || simStatus;
       explicitIdle = simStatus === 'idle';
-      if (explicitIdle) ranger.reset();
+      if (explicitIdle && globalAlpha <= 0.005) ranger.reset();
       frameDirty = true;
       wake();
     }));
@@ -613,6 +721,7 @@ export function mount(el, app = {}) {
     unsubs.push(bus.on('view:changed', (v) => {
       if (v) {
         view = { ...view, ...v };
+        starsDirty = true;
         wake();
       }
     }));
@@ -625,6 +734,7 @@ export function mount(el, app = {}) {
     unsubs.push(bus.on('doc:loaded', ({ doc } = {}) => {
       currentDoc = doc || app.history?.doc || currentDoc;
       prevSwitchStates.clear();
+      prevSwitchCurrents.clear();
       detectSwitchChanges(currentDoc);
       geomDirty = true;
       wake();
@@ -644,7 +754,7 @@ export function mount(el, app = {}) {
       if (!s) return;
       simStatus = s.status || simStatus;
       explicitIdle = simStatus === 'idle';
-      if (explicitIdle) ranger.reset();
+      if (explicitIdle && globalAlpha <= 0.005) ranger.reset();
       frameDirty = true;
       wake();
     }));
@@ -671,8 +781,8 @@ export function mount(el, app = {}) {
   }
 
   if (app.history && typeof app.history.onChange === 'function' && !bus) {
-    unsubs.push(app.history.onChange((doc) => {
-      currentDoc = doc;
+    unsubs.push(app.history.onChange((payload) => {
+      currentDoc = payload?.doc || payload;
       detectSwitchChanges(currentDoc);
       geomDirty = true;
       wake();
@@ -750,11 +860,6 @@ export function mount(el, app = {}) {
       if ('forceCanvas2D' in opts && Boolean(opts.forceCanvas2D) !== userOpts.forceCanvas2D) {
         userOpts.forceCanvas2D = Boolean(opts.forceCanvas2D);
         renderer?.dispose();
-        if (!isCanvasEl && !userOpts.forceCanvas2D) {
-          const nextCanvas = makeManagedCanvas();
-          if (canvas.parentElement === el) el.removeChild(canvas);
-          canvas = nextCanvas;
-        }
         renderer = createBackendRenderer(userOpts.forceCanvas2D);
         updateBlendCss();
         geomDirty = true;

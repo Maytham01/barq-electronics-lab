@@ -1,0 +1,277 @@
+{
+  "format": "barq",
+  "version": 1,
+  "meta": {
+    "title": {
+      "ar": "مضخّم عمليات جامع (Summing)",
+      "en": "Op-Amp Inverting Summing Amplifier"
+    },
+    "description": {
+      "ar": "جمع إشارتين بجمع التيارات عند عقدة الأرضي الافتراضي: Vout = −(V1 + V2).",
+      "en": "Two-input inverting summing amplifier combining currents at the virtual ground node: Vout = -(V1 + V2)."
+    },
+    "author": "BARQ",
+    "created": "2026-11-25T00:00:00Z",
+    "modified": "2026-11-25T00:00:00Z",
+    "tags": [
+      "analog",
+      "opamp",
+      "summing"
+    ]
+  },
+  "parts": [
+    {
+      "id": "V1",
+      "type": "VSIN",
+      "x": 3,
+      "y": 5,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "VO": 0,
+        "VA": 2,
+        "f": 500
+      }
+    },
+    {
+      "id": "V2",
+      "type": "VSIN",
+      "x": 6,
+      "y": 13,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "VO": 0,
+        "VA": 1,
+        "f": 2000
+      }
+    },
+    {
+      "id": "R1",
+      "type": "R",
+      "x": 11,
+      "y": 5,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "R": 10000
+      }
+    },
+    {
+      "id": "R2",
+      "type": "R",
+      "x": 11,
+      "y": 11,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "R": 10000
+      }
+    },
+    {
+      "id": "Rf",
+      "type": "R",
+      "x": 18,
+      "y": 3,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "R": 10000
+      }
+    },
+    {
+      "id": "OA1",
+      "type": "OPAMP",
+      "x": 18,
+      "y": 8,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "model": "TL072",
+        "vpos": 15,
+        "vneg": -15
+      }
+    },
+    {
+      "id": "GND1",
+      "type": "GND",
+      "x": 6,
+      "y": 18,
+      "rot": 0,
+      "mirror": false,
+      "params": {}
+    },
+    {
+      "id": "GND2",
+      "type": "GND",
+      "x": 13,
+      "y": 13,
+      "rot": 0,
+      "mirror": false,
+      "params": {}
+    },
+    {
+      "id": "LBL_1",
+      "type": "LABEL",
+      "x": 21,
+      "y": 8,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "name": "vout"
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "points": [
+        [
+          3,
+          3
+        ],
+        [
+          3,
+          5
+        ],
+        [
+          9,
+          5
+        ]
+      ]
+    },
+    {
+      "id": "w2",
+      "points": [
+        [
+          6,
+          11
+        ],
+        [
+          9,
+          11
+        ]
+      ]
+    },
+    {
+      "id": "w3",
+      "points": [
+        [
+          13,
+          5
+        ],
+        [
+          13,
+          9
+        ],
+        [
+          15,
+          9
+        ]
+      ]
+    },
+    {
+      "id": "w4",
+      "points": [
+        [
+          13,
+          11
+        ],
+        [
+          13,
+          9
+        ],
+        [
+          15,
+          9
+        ]
+      ]
+    },
+    {
+      "id": "w5",
+      "points": [
+        [
+          15,
+          9
+        ],
+        [
+          15,
+          3
+        ],
+        [
+          16,
+          3
+        ]
+      ]
+    },
+    {
+      "id": "w6",
+      "points": [
+        [
+          20,
+          3
+        ],
+        [
+          21,
+          3
+        ],
+        [
+          21,
+          8
+        ]
+      ]
+    },
+    {
+      "id": "w7",
+      "points": [
+        [
+          15,
+          7
+        ],
+        [
+          13,
+          7
+        ],
+        [
+          13,
+          13
+        ]
+      ]
+    },
+    {
+      "id": "w8",
+      "points": [
+        [
+          3,
+          7
+        ],
+        [
+          3,
+          18
+        ],
+        [
+          6,
+          18
+        ]
+      ]
+    },
+    {
+      "id": "w9",
+      "points": [
+        [
+          6,
+          15
+        ],
+        [
+          6,
+          18
+        ]
+      ]
+    }
+  ],
+  "probes": [],
+  "sim": {
+    "mode": "realtime",
+    "speed": 0.001
+  }
+}

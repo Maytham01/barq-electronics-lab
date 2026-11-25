@@ -4,82 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BARQ Flow — Harness · مرصد الشحنة</title>
+<link rel="stylesheet" href="../ui/theme.css">
+<link rel="stylesheet" href="../ui/kit.css">
 <style>
-  @font-face {
-    font-family: 'IBM Plex Sans Arabic';
-    font-style: normal;
-    font-weight: 400;
-    font-display: swap;
-    src: url('../vendor/fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2') format('woff2');
-  }
-  @font-face {
-    font-family: 'IBM Plex Sans Arabic';
-    font-style: normal;
-    font-weight: 600;
-    font-display: swap;
-    src: url('../vendor/fonts/ibm-plex-sans-arabic-arabic-600-normal.woff2') format('woff2');
-  }
-  @font-face {
-    font-family: 'IBM Plex Sans Arabic';
-    font-style: normal;
-    font-weight: 400;
-    font-display: swap;
-    src: url('../vendor/fonts/ibm-plex-sans-arabic-latin-400-normal.woff2') format('woff2');
-  }
-  @font-face {
-    font-family: 'IBM Plex Sans Arabic';
-    font-style: normal;
-    font-weight: 600;
-    font-display: swap;
-    src: url('../vendor/fonts/ibm-plex-sans-arabic-latin-600-normal.woff2') format('woff2');
-  }
-  @font-face {
-    font-family: 'JetBrains Mono';
-    font-style: normal;
-    font-weight: 300 700;
-    font-display: swap;
-    src: url('../vendor/fonts/jetbrains-mono-latin-wght-normal.woff2') format('woff2');
-  }
-
-  :root {
-    --sky-0: #070A12;
-    --sky-1: #0C1120;
-    --sky-2: #141B2E;
-    --ink: #E9E4D8;
-    --ink-2: #A9A69C;
-    --brass: #C8A15A;
-    --brass-2: #E6C887;
-    --line: rgba(233, 228, 216, 0.12);
-    --panel-border: rgba(200, 161, 90, 0.24);
-    --err: #FF5D73;
-    --ok: #57D9A3;
-  }
-
-  html[data-theme="day"] {
-    --sky-0: #F4EFE4;
-    --sky-1: #EDE6D6;
-    --sky-2: #E3DAC6;
-    --ink: #1B1A17;
-    --ink-2: #5B574D;
-    --brass: #8A6424;
-    --brass-2: #A67B30;
-    --line: rgba(27, 26, 23, 0.13);
-    --panel-border: rgba(138, 100, 36, 0.28);
-    --err: #D92B48;
-    --ok: #188C61;
-  }
-
-  * { box-sizing: border-box; }
   html, body {
     margin: 0;
     padding: 0;
     width: 100%;
     height: 100%;
     overflow: hidden;
-    background: var(--sky-0);
-    color: var(--ink);
-    font-family: 'IBM Plex Sans Arabic', system-ui, sans-serif;
-    transition: background-color 600ms ease, color 600ms ease;
   }
 
   .app {
@@ -93,32 +26,40 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    padding: 8px 16px;
+    gap: 10px;
+    min-height: var(--topbar-h, 44px);
+    padding: 6px 14px;
     background: var(--sky-1);
-    border-bottom: 1px solid var(--panel-border);
+    border-bottom: 1px solid var(--line-brass);
     z-index: 10;
     flex-wrap: wrap;
-    transition: background-color 600ms ease, border-color 600ms ease;
+    transition: background-color var(--dur-sunrise, 600ms) ease, border-color var(--dur-sunrise, 600ms) ease;
   }
 
   .brand {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     font-weight: 600;
     letter-spacing: 0.06em;
-    font-size: 14px;
+    font-size: 13px;
+  }
+  .brand-logo {
+    width: 22px;
+    height: 22px;
+    display: block;
+    flex-shrink: 0;
   }
   .brand .ar {
     color: var(--brass-2);
     letter-spacing: 0;
-    font-size: 16px;
+    font-size: 15px;
   }
   .brand .sub {
     color: var(--ink-2);
     font-weight: 400;
     font-size: 12px;
+    letter-spacing: 0;
   }
 
   .controls {
@@ -127,22 +68,9 @@
     gap: 6px;
     flex-wrap: wrap;
   }
-
-  button, select {
-    background: var(--sky-2);
-    color: var(--ink);
-    border: 1px solid var(--panel-border);
-    border-radius: 8px;
-    padding: 5px 10px;
-    font-family: inherit;
-    font-size: 12px;
-    cursor: pointer;
-    transition: border-color 140ms ease, background-color 140ms ease;
-  }
-  button:hover, select:hover { border-color: var(--brass); }
-  button[aria-pressed="true"] {
-    border-color: var(--brass-2);
-    background: rgba(200, 161, 90, 0.16);
+  .controls .bq-select {
+    inline-size: auto;
+    min-inline-size: 150px;
   }
 
   #barq-stage {
@@ -152,7 +80,7 @@
     overflow: hidden;
     background: var(--sky-0);
     direction: ltr; /* Circuit sky never mirrors in RTL (DESIGN.md §2) */
-    transition: background-color 600ms ease;
+    transition: background-color var(--dur-sunrise, 600ms) ease;
     cursor: grab;
   }
   #barq-stage:active { cursor: grabbing; }
@@ -177,13 +105,12 @@
     gap: 8px;
     pointer-events: none;
     z-index: 5;
-    max-width: 340px;
+    max-width: 360px;
   }
 
-  .card {
-    background: color-mix(in srgb, var(--sky-1) 86%, transparent);
-    border: 1px solid var(--panel-border);
-    border-radius: 10px;
+  .flow-hud-card {
+    background: color-mix(in srgb, var(--sky-1) 90%, transparent);
+    border-color: var(--line-brass);
     padding: 10px 12px;
     pointer-events: auto;
   }
@@ -196,12 +123,17 @@
     margin-bottom: 6px;
     display: flex;
     justify-content: space-between;
+    gap: 12px;
+  }
+  [dir="rtl"] .legend-title {
+    letter-spacing: 0;
+    text-transform: none;
   }
 
   .legend-bar {
     height: 8px;
     border-radius: 4px;
-    width: 240px;
+    width: 244px;
     border: 1px solid var(--line);
   }
 
@@ -209,7 +141,7 @@
     display: flex;
     justify-content: space-between;
     margin-top: 5px;
-    font-family: 'JetBrains Mono', monospace;
+    font-family: var(--font-mono);
     font-size: 11px;
     color: var(--ink-2);
     direction: ltr;
@@ -220,12 +152,12 @@
     bottom: 16px;
     inset-inline-end: 16px;
     z-index: 5;
-    font-family: 'JetBrains Mono', monospace;
+    font-family: var(--font-mono);
     font-size: 11px;
     color: var(--ink-2);
     direction: ltr;
     text-align: left;
-    min-width: 220px;
+    min-width: 224px;
   }
 
   .telemetry-row {
@@ -240,11 +172,11 @@
     display: flex;
     flex-direction: column;
     gap: 4px;
-    margin-top: 6px;
+    margin-top: 8px;
     font-size: 12px;
   }
   .fault-item {
-    color: var(--err);
+    color: var(--error);
     display: flex;
     align-items: center;
     gap: 6px;
@@ -253,7 +185,7 @@
     width: 7px;
     height: 7px;
     border-radius: 50%;
-    background: var(--err);
+    background: var(--error);
     flex-shrink: 0;
   }
 </style>
@@ -262,25 +194,26 @@
 <div class="app">
   <header class="topbar">
     <div class="brand">
+      <img class="brand-logo" src="../ui/logo.svg" alt="" width="22" height="22">
       <span class="ar">بَرْق</span>
-      <span>BARQ FLOW</span>
+      <span class="bq-ltr">BARQ FLOW</span>
       <span class="sub" id="ui-sub">Observatory of Charge</span>
     </div>
     <div class="controls">
-      <select id="ctrl-mode" aria-label="Mode">
+      <select class="bq-select bq-select--sm" id="ctrl-mode" aria-label="Mode">
         <option value="demo">Demo Circuit</option>
         <option value="stress">300 Wires + 2000 Comets</option>
         <option value="real">Real Runtime</option>
       </select>
-      <button id="ctrl-play" aria-pressed="true">Running</button>
-      <button id="ctrl-idle" aria-pressed="false">Idle Sky</button>
-      <button id="ctrl-faults" aria-pressed="false">Over-rating Faults</button>
-      <button id="ctrl-spark">Snap Switch</button>
-      <button id="ctrl-motion" aria-pressed="false">Reduced Motion</button>
-      <button id="ctrl-backend" aria-pressed="false">Canvas2D Fallback</button>
-      <button id="ctrl-theme">Day Chart</button>
-      <button id="ctrl-lang">العربية</button>
-      <button id="ctrl-fit">Reset View</button>
+      <button class="bq-btn bq-btn--sm" id="ctrl-play" aria-pressed="true">Running</button>
+      <button class="bq-btn bq-btn--sm" id="ctrl-idle" aria-pressed="false">Idle Sky</button>
+      <button class="bq-btn bq-btn--sm" id="ctrl-faults" aria-pressed="false">Over-rating Faults</button>
+      <button class="bq-btn bq-btn--sm" id="ctrl-spark">Snap Switch</button>
+      <button class="bq-btn bq-btn--sm" id="ctrl-motion" aria-pressed="false">Reduced Motion</button>
+      <button class="bq-btn bq-btn--sm" id="ctrl-backend" aria-pressed="false">Canvas2D Fallback</button>
+      <button class="bq-btn bq-btn--sm" id="ctrl-theme">Day Chart</button>
+      <button class="bq-btn bq-btn--sm" id="ctrl-lang">العربية</button>
+      <button class="bq-btn bq-btn--sm" id="ctrl-fit">Reset View</button>
     </div>
   </header>
 
@@ -289,10 +222,10 @@
     <div id="barq-flow"></div>
 
     <aside class="hud">
-      <div class="card">
+      <div class="bq-panel bq-panel--brass flow-hud-card">
         <div class="legend-title">
           <span id="legend-title">VOLTAGE LIGHT</span>
-          <span id="legend-backend" style="font-family:'JetBrains Mono',monospace;">WebGL2</span>
+          <span id="legend-backend" class="bq-mono">WebGL2</span>
         </div>
         <div class="legend-bar" id="legend-bar"></div>
         <div class="legend-stops" id="legend-stops"></div>
@@ -300,7 +233,7 @@
       </div>
     </aside>
 
-    <aside class="card telemetry" id="telemetry"></aside>
+    <aside class="bq-panel bq-panel--brass flow-hud-card telemetry" id="telemetry"></aside>
   </main>
 </div>
 
@@ -876,19 +809,28 @@ function loadMode(newMode) {
 
 async function tryRealRuntime() {
   try {
-    const [{ catalog }, { compile }, { createSession }] = await Promise.all([
+    const [
+      { catalog },
+      { compile },
+      { connectivity },
+      { pinWorld },
+      { createSession },
+    ] = await Promise.all([
       import('../catalog/catalog.js'),
       import('../model/compile.js'),
+      import('../model/connectivity.js'),
+      import('../model/geometry.js'),
       import('../runtime/session.js'),
     ]);
     app.catalog = catalog;
-    app.model = { compile };
+    app.model = { compile, connectivity, pinWorld };
     const doc = createDemoCircuit(faultsOn, switchClosed);
     const session = createSession(app);
     app.session = session;
     history.doc = doc;
+    store.set('view', { x: -1.5, y: -0.5, zoom: 1.35 });
     bus.emit('doc:loaded', { doc });
-    session.load(doc);
+    await session.load(doc);
     session.play();
     drawInkLayer();
   } catch (err) {
@@ -953,7 +895,7 @@ function updateHud() {
 
   const faultEl = document.getElementById('fault-list');
   faultEl.innerHTML = faults.map((f) =>
-    `<div class="fault-item"><span class="fault-dot"></span><span>${f.partId}: ${f.msg[currentLang]}</span></div>`
+    `<div class="fault-item"><span class="fault-dot"></span><span><span class="bq-ltr">${f.partId}:</span> ${f.msg[currentLang]}</span></div>`
   ).join('');
 
   document.getElementById('telemetry').innerHTML = `
@@ -970,11 +912,11 @@ function updateButtons() {
   document.getElementById('ctrl-play').setAttribute('aria-pressed', String(isRunning));
   document.getElementById('ctrl-play').textContent = currentLang === 'ar' ? (isRunning ? 'يعمل' : 'متوقف مؤقتاً') : (isRunning ? 'Running' : 'Paused');
   document.getElementById('ctrl-idle').setAttribute('aria-pressed', String(isIdleMode));
-  document.getElementById('ctrl-idle').textContent = currentLang === 'ar' ? 'سماء ساكنة' : 'Idle Sky';
+  document.getElementById('ctrl-idle').textContent = flowText('legend.idleSky', currentLang);
   document.getElementById('ctrl-faults').setAttribute('aria-pressed', String(faultsOn));
-  document.getElementById('ctrl-faults').textContent = currentLang === 'ar' ? 'أعطال التصنيف' : 'Over-rating Faults';
+  document.getElementById('ctrl-faults').textContent = flowText('legend.overRatingFaults', currentLang);
   document.getElementById('ctrl-spark').textContent = currentLang === 'ar' ? 'تبديل المفتاح' : 'Snap Switch';
-  document.getElementById('ctrl-motion').textContent = currentLang === 'ar' ? 'حركة مخفّفة' : 'Reduced Motion';
+  document.getElementById('ctrl-motion').textContent = flowText('legend.reducedMotion', currentLang);
   document.getElementById('ctrl-backend').textContent = currentLang === 'ar' ? 'احتياطي Canvas2D' : 'Canvas2D Fallback';
   document.getElementById('ctrl-theme').textContent = currentLang === 'ar'
     ? (currentTheme === 'day' ? 'الليل' : 'النهار')

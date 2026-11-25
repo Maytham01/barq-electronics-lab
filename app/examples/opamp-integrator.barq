@@ -1,0 +1,263 @@
+{
+  "format": "barq",
+  "version": 1,
+  "meta": {
+    "title": {
+      "ar": "مكامل بمضخّم العمليات (Integrator)",
+      "en": "Op-Amp Miller Integrator"
+    },
+    "description": {
+      "ar": "تحويل موجة مربّعة إلى موجة مثلثية عبر مكثّف تغذية راجعة مع مقاومة موازنة DC.",
+      "en": "Active Miller integrator converting a square wave into a linear triangular waveform."
+    },
+    "author": "BARQ",
+    "created": "2026-11-25T00:00:00Z",
+    "modified": "2026-11-25T00:00:00Z",
+    "tags": [
+      "analog",
+      "opamp",
+      "integrator"
+    ]
+  },
+  "parts": [
+    {
+      "id": "V1",
+      "type": "VPULSE",
+      "x": 4,
+      "y": 9,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "V1": -2,
+        "V2": 2,
+        "TD": 0,
+        "TR": 0.000001,
+        "TF": 0.000001,
+        "PW": 0.0005,
+        "PER": 0.001
+      }
+    },
+    {
+      "id": "Rin",
+      "type": "R",
+      "x": 10,
+      "y": 9,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "R": 10000
+      }
+    },
+    {
+      "id": "Cf",
+      "type": "C",
+      "x": 17,
+      "y": 4,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "C": 2.2e-8,
+        "ic": 0
+      }
+    },
+    {
+      "id": "Rbleed",
+      "type": "R",
+      "x": 17,
+      "y": 1,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "R": 220000
+      }
+    },
+    {
+      "id": "OA1",
+      "type": "OPAMP",
+      "x": 17,
+      "y": 8,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "model": "TL072",
+        "vpos": 15,
+        "vneg": -15
+      }
+    },
+    {
+      "id": "GND1",
+      "type": "GND",
+      "x": 4,
+      "y": 14,
+      "rot": 0,
+      "mirror": false,
+      "params": {}
+    },
+    {
+      "id": "GND2",
+      "type": "GND",
+      "x": 12,
+      "y": 12,
+      "rot": 0,
+      "mirror": false,
+      "params": {}
+    },
+    {
+      "id": "LBL_1",
+      "type": "LABEL",
+      "x": 4,
+      "y": 7,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "name": "vin"
+      }
+    },
+    {
+      "id": "LBL_2",
+      "type": "LABEL",
+      "x": 20,
+      "y": 8,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "name": "vout"
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "points": [
+        [
+          4,
+          7
+        ],
+        [
+          4,
+          9
+        ],
+        [
+          8,
+          9
+        ]
+      ]
+    },
+    {
+      "id": "w2",
+      "points": [
+        [
+          12,
+          9
+        ],
+        [
+          14,
+          9
+        ]
+      ]
+    },
+    {
+      "id": "w3",
+      "points": [
+        [
+          14,
+          9
+        ],
+        [
+          14,
+          4
+        ],
+        [
+          15,
+          4
+        ]
+      ]
+    },
+    {
+      "id": "w4",
+      "points": [
+        [
+          19,
+          4
+        ],
+        [
+          20,
+          4
+        ],
+        [
+          20,
+          8
+        ]
+      ]
+    },
+    {
+      "id": "w5",
+      "points": [
+        [
+          14,
+          9
+        ],
+        [
+          14,
+          1
+        ],
+        [
+          15,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "w6",
+      "points": [
+        [
+          19,
+          1
+        ],
+        [
+          20,
+          1
+        ],
+        [
+          20,
+          8
+        ]
+      ]
+    },
+    {
+      "id": "w7",
+      "points": [
+        [
+          14,
+          7
+        ],
+        [
+          12,
+          7
+        ],
+        [
+          12,
+          12
+        ]
+      ]
+    },
+    {
+      "id": "w8",
+      "points": [
+        [
+          4,
+          11
+        ],
+        [
+          4,
+          14
+        ]
+      ]
+    }
+  ],
+  "probes": [],
+  "sim": {
+    "mode": "realtime",
+    "speed": 0.001
+  }
+}

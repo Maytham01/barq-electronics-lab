@@ -572,7 +572,16 @@ export function evaluateEffects({
       }
     } else if (part.type === 'LOGICOUT' || part.type === 'SEG7') {
       const d = dObj;
-      let val = typeof d === 'number' ? d : (d && typeof d === 'object' ? (d.value ?? d.state ?? d.light ?? 0) : 0);
+      let val = 0;
+      if (typeof d === 'number') {
+        val = d;
+      } else if (d && typeof d === 'object') {
+        const rawVal = d.state ?? d.value ?? d.light ?? 0;
+        if (typeof rawVal === 'number') val = rawVal;
+        else if (rawVal === '1' || rawVal === 'H') val = 1;
+        else if (rawVal === 'X' || rawVal === 'x') val = 2;
+        else if (rawVal === 'Z' || rawVal === 'z') val = 3;
+      }
       if (part.type === 'SEG7' && d && typeof d === 'object' && typeof d.segments === 'number') {
         val = d.segments > 0 ? 1 : 0;
       }

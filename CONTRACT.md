@@ -394,3 +394,8 @@ Quota is per account and covers every model (verified), so an exhausted account 
 - **A10 now also owns `app/labs/**` and `app/dev/labs.html`** (A09 wrote 25 labs in `app/labs/catalog/` + `grader.js`; missing:
   `index.js` UI runner, KaTeX theory, `report.js`, teacher export, tests).
 Requests for those paths go to the new owner's `.orchestra/requests/<ID>.md`.
+
+### A5 (03:45 real clock) — account 11 out of quota
+**A01 now also owns `app/ui/**`, `site/**`, `docs/brand/**` and `app/dev/kit.html`** (A11's design kit, logo, icons and the first
+draft of the landing page). A01 is the integrator and the art director for the rest of the night.
+Live accounts: 1, 2, 3, 4, 6, 7, 8, 10.

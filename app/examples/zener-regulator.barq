@@ -1,0 +1,200 @@
+{
+  "format": "barq",
+  "version": 1,
+  "meta": {
+    "title": {
+      "ar": "منظّم جهد بثنائي زينر 5.1V",
+      "en": "5.1 V Zener Voltage Regulator"
+    },
+    "description": {
+      "ar": "تثبيت الجهد عند 5.1 فولت باستخدام ثنائي زينر 1N4733A في منطقة الانهيار العكسي.",
+      "en": "Shunt voltage regulation near 5.1 V using a reverse-biased 1N4733A Zener diode."
+    },
+    "author": "BARQ",
+    "created": "2026-11-25T00:00:00Z",
+    "modified": "2026-11-25T00:00:00Z",
+    "tags": [
+      "analog",
+      "zener",
+      "regulator"
+    ]
+  },
+  "parts": [
+    {
+      "id": "V1",
+      "type": "VDC",
+      "x": 4,
+      "y": 8,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "V": 12
+      }
+    },
+    {
+      "id": "Rs",
+      "type": "R",
+      "x": 10,
+      "y": 4,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "R": 220
+      }
+    },
+    {
+      "id": "ZD1",
+      "type": "ZD",
+      "x": 15,
+      "y": 8,
+      "rot": 270,
+      "mirror": false,
+      "params": {
+        "model": "1N4733A"
+      }
+    },
+    {
+      "id": "RL",
+      "type": "R",
+      "x": 21,
+      "y": 8,
+      "rot": 90,
+      "mirror": false,
+      "params": {
+        "R": 1000
+      }
+    },
+    {
+      "id": "GND1",
+      "type": "GND",
+      "x": 15,
+      "y": 13,
+      "rot": 0,
+      "mirror": false,
+      "params": {}
+    },
+    {
+      "id": "LBL_1",
+      "type": "LABEL",
+      "x": 4,
+      "y": 6,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "name": "vin"
+      }
+    },
+    {
+      "id": "LBL_2",
+      "type": "LABEL",
+      "x": 21,
+      "y": 6,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "name": "vreg"
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "points": [
+        [
+          4,
+          6
+        ],
+        [
+          4,
+          4
+        ],
+        [
+          8,
+          4
+        ]
+      ]
+    },
+    {
+      "id": "w2",
+      "points": [
+        [
+          12,
+          4
+        ],
+        [
+          15,
+          4
+        ],
+        [
+          15,
+          6
+        ]
+      ]
+    },
+    {
+      "id": "w3",
+      "points": [
+        [
+          15,
+          6
+        ],
+        [
+          21,
+          6
+        ]
+      ]
+    },
+    {
+      "id": "w4",
+      "points": [
+        [
+          4,
+          10
+        ],
+        [
+          4,
+          13
+        ],
+        [
+          15,
+          13
+        ]
+      ]
+    },
+    {
+      "id": "w5",
+      "points": [
+        [
+          15,
+          10
+        ],
+        [
+          15,
+          13
+        ]
+      ]
+    },
+    {
+      "id": "w6",
+      "points": [
+        [
+          21,
+          10
+        ],
+        [
+          21,
+          13
+        ],
+        [
+          15,
+          13
+        ]
+      ]
+    }
+  ],
+  "probes": [],
+  "sim": {
+    "mode": "realtime",
+    "speed": 1
+  }
+}

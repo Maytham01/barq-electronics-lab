@@ -86,7 +86,11 @@ export function syncCanvasSize(canvas, cssW, cssH) {
     canvas.height = bh;
   }
   const ctx = canvas.getContext('2d');
-  if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (ctx) {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    // Keep engineering canvas axis/unit strings strictly LTR even when document is RTL
+    ctx.direction = 'ltr';
+  }
   return { w, h, dpr, changed, ctx };
 }
 

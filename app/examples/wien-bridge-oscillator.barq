@@ -1,0 +1,389 @@
+{
+  "format": "barq",
+  "version": 1,
+  "meta": {
+    "title": {
+      "ar": "مذبذب قنطرة فين الجيبي",
+      "en": "Wien-Bridge Sine Oscillator"
+    },
+    "description": {
+      "ar": "مذبذب جيبي يولّد موجة ذاتية عند التردد f0 ≈ 1.59 kHz بتحديد سعة بثنائيين متعاكسين.",
+      "en": "Self-starting Wien-bridge RC sine oscillator near 1.59 kHz with antiparallel diode amplitude stabilization."
+    },
+    "author": "BARQ",
+    "created": "2026-11-25T00:00:00Z",
+    "modified": "2026-11-25T00:00:00Z",
+    "tags": [
+      "analog",
+      "opamp",
+      "oscillator",
+      "wien"
+    ]
+  },
+  "parts": [
+    {
+      "id": "OA1",
+      "type": "OPAMP",
+      "x": 16,
+      "y": 8,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "model": "TL072",
+        "vpos": 12,
+        "vneg": -12
+      }
+    },
+    {
+      "id": "Rg",
+      "type": "R",
+      "x": 10,
+      "y": 13,
+      "rot": 90,
+      "mirror": false,
+      "params": {
+        "R": 10000
+      }
+    },
+    {
+      "id": "Rf",
+      "type": "R",
+      "x": 16,
+      "y": 13,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "R": 22000
+      }
+    },
+    {
+      "id": "D1",
+      "type": "D",
+      "x": 16,
+      "y": 16,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "model": "1N4148"
+      }
+    },
+    {
+      "id": "D2",
+      "type": "D",
+      "x": 16,
+      "y": 18,
+      "rot": 180,
+      "mirror": false,
+      "params": {
+        "model": "1N4148"
+      }
+    },
+    {
+      "id": "R1",
+      "type": "R",
+      "x": 12,
+      "y": 3,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "R": 10000
+      }
+    },
+    {
+      "id": "C1",
+      "type": "C",
+      "x": 18,
+      "y": 3,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "C": 1e-8
+      }
+    },
+    {
+      "id": "R2",
+      "type": "R",
+      "x": 6,
+      "y": 7,
+      "rot": 90,
+      "mirror": false,
+      "params": {
+        "R": 10000
+      }
+    },
+    {
+      "id": "C2",
+      "type": "C",
+      "x": 2,
+      "y": 7,
+      "rot": 90,
+      "mirror": false,
+      "params": {
+        "C": 1e-8,
+        "ic": 0.05
+      }
+    },
+    {
+      "id": "GND1",
+      "type": "GND",
+      "x": 6,
+      "y": 17,
+      "rot": 0,
+      "mirror": false,
+      "params": {}
+    },
+    {
+      "id": "LBL_1",
+      "type": "LABEL",
+      "x": 19,
+      "y": 8,
+      "rot": 0,
+      "mirror": false,
+      "params": {
+        "name": "vout"
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "points": [
+        [
+          13,
+          7
+        ],
+        [
+          13,
+          5
+        ],
+        [
+          6,
+          5
+        ]
+      ]
+    },
+    {
+      "id": "w2",
+      "points": [
+        [
+          13,
+          7
+        ],
+        [
+          13,
+          5
+        ],
+        [
+          2,
+          5
+        ]
+      ]
+    },
+    {
+      "id": "w3",
+      "points": [
+        [
+          6,
+          9
+        ],
+        [
+          6,
+          17
+        ]
+      ]
+    },
+    {
+      "id": "w4",
+      "points": [
+        [
+          2,
+          9
+        ],
+        [
+          2,
+          17
+        ],
+        [
+          6,
+          17
+        ]
+      ]
+    },
+    {
+      "id": "w5",
+      "points": [
+        [
+          13,
+          7
+        ],
+        [
+          13,
+          3
+        ],
+        [
+          16,
+          3
+        ]
+      ]
+    },
+    {
+      "id": "w6",
+      "points": [
+        [
+          20,
+          3
+        ],
+        [
+          14,
+          3
+        ]
+      ]
+    },
+    {
+      "id": "w7",
+      "points": [
+        [
+          10,
+          3
+        ],
+        [
+          10,
+          1
+        ],
+        [
+          19,
+          1
+        ],
+        [
+          19,
+          8
+        ]
+      ]
+    },
+    {
+      "id": "w8",
+      "points": [
+        [
+          13,
+          9
+        ],
+        [
+          10,
+          9
+        ],
+        [
+          10,
+          11
+        ]
+      ]
+    },
+    {
+      "id": "w9",
+      "points": [
+        [
+          10,
+          15
+        ],
+        [
+          10,
+          17
+        ],
+        [
+          6,
+          17
+        ]
+      ]
+    },
+    {
+      "id": "w10",
+      "points": [
+        [
+          13,
+          9
+        ],
+        [
+          13,
+          13
+        ],
+        [
+          14,
+          13
+        ]
+      ]
+    },
+    {
+      "id": "w11",
+      "points": [
+        [
+          18,
+          13
+        ],
+        [
+          19,
+          13
+        ],
+        [
+          19,
+          8
+        ]
+      ]
+    },
+    {
+      "id": "w12",
+      "points": [
+        [
+          14,
+          13
+        ],
+        [
+          14,
+          16
+        ]
+      ]
+    },
+    {
+      "id": "w13",
+      "points": [
+        [
+          18,
+          16
+        ],
+        [
+          18,
+          13
+        ]
+      ]
+    },
+    {
+      "id": "w14",
+      "points": [
+        [
+          14,
+          13
+        ],
+        [
+          14,
+          18
+        ]
+      ]
+    },
+    {
+      "id": "w15",
+      "points": [
+        [
+          18,
+          18
+        ],
+        [
+          18,
+          13
+        ]
+      ]
+    }
+  ],
+  "probes": [],
+  "sim": {
+    "mode": "realtime",
+    "speed": 0.001
+  }
+}
