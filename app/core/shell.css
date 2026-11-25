@@ -319,6 +319,8 @@ body {
 }
 
 #barq-stage-col {
+  /* pinned to the middle track: when the palette/inspector are hidden it must not slide into an `auto` column and collapse to 0 px */
+  grid-column: 2;
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
   min-width: 0;
@@ -890,6 +892,10 @@ body {
 
   #barq-workspace {
     grid-template-columns: 1fr;
+  }
+
+  #barq-stage-col {
+    grid-column: 1;
   }
 
   #barq-palette,
